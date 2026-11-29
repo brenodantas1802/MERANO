@@ -32,6 +32,7 @@ O site está no ar em https://merannoclothing.com.br, trancado para a lista da p
   - Desde 26/11, 4 regras só registram quem passa do limite (cupom, pedidos, Provador e estampas, envio de avaliação). Depois de uns dias, se nenhum cliente de verdade aparecer nos registros, o Claude liga o bloqueio. Custo estimado: menos de US$ 0,05 por mês.
 - [ ] **Testar um estorno com dinheiro de verdade** · Breno · 10 min
   - Contado como funcionando, mas nunca usado com dinheiro real: cupom de 90% no `/admin` → compra no Pix → **Cancelar e estornar** no pedido → conferir se o Pix volta. Apagar o cupom depois.
+  - 29/11: o estorno do pedido MR-R7AK6J (Pix) foi recusado pelo Asaas: a conta ainda não está aprovada, e sem isso o Asaas recebe Pix mas não manda nenhum (o estorno não sai, nem pelo site do Asaas; o saque provavelmente também fica travado). Primeiro: terminar a aprovação da conta no Asaas; depois, tentar de novo.
 - [ ] **Animações mais leves no celular** · Claude · 1 h, opcional
   - Refazer em CSS as animações do menu, do carrinho e dos favoritos, para a biblioteca `motion` sair do carregamento inicial.
 

@@ -19,6 +19,8 @@ export async function cancelarPedido(admin: SupabaseClient, pedido: Pedido, por:
     } catch (erro) {
       const motivo = erro instanceof Error ? erro.message : "";
       console.error("estorno failed:", pedido.numero, motivo);
+      // Asaas takes Pix in before the account is approved, but sends none out (refunds included) until it is (2026-11-29).
+      if (/conta aprovada/i.test(motivo)) return { ok: false, erro: "O Asaas ainda não aprovou a conta de vocês para mandar Pix, então o estorno do Pix não sai, nem pelo site do Asaas. Terminem a aprovação da conta no Asaas e tentem de novo. Se não der para esperar: devolvam o Pix pelo banco e mudem o status para “Cancelado”." };
       return { ok: false, erro: `O Asaas não fez o estorno${motivo ? ` (${motivo.replace(/^Asaas \d+: ?/, "") || "sem motivo"})` : ""}. Confira o saldo do Asaas ou estorne por lá.` };
     }
   }
