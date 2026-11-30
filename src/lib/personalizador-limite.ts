@@ -6,12 +6,13 @@ import { diaEmSaoPaulo } from "@/lib/entrega";
 import { clientKey } from "@/lib/rate-limit";
 
 // Daily image limit of the Personalizador (owners, 2026-11-30): every image costs OpenRouter credit, so each person
-// gets IMAGENS_POR_PESSOA a day (Brasília). The count lives in the database (table personalizador_uso, functions
+// gets IMAGENS_POR_PESSOA a day (Brasília; owners, 2026-11-30: one image a day). The count lives in the database (table personalizador_uso, functions
 // personalizador_reservar_imagem / _devolver_imagem, secret key only), so it survives restarts and holds across
 // servers. A person is the signed-in account, or else this device (cookie). A connection gets a few more, since
 // many people can share one (phone carriers, offices); the whole site has a ceiling for the day. The team (owners
 // and administrators, signed in with Google) has no limit. An image that wasn't generated is given back.
-export const IMAGENS_POR_PESSOA = 5;
+// The editor tells the customer this number before approving (public/personalizador/js/app.js, showReview).
+export const IMAGENS_POR_PESSOA = 1;
 export const IMAGENS_POR_CONEXAO = 15;
 export const IMAGENS_POR_DIA = 200;
 
@@ -22,7 +23,9 @@ export type Reserva = { dia: string; chaves: string[] };
 type Motivo = "pessoa" | "conexao" | "total" | "indisponivel";
 
 export const MENSAGEM_LIMITE: Record<Motivo, string> = {
-  pessoa: `Você chegou ao limite de ${IMAGENS_POR_PESSOA} imagens por dia. Amanhã libera de novo; a sua conversa e a estampa ficam salvas neste aparelho.`,
+  pessoa: IMAGENS_POR_PESSOA === 1
+    ? "Você já criou a sua imagem de hoje. Amanhã libera uma nova; a sua conversa e a estampa ficam salvas neste aparelho."
+    : `Você chegou ao limite de ${IMAGENS_POR_PESSOA} imagens por dia. Amanhã libera de novo; a sua conversa e a estampa ficam salvas neste aparelho.`,
   conexao: "Esta conexão chegou ao limite de imagens de hoje. Amanhã libera de novo; a sua conversa fica salva neste aparelho.",
   total: "O Personalizador chegou ao limite de criações de hoje. Tente de novo amanhã; a sua conversa fica salva neste aparelho.",
   indisponivel: "A criação de imagens está indisponível agora. Tente de novo em instantes.",

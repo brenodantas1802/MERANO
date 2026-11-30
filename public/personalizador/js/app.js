@@ -633,7 +633,7 @@
     state.restoredPrompt = null;
     const element=h('li',{class:'prompt-review'});
     const title=h('h3');title.textContent='Confira sua estampa';
-    const intro=h('p');intro.textContent='Edite se quiser. Só geramos após sua aprovação.';
+    const intro=h('p');intro.textContent='Edite se quiser. Só geramos após sua aprovação. Cada pessoa pode criar 1 imagem por dia, então confira tudo antes de aprovar.';
     const escolhidas=context.preferences.escolhas||{};
     const resumo=h('p',{class:'review-escolhas'});resumo.textContent=['Camiseta '+[escolhidas.modelagem,escolhidas.corDaCamiseta].filter(Boolean).join(' · '),result.draft.fonte?'Fonte da escrita: '+result.draft.fonte:'Sem escrita'].join(' · ');
     const id='prompt-'+crypto.randomUUID();
