@@ -68,6 +68,11 @@
     suggestions: [],
     creativeBrief: {},
     chatReady: false,
+    // Fixed choices of "Sua peça" (owners, 2026-11-30): the chat only prepares the prompt once the fit, the shirt colour
+    // and, if the art has lettering (fonteObrigatoria, said by the chat), the font were picked there.
+    escolhas: { fit: false, cor: false, fonte: false },
+    fonteObrigatoria: false,
+    pedirEscolhas: false,
     history: [], // {role:'user'|'assistant', text}
     restoredPrompt: null,
     brandVisible: true,
@@ -242,7 +247,7 @@
     FITS.forEach((f) => {
       el.append(h('button', {
         class: 'fit', type: 'button', role: 'radio', 'aria-checked': String(state.fit === f.id),
-        onclick: () => { if (!state.busy&&!state.refsLoading&&state.fit !== f.id) { state.fit = f.id; ensureFabric(true); renderAll(); } },
+        onclick: () => { if (state.busy||state.refsLoading) return; state.escolhas.fit = true; if (state.fit !== f.id) { state.fit = f.id; ensureFabric(true); } renderAll(); },
       }, `<span class="fit__preview" aria-hidden="true">${M.shirtSVG({ fit: f.id, side: 'front', fabric: '#EEE9DF', design: null })}</span><span class="fit__name">${f.name}</span><span class="fit__desc">${f.desc}</span>`));
     });
   }
@@ -254,13 +259,14 @@
     const old = M.colorById(state.palette[0]).name;
     const fitName = FITS.find((f) => f.id === state.fit).name;
     state.palette[0] = M.COLORS.find((c) => c.id === 'preto' && ok(c.id))?.id || M.COLORS.find(c => ok(c.id)).id;
+    state.escolhas.cor = false;
     if (announce) toast(`${old} não existe na ${fitName}. A malha agora é ${M.colorById(state.palette[0]).name}.`);
   }
 
   function chooseFabric(id) {
     if (!M.colorById(id)?.fits.includes(state.fit)) return;
-    state.palette[0] = id;
-    renderFabricColors(); renderPalette(); renderShirts();
+    state.palette[0] = id; state.escolhas.cor = true;
+    renderFabricColors(); renderPalette(); renderShirts(); renderEscolhas();
   }
   function renderFabricColors() {
     const colors = M.COLORS.filter(c => c.fits.includes(state.fit));
@@ -309,11 +315,39 @@
     invalidateIfChanged();
     const el = $('#fonts'); el.innerHTML = '';
     M.FONTS.forEach((f) => el.append(h('button', {
-      class: 'font-btn', type: 'button', role: 'radio', 'aria-checked': String(state.font === f.id),
+      class: 'font-btn', type: 'button', role: 'radio', 'aria-checked': String(state.escolhas.fonte && state.font === f.id),
       style: `font-family:${f.family};font-weight:${f.weight};font-size:${Math.round(17 * f.k)}px`,
-      onclick: () => { state.font = f.id; renderFonts(); },
+      onclick: () => { if (state.busy||state.refsLoading) return; state.font = f.id; state.escolhas.fonte = true; renderFonts(); },
     }, escHTML(f.name))));
+    renderEscolhas();
     changed();
+  }
+
+  // ---------- escolhas fixas de "Sua peça" ----------
+  const ALVO_ESCOLHA = { modelagem: '#fits', cor: '#fabric-palette', fonte: '#font-options' };
+  const NOME_ESCOLHA = { modelagem: 'Escolher a modelagem', cor: 'Escolher a cor da camiseta', fonte: 'Escolher a fonte' };
+  function faltantes() {
+    const faltam = [];
+    if (!state.escolhas.fit) faltam.push('modelagem');
+    if (!state.escolhas.cor) faltam.push('cor');
+    if (state.fonteObrigatoria && !state.escolhas.fonte) faltam.push('fonte');
+    return faltam;
+  }
+  function marcar(id, estado, texto) { const el = $(id); if (el) { el.dataset.estado = estado; el.textContent = texto; } }
+  function renderEscolhas() {
+    marcar('#fit-status', state.escolhas.fit ? 'ok' : 'falta', state.escolhas.fit ? 'Escolhida' : 'Escolha');
+    marcar('#fabric-status', state.escolhas.cor ? 'ok' : 'falta', state.escolhas.cor ? 'Escolhida' : 'Escolha');
+    marcar('#font-status', state.escolhas.fonte ? 'ok' : state.fonteObrigatoria ? 'falta' : 'opcional', state.escolhas.fonte ? 'Escolhida' : state.fonteObrigatoria ? 'Escolha · tem escrita' : 'Só se tiver escrita');
+    const faltam = state.pedirEscolhas ? faltantes() : [];
+    for (const [item, alvo] of Object.entries(ALVO_ESCOLHA)) $(alvo)?.classList.toggle('escolha-pendente', faltam.includes(item));
+    if (state.pedirEscolhas) renderChips();
+  }
+  // Takes the customer to a missing choice and makes it blink once.
+  function irParaEscolha(item) {
+    if (item === 'cor' && $('#fabric-palette').hidden) $('#palette-toggle').click();
+    const el = $(ALVO_ESCOLHA[item]); if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+    el.classList.remove('escolha-piscar'); void el.offsetWidth; el.classList.add('escolha-piscar');
   }
 
   // =====================================================================
@@ -522,6 +556,12 @@
   function renderChips() {
     const el = $('#chat-chips'); el.innerHTML = '';
     if(state.chatReady)return;
+    if(state.pedirEscolhas){
+      const faltam=faltantes();
+      if(faltam.length)faltam.forEach(item=>el.append(h('button',{class:'chip chip--escolha',type:'button',onclick:()=>irParaEscolha(item)},escHTML(NOME_ESCOLHA[item]))));
+      else el.append(h('button',{class:'chip chip--escolha',type:'button',disabled:state.busy,onclick:()=>send('Pronto, já escolhi em “Sua peça”. Pode preparar o prompt.')},'Pronto, já escolhi'));
+      return;
+    }
     const choices=state.history.length?state.suggestions:CHIPS;
     choices.forEach(c=>el.append(h('button',{class:'chip',type:'button',disabled:state.busy,onclick:()=>send(c)},escHTML(c))));
     el.append(h('button',{class:'chip',type:'button',disabled:state.busy,id:'chat-attach-reference',onclick:()=>$('#refs-input').click()},'Anexar referências (opcional)'));
@@ -530,7 +570,7 @@
     invalidateReview();
     state.design = null;
     state.restoredPrompt = null;
-    state.history=[];state.creativeBrief={};state.suggestions=[];state.chatReady=false;
+    state.history=[];state.creativeBrief={};state.suggestions=[];state.chatReady=false;state.pedirEscolhas=false;state.fonteObrigatoria=false;
     log.innerHTML = '';
     pushMsg('ai', INTRO);
     renderShirts();
@@ -550,8 +590,9 @@
   function prefsSummary() {
     return {marcaFrontal:state.brandVisible,tipoMarca:state.brand.kind,fit: FITS.find(f=>f.id===state.fit).name,
       malha: M.colorById(state.palette[0]).name + ' ' + hex(state.palette[0]),
-      cores: referenceColors().length ? referenceColors() : state.palette.slice(1).map(hex),
-      fonte: M.fontById(state.font).name,
+      coresDasReferencias: referenceColors(),
+      escolhas: { modelagem: state.escolhas.fit ? FITS.find(f=>f.id===state.fit).name : null, corDaCamiseta: state.escolhas.cor ? M.colorById(state.palette[0]).name : null, fonte: state.escolhas.fonte ? M.fontById(state.font).name : null },
+      fontesDisponiveis: M.FONTS.map(f=>f.name),
       estampaDaCasa:state.design?.houseId||null, frenteFixa:!!state.design?.houseId,
       arteAtual:state.design?.aiImage?'A primeira imagem é a arte atual das costas. Edite apenas o que o cliente pedir, preservando os demais elementos.':null,
       orientacaoReferencias: state.refs.length ? $('#refs-notes').value.trim() : '',
@@ -593,6 +634,8 @@
     const element=h('li',{class:'prompt-review'});
     const title=h('h3');title.textContent='Confira sua estampa';
     const intro=h('p');intro.textContent='Edite se quiser. Só geramos após sua aprovação.';
+    const escolhidas=context.preferences.escolhas||{};
+    const resumo=h('p',{class:'review-escolhas'});resumo.textContent=['Camiseta '+[escolhidas.modelagem,escolhidas.corDaCamiseta].filter(Boolean).join(' · '),result.draft.fonte?'Fonte da escrita: '+result.draft.fonte:'Sem escrita'].join(' · ');
     const id='prompt-'+crypto.randomUUID();
     const label=h('label',{for:id});label.textContent='Prompt da estampa';
     const area=h('textarea',{id,maxlength:'7000','aria-label':'Prompt final para aprovação'});area.value=result.draft.prompt;
@@ -604,7 +647,7 @@
     status.textContent='Aguardando sua aprovação.';
     const save=h('button',{class:'btn btn--ghost',type:'button',hidden:true});save.textContent='Salvar revisão do prompt';
     const approve=h('button',{class:'btn btn--solid',type:'button'});approve.textContent='Aprovar prompt e gerar prévia';
-    element.append(title,intro,label,area,placementLabel,placement,brandNote,status,save,approve);log.append(element);
+    element.append(title,intro,resumo,label,area,placementLabel,placement,brandNote,status,save,approve);log.append(element);
     const review={element,status,context,fingerprint:fingerprint(),draft:result.draft,token:result.reviewToken};state.review=review;
     const dirty=()=>{approve.disabled=true;save.hidden=false;status.textContent='Você alterou o prompt. Salve a revisão antes de aprovar.';};
     area.addEventListener('input',()=>{dirty();changed();});placement.addEventListener('change',()=>{dirty();changed();});
@@ -612,7 +655,7 @@
       if(state.busy || state.review!==review)return;
       setBusy(true);save.disabled=true;area.disabled=true;placement.disabled=true;
       try{
-        const update=await window.MerannoAI.call('review',{...context,reviewToken:review.token,draft:{prompt:area.value.trim(),placement:placement.value,aspectRatio:review.draft.aspectRatio}});
+        const update=await window.MerannoAI.call('review',{...context,reviewToken:review.token,draft:{prompt:area.value.trim(),placement:placement.value,aspectRatio:review.draft.aspectRatio,fonte:review.draft.fonte??null}});
         review.draft=update.draft;review.token=update.reviewToken;save.hidden=true;approve.disabled=false;status.textContent='Revisão salva. Confira e aprove para gerar.';
       }catch(error){status.textContent=error.message;}
       finally{save.disabled=false;area.disabled=false;placement.disabled=false;setBusy(false);}
@@ -649,7 +692,11 @@
       const context=await requestContext();
       const result=await window.MerannoAI.call('chat',{...context,messages:state.history});
       state.creativeBrief=result.brief||state.creativeBrief;state.chatReady=result.ready===true;state.suggestions=Array.isArray(result.suggestions)?result.suggestions:[];
+      if(typeof result.fonteObrigatoria==='boolean')state.fonteObrigatoria=result.fonteObrigatoria;
+      state.pedirEscolhas=Array.isArray(result.pendencias)&&result.pendencias.length>0;
       tp.remove();pushMsg('ai',result.reply);state.history.push({role:'assistant',text:result.reply+(result.ready?'\nPrompt proposto: '+result.draft.prompt:'')});
+      renderEscolhas();
+      if(state.pedirEscolhas)irParaEscolha(faltantes()[0]||result.pendencias[0]);
       if(result.ready)showReview(result,context);
       return true;
     }catch(error){tp.remove();state.history.pop();const errorMessage=pushMsg('note',error.message);const retry=h('button',{class:'chip',type:'button'});retry.textContent='Tentar novamente';retry.addEventListener('click',()=>{if(!state.busy){retry.disabled=true;send(text);}});errorMessage.append(document.createElement('br'),retry);return false;}
@@ -688,7 +735,7 @@
     if (state.busy || state.refsLoading) return;
     invalidateReview();state.design=null;state.brandVisible=true;state.deleted=null;state.history=[];state.creativeBrief={};state.suggestions=[];state.chatReady=false;state.restoredPrompt=null;
     log.innerHTML='';input.value='';grow();
-    state.fit = DEFAULTS.fit; state.palette = ['offwhite',...DEFAULTS.palette.slice(1)]; state.font = DEFAULTS.font;
+    state.fit = DEFAULTS.fit; state.palette = ['offwhite',...DEFAULTS.palette.slice(1)]; state.font = DEFAULTS.font; state.escolhas = { fit: false, cor: false, fonte: false };
     viewBack.reset();viewFront.reset();
     state.refs.forEach((r) => URL.revokeObjectURL(r.url)); state.refs = [];
     $('#refs-notes').value = ''; $('#refs-use-colors').checked = true;
@@ -752,7 +799,7 @@
       if(!state.design?.artDimensions)return false;state.design.layouts=state.design.layouts||{};state.design.layouts[part]=MerannoLayout.normalize(value,state.design.printBounds||state.design.artDimensions);state.design.layout=state.design.layouts.back||state.design.layouts.front;renderShirts();return true;
     },
     async snapshot() {
-      const captured={version:1,creativeBrief:structuredClone(state.creativeBrief),brandVisible:state.brandVisible,brand:state.brand,fit:state.fit,palette:[...state.palette],font:state.font,design:structuredClone(state.design),history:structuredClone(state.history),referenceNotes:$('#refs-notes').value,useReferenceColors:$('#refs-use-colors').checked,messageDraft:input.value};
+      const captured={version:1,creativeBrief:structuredClone(state.creativeBrief),brandVisible:state.brandVisible,brand:state.brand,fit:state.fit,palette:[...state.palette],font:state.font,escolhas:{...state.escolhas},fonteObrigatoria:state.fonteObrigatoria,design:structuredClone(state.design),history:structuredClone(state.history),referenceNotes:$('#refs-notes').value,useReferenceColors:$('#refs-use-colors').checked,messageDraft:input.value};
       const sourceRefs=[...state.refs];
       let reviewDraft=state.restoredPrompt?{...state.restoredPrompt}:null;
       if(state.review)reviewDraft={prompt:state.review.element.querySelector('textarea').value,placement:state.review.element.querySelector('select').value};
@@ -768,7 +815,7 @@
       try {
         for(const ref of snapshot.refs){const blob=await(await fetch(ref.dataURL)).blob(),item=await MerannoReferences.prepare(new File([blob],ref.name,{type:blob.type}));item.savedDataURL=ref.dataURL;prepared.push(item);}
         invalidateReview();state.refs.forEach(ref=>URL.revokeObjectURL(ref.url));
-        state.brand=M.frontBrand(snapshot.brand.kind);state.editPart="back";state.brandVisible=true;state.deleted=null;state.fit=snapshot.fit;state.palette=[...snapshot.palette];state.font=snapshot.font;state.design=snapshot.design;state.refs=prepared;state.history=snapshot.history;state.creativeBrief=snapshot.creativeBrief||{};state.suggestions=[];state.chatReady=false;state.restoredPrompt=snapshot.reviewDraft;
+        state.brand=M.frontBrand(snapshot.brand.kind);state.editPart="back";state.brandVisible=true;state.deleted=null;state.fit=snapshot.fit;state.palette=[...snapshot.palette];state.font=snapshot.font;state.escolhas={...snapshot.escolhas};state.fonteObrigatoria=snapshot.fonteObrigatoria;state.pedirEscolhas=false;state.design=snapshot.design;state.refs=prepared;state.history=snapshot.history;state.creativeBrief=snapshot.creativeBrief||{};state.suggestions=[];state.chatReady=false;state.restoredPrompt=snapshot.reviewDraft;
         $('#refs-notes').value=snapshot.referenceNotes;$('#refs-use-colors').checked=snapshot.useReferenceColors;input.value=snapshot.messageDraft;grow();
         log.innerHTML='';for(const msg of state.history)pushMsg(msg.role==='user'?'user':'ai',msg.text);if(!state.history.length)pushMsg('ai',INTRO);
         if(state.restoredPrompt){const note=pushMsg('note','Prompt salvo. Peça uma nova revisão no chat antes de gerar.');note.classList.add('saved-prompt');const area=h('textarea',{'aria-label':'Prompt salvo para retomar',readonly:true});area.value=state.restoredPrompt.prompt;note.append(area);}

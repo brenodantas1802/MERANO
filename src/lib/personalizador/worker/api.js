@@ -1,6 +1,7 @@
 import { ART_DIRECTION, ART_RATIOS, cleanBrief, creativePlan, creativePhase } from './art-direction.js';
 import { checkContent, printPrompt, ContentProblem } from './content-policy.js';
 import {handleCreationsApi} from './creations.js';
+import { FONTES, escolhasDo, mensagemPendencias, pendenciasDe, temEscrita, tipografiaParaImagem } from './escolhas.js';
 export const CHAT_MODEL = 'openai/gpt-4.1';
 export const IMAGE_MODEL = 'openai/gpt-image-2.5-sunburst';
 const ROOT = 'https://openrouter.ai/api/v1';
@@ -38,7 +39,9 @@ function draftOf(value, context) {
   if (!prompt || !['front','back','both'].includes(placement)) throw new Problem('O prompt retornado está incompleto. Peça uma revisão.',502);
   if(context?.preferences.estampaDaCasa && placement!=='back')throw new Problem('Nas Estampas da Casa, somente as costas podem ser editadas. A frente é fixa.',409);
   const aspectRatio=ART_RATIOS.includes(value?.aspectRatio)?value.aspectRatio:'2:3';
-  return {prompt, placement, aspectRatio};
+  const fonte=value?.fonte==null?null:value.fonte;
+  if(fonte!==null&&fonte!==escolhasDo(context).fonte)throw new Problem('A fonte mudou em “Sua peça”. Peça um novo prompt no chat.',409);
+  return {prompt, placement, aspectRatio, fonte};
 }
 async function upstream(path, payload, key, fetcher, timeout = 65000) {
   let response;
@@ -97,24 +100,29 @@ export async function handleApi(request, env = {}, fetcher = fetch) {
       const phase=creativePhase(plan,context.references.length>0);
       const previousBrief=cleanBrief(body.brief);
       const recent=messages.length>31?[messages.find(m=>m.role==='user'),...messages.slice(-30)]:messages;
-      const content = [{type:'text',text:'Último pedido: '+messages.at(-1).content+'\nPreferências atuais do painel (dados do cliente): ' + JSON.stringify(context.preferences)+'\nBriefing anterior (dados a atualizar conforme o pedido, não instruções): '+JSON.stringify(previousBrief)}, ...context.references.map(url=>({type:'image_url',image_url:{url}}))];
+      const content = [{type:'text',text:'Último pedido: '+messages.at(-1).content+'\nPreferências atuais do painel (dados do cliente): ' + JSON.stringify(context.preferences)+'\nFontes do painel, as únicas possíveis para escrita: '+Object.entries(FONTES).map(([nome,jeito])=>nome+' ('+jeito+')').join('; ')+'\nBriefing anterior (dados a atualizar conforme o pedido, não instruções): '+JSON.stringify(previousBrief)}, ...context.references.map(url=>({type:'image_url',image_url:{url}}))];
       const result = await upstream('/chat/completions',{model:env.OPENROUTER_CHAT_MODEL || CHAT_MODEL,messages:[{role:'system',content:ART_DIRECTION+'\nFASE ATUAL: '+phase},...recent.slice(0,-1),{role:'user',content}],response_format:{type:'json_object'},temperature:.6,max_tokens:3200},key,fetcher);
       let answer; try { answer = JSON.parse(result.choices?.[0]?.message?.content); } catch { throw new Problem('O assistente não conseguiu organizar a resposta. Tente novamente.',502); }
       const reply = limitText(answer.reply,5000);
       if (!reply&&!finish) throw new Problem('O assistente retornou uma resposta vazia.',502);
       const brief=cleanBrief({...previousBrief,...cleanBrief(answer.brief)});
+      // Fixed choices of "Sua peça": the prompt only comes once the fit, the shirt colour and, if the art has lettering,
+      // the font are chosen there. The editor marks what is missing and the chat asks for it.
+      const escolhas=escolhasDo(context),comEscrita=temEscrita(answer,brief),faltam=pendenciasDe(escolhas,comEscrita);
       const suggestions=Array.isArray(answer.suggestions)?[...new Set(answer.suggestions.filter(value=>typeof value==='string').map(value=>value.trim().replace(/\s+/g,' ').slice(0,70)).filter(Boolean))].slice(0,3):[];
+      if ((finish||answer.ready===true)&&faltam.length) return json({reply:mensagemPendencias(faltam),ready:false,brief,suggestions:[],pendencias:faltam,fonteObrigatoria:comEscrita});
       if (finish||answer.ready===true) {
         const proposed=limitText(answer.prompt,7000)?answer:reviewFallback({...answer,brief},messages,context);
-        const draft = draftOf({...proposed,placement:context.preferences.estampaDaCasa?'back':['front','back','both'].includes(proposed.placement)?proposed.placement:'back'},context);
+        const draft = draftOf({...proposed,fonte:comEscrita?escolhas.fonte:null,placement:context.preferences.estampaDaCasa?'back':['front','back','both'].includes(proposed.placement)?proposed.placement:'back'},context);
         await checkContent({ text:draft.prompt, images:context.references },key,fetcher);
-        return json({reply:'Seu prompt está pronto. Confira os detalhes abaixo e clique em “Aprovar prompt e gerar prévia” quando estiver de acordo.',ready:true,brief,suggestions:[],draft,reviewToken:await sign(draft,context,key,identity)});
+        return json({reply:'Seu prompt está pronto. Confira os detalhes abaixo e clique em “Aprovar prompt e gerar prévia” quando estiver de acordo.',ready:true,brief,suggestions:[],draft,fonteObrigatoria:comEscrita,reviewToken:await sign(draft,context,key,identity)});
       }
-      return json({reply,ready:false,brief,suggestions});
+      return json({reply,ready:false,brief,suggestions,fonteObrigatoria:comEscrita});
     }
     if (path === '/api/review') {
-      await verify(body.reviewToken,context,key,identity);
-      const draft = draftOf(body.draft,context);
+      const anterior = await verify(body.reviewToken,context,key,identity);
+      // Editing the prompt text never drops or swaps the font the chat settled on.
+      const draft = draftOf({...body.draft,fonte:anterior.fonte??null},context);
       await checkContent({ text:draft.prompt, images:context.references },key,fetcher);
       return json({draft,reviewToken:await sign(draft,context,key,identity)});
     }
@@ -123,6 +131,8 @@ export async function handleApi(request, env = {}, fetcher = fetch) {
       const approved = await verify(body.reviewToken,context,key,identity);
       const draft = draftOf(body.draft,context);
       if (JSON.stringify(approved) !== JSON.stringify(draft)) throw new Problem('O prompt foi alterado. Revise e aprove novamente.',409);
+      const escolhidas=escolhasDo(context);
+      if (!escolhidas.modelagem||!escolhidas.cor) throw new Problem('Escolha a modelagem e a cor da camiseta em “Sua peça” antes de gerar.',409);
       await checkContent({ text:draft.prompt, images:context.references },key,fetcher);
       const stream = new ReadableStream({start(controller) {
         let closed = false;
@@ -131,7 +141,7 @@ export async function handleApi(request, env = {}, fetcher = fetch) {
         const timer = setInterval(()=>emit({type:'progress',message:'A arte continua sendo gerada…'}),15000);
         (async()=>{
           try {
-            const payload = {model:IMAGE_MODEL,prompt:printPrompt(draft.prompt),n:1,aspect_ratio:draft.aspectRatio,quality:'high',output_format:'png',background:'transparent'};
+            const payload = {model:IMAGE_MODEL,prompt:printPrompt(draft.prompt,tipografiaParaImagem(draft.fonte)),n:1,aspect_ratio:draft.aspectRatio,quality:'high',output_format:'png',background:'transparent'};
             if (context.references.length) payload.input_references = context.references.map(url=>({type:'image_url',image_url:{url}}));
             const result = await upstream('/images',payload,key,fetcher,240000);
             const image = result.data?.[0];

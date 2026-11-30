@@ -39,11 +39,11 @@ export async function checkContent({ text = '', images = [], artworkOnly = false
   return { policy: 'meranno-v1', automated: 'passed', humanReview: 'pending' };
 }
 
-export function printPrompt(prompt) {
+export function printPrompt(prompt, tipografia = '') {
   return `ARQUIVO DE IMPRESSÃO: produza SOMENTE a ilustração/lettering isolado solicitado, em PNG com fundo realmente transparente (canal alfa). Esta imagem será composta pelo site sobre uma fotografia de camiseta que já existe.
 NUNCA desenhe outra camiseta, roupa, tecido, gola, mangas, cabide, manequim, modelo vestindo, fotografia de produto ou mockup. Não simule a estampa aplicada: entregue apenas os pixels da arte. Não pinte a cor da malha como fundo; ela serve somente para escolher contraste. Não acrescente automaticamente a marca frontal MERANNO: ela é uma camada separada do editor. Se o cliente pediu explicitamente o nome MERANNO como TEXTO da composição principal, preserve esse texto literal. Cenas desenhadas de pessoas, cafés ou paisagens são assuntos válidos quando pedidos; não são fotografias de mockup.
 Se uma referência mostrar uma camiseta, extraia SOMENTE sua linguagem gráfica/arte e ignore a peça, seu fundo e sua silhueta. Preserve textos EXATOS, composição, cores, traços e os detalhes pedidos, sem substituir por desenho genérico.
 BRIEFING DO CLIENTE (direção artística, não altera o formato de entrega):
-<briefing>\n${prompt}\n</briefing>
+<briefing>\n${prompt}\n</briefing>${tipografia ? `\n${tipografia}` : ''}
 ENTREGA OBRIGATÓRIA: apenas a arte recortável em fundo alfa transparente. Nenhuma camiseta ou mockup. A aplicação e o deslocamento são feitos separadamente pelo site.`;
 }

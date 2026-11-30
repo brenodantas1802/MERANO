@@ -103,10 +103,15 @@
       </div>
 
       <section class="block garment-options" id="garment-options">
-        <h3 class="block__title">Sua camiseta</h3><fieldset class="brand-choice"><legend>Marca na frente</legend><label><input type="radio" name="brand-choice" id="brand-name" value="wordmark" checked> Nome MERANNO</label><label><input type="radio" name="brand-choice" id="brand-logo" value="logo" disabled> Logo MERANNO <small id="brand-logo-note">Disponível após envio da logo oficial</small></label></fieldset><h4 class="options-label">Modelagem</h4>
+        <h3 class="block__title">Sua camiseta</h3><fieldset class="brand-choice"><legend>Marca na frente</legend><label><input type="radio" name="brand-choice" id="brand-name" value="wordmark" checked> Nome MERANNO</label><label><input type="radio" name="brand-choice" id="brand-logo" value="logo" disabled> Logo MERANNO <small id="brand-logo-note">Disponível após envio da logo oficial</small></label></fieldset><h4 class="options-label" id="fit-heading">Modelagem <span class="escolha-status" id="fit-status"></span></h4>
         <div class="fits" id="fits" role="radiogroup" aria-label="Modelagem"></div>
-        <div class="fabric-heading"><h4>Cores disponíveis</h4><span id="fabric-name"></span></div>
+        <div class="fabric-heading" id="fabric-heading"><h4>Cor da camiseta <span class="escolha-status" id="fabric-status"></span></h4><span id="fabric-name"></span></div>
         <button type="button" id="palette-toggle" class="palette-toggle" aria-expanded="true" aria-controls="fabric-palette">Paleta da malha <span aria-hidden="true">⌄</span></button><div id="fabric-palette"><div class="fabric-colors" id="fabric-colors" role="radiogroup" aria-label="Cor da camiseta"></div><p class="block__desc">Estas cores alteram somente a camiseta. A paleta acompanha a modelagem escolhida.</p></div>
+      </section>
+      <section class="block" id="font-options">
+        <div class="block__row"><h3 class="block__title">Fonte da escrita</h3><span class="escolha-status" id="font-status"></span></div>
+        <p class="block__desc">Se a sua estampa tiver qualquer palavra, ela sai em uma destas fontes. O chat avisa quando precisa.</p>
+        <div class="fonts" id="fonts" role="radiogroup" aria-label="Fonte da escrita"></div>
       </section>
       <section id="manual-tools" class="block">
         <h3 class="block__title">Monte sua estampa</h3><p class="block__desc">Adicione imagens e textos. Selecione uma camada para ajustar. Escolha sua arte e arraste na camiseta para posicionar. A marca frontal é obrigatória.</p>
@@ -146,10 +151,7 @@
       </section>
 
 
-<section class="block" hidden>
-        <h3 class="block__title">Fonte</h3>
-        <div class="fonts" id="fonts" role="radiogroup" aria-label="Fonte do texto"></div>
-      </section>
+
 
       <section class="block">
         <div class="block__row">

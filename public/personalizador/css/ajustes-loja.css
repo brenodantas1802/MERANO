@@ -41,3 +41,20 @@
   body[data-editor-panel=ai] .chat__head { padding: 16px 18px 12px; }
   body[data-editor-panel=ai] .chat__form { margin: 0 14px 12px; }
 }
+
+/* Fixed choices of "Sua peça" (fit, shirt colour, font when the art has lettering): a pill says what is still to pick,
+   and while the chat waits for them the missing ones are outlined and blink once when the chat points there. */
+.escolha-status { display: inline-flex; align-items: center; margin-left: 8px; padding: 2px 9px; border-radius: 999px; font: 600 10px/1.6 'Barlow', Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; vertical-align: middle; white-space: nowrap; }
+.escolha-status:empty { display: none; }
+.escolha-status[data-estado=falta] { background: #551e2b; color: #fff; }
+.escolha-status[data-estado=ok] { background: #e7f0e9; color: #1f6e4a; }
+.escolha-status[data-estado=ok]::before { content: '✓ '; white-space: pre; }
+.escolha-status[data-estado=opcional] { background: #eeedea; color: #6b6560; }
+#font-options .block__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fonts { grid-template-columns: repeat(2, 1fr); }
+.font-btn { min-height: 52px; }
+.escolha-pendente { outline: 2px solid #551e2b; outline-offset: 6px; border-radius: 12px; }
+@keyframes escolha-piscar { 0%, 100% { outline-color: #551e2b; } 50% { outline-color: rgba(85, 30, 43, .15); } }
+.escolha-piscar.escolha-pendente { animation: escolha-piscar .5s ease-in-out 3; }
+.chat__chips .chip--escolha { background: #551e2b; color: #fff; border-color: #551e2b; }
+.review-escolhas { font-size: 13px; color: #551e2b; font-weight: 600; margin: 6px 0 10px; }
