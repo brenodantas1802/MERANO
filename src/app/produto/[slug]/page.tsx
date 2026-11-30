@@ -61,7 +61,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         <h1 className="text-[15px] font-medium">{product.name}</h1>
         <p className="mt-1 text-[15px]">{cheio && <del className="mr-2 text-[var(--muted)]">{formatPrice(cheio)}</del>}{formatPrice(price)}</p>
         <p className="sans mt-0.5 text-[13px] text-[var(--muted)]">{parcelado(price)}</p>
-        {cheio && <p className="sans mt-2 text-[13px] leading-snug text-[var(--vinho)]">Preço de pré-venda, só para quem está na lista: {percentualDesconto(cheio, price)}% de desconto.</p>}
+        {cheio && <p className="sans mt-2 text-[13px] leading-snug text-[var(--vinho)]">{percentualDesconto(cheio, price)}% de desconto.</p>}
       </div>
 
       <div className="[grid-area:details] md:mt-6 md:border-t-0">

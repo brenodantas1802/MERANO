@@ -15,4 +15,4 @@ export const EMPRESA = {
 };
 
 // The date the Terms and the Privacy page were last rewritten, shown at the end of both.
-export const TERMOS_ATUALIZADOS_EM = "26 de novembro de 2026";
+export const TERMOS_ATUALIZADOS_EM = "30 de novembro de 2026";

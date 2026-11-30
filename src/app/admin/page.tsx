@@ -4,15 +4,13 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { donosFixos, ehAdmin } from "@/lib/admins";
 import { createSecretClient } from "@/lib/supabase/publico";
-import { preVendaAtiva } from "@/lib/pre-venda";
+import { siteFechado } from "@/lib/site-fechado";
 import { asaasConfigurado } from "@/lib/asaas";
 import { conciliarCheckoutAsaas } from "@/lib/pagamento";
 import { CONFIG_PADRAO, resumoFinanceiro, type ConfigFinanceira, type Despesa } from "@/lib/financeiro";
 import { AdminDashboard, type CriacaoAdmin, type CadastroCupom } from "./dashboard";
-import type { Autorizado, PedidoAcesso } from "./lista-pre-venda";
 import type { CupomAdmin } from "./cupons-admin";
 import { carregarContas } from "./carregar-contas";
-import type { Conta, NaLista } from "./contas-admin";
 import type { PrecoAdmin } from "./precos-admin";
 import { usarPrecos } from "@/lib/precos-servidor";
 import { cheioPersonalizada, getPrecoCheio, getProductPrice, precoPersonalizada, products } from "@/lib/products";
@@ -48,22 +46,6 @@ async function carregarCuponsDesconto(): Promise<Omit<CupomAdmin, "usos">[] | nu
   if (!supabase) return null;
   const { data } = await supabase.from("cupons").select("codigo, percentual, descricao, ativo, primeira_compra, boas_vindas, criado_em").order("criado_em", { ascending: false });
   return data ?? [];
-}
-
-// The pre-sale list, newest first. Needs SUPABASE_SECRET_KEY.
-async function carregarLista(): Promise<Autorizado[] | null> {
-  const supabase = createSecretClient();
-  if (!supabase) return null;
-  const { data } = await supabase.from("pre_venda_autorizados").select("id, nome, email, telefone, grupo, usuario_id, liberado_em, criado_em").order("criado_em", { ascending: false }).limit(2000);
-  return (data ?? []) as Autorizado[];
-}
-
-// Access requests waiting for an answer, plus the refused ones (they can still be let in).
-async function carregarPedidosAcesso(): Promise<PedidoAcesso[] | null> {
-  const supabase = createSecretClient();
-  if (!supabase) return null;
-  const { data } = await supabase.from("pre_venda_pedidos").select("id, usuario_id, nome, email, telefone, status, criado_em").in("status", ["pendente", "recusado"]).order("criado_em", { ascending: false }).limit(500);
-  return (data ?? []) as PedidoAcesso[];
 }
 
 // The finance settings (one row) and the logged expenses, newest first. Numbers come back from Postgres as text.
@@ -120,7 +102,7 @@ export default async function AdminPage() {
   if (!user) redirect("/conta?next=/admin");
   const { data } = await supabase.auth.getClaims();
   if (!user.email || !user.email_confirmed_at || !(await ehAdmin(user.email, data?.claims.amr))) redirect("/conta");
-  // The pre-sale link is shown with this site's own address (production, preview or local).
+  // The team's link (/equipe) is shown with this site's own address (production, preview or local).
   const cabecalhos = await headers();
   const host = cabecalhos.get("x-forwarded-host") ?? cabecalhos.get("host") ?? "";
   const origem = `${cabecalhos.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
@@ -130,36 +112,7 @@ export default async function AdminPage() {
     ...products.map((product) => ({ id: product.id, nome: product.name, imagem: product.image, preco: getProductPrice(product), cheio: getPrecoCheio(product) })),
     { id: "personalizada", nome: "Personalizada (Personalizador)", imagem: null, preco: precoPersonalizada(), cheio: cheioPersonalizada() },
   ];
-  const [pedidos, descontos, criacoes, cadastros, lista, pedidosAcesso, { config, despesas }, admins, contas] = await Promise.all([carregarPedidos(), carregarCuponsDesconto(), carregarCriacoes(), carregarCupons(), carregarLista(), carregarPedidosAcesso(), carregarFinanceiro(), carregarAdmins(), carregarContas()]);
+  const [pedidos, descontos, criacoes, cadastros, { config, despesas }, admins, contas] = await Promise.all([carregarPedidos(), carregarCuponsDesconto(), carregarCriacoes(), carregarCupons(), carregarFinanceiro(), carregarAdmins(), carregarContas()]);
   const financeiro = { resumo: resumoFinanceiro(pedidos ?? [], config, despesas), config, despesas, disponivel: pedidos !== null };
-  const { contasComLista, listaComConta, quem } = identificar(lista, contas, pedidosAcesso);
-  return <AdminDashboard email={user.email} pedidos={pedidos} quem={quem} descontos={descontos && cuponsComUsos(pedidos, descontos)} criacoes={criacoes} cupons={cadastros} lista={listaComConta} pedidosAcesso={pedidosAcesso ?? []} origem={origem} cadeadoLigado={preVendaAtiva()} financeiro={financeiro} contas={contasComLista} precos={precos} admins={{ fixos: donosFixos(), painel: admins, voce: user.email.toLowerCase() }} />;
-}
-
-// Who is who (owners, 2026-11-26): the pre-sale list's name and group shown next to each account, each list row shows
-// the account that used it, and orders get the list name through the buyer's account e-mail or WhatsApp.
-function identificar(lista: Autorizado[] | null, contas: Conta[] | null, pedidosAcesso: PedidoAcesso[] | null) {
-  const porConta = new Map<string, NaLista>();
-  // The access request each account sent (pending or refused), so "Quem já entrou" can tell it apart from an account
-  // that just hasn't typed its WhatsApp yet.
-  const pedidoDaConta = new Map((pedidosAcesso ?? []).filter((pedido) => pedido.usuario_id).map((pedido) => [pedido.usuario_id as string, pedido.status]));
-  const porTelefone = new Map<string, NaLista>();
-  for (const pessoa of lista ?? []) {
-    const naLista: NaLista = { nome: pessoa.nome, grupo: pessoa.grupo, telefone: pessoa.telefone };
-    // An account tied to two rows (its e-mail and its number): the one with the number names it.
-    if (pessoa.usuario_id && (!porConta.has(pessoa.usuario_id) || (pessoa.telefone && !porConta.get(pessoa.usuario_id)?.telefone))) porConta.set(pessoa.usuario_id, naLista);
-    if (pessoa.telefone) porTelefone.set(pessoa.telefone, naLista);
-  }
-  const emailDaConta = new Map((contas ?? []).map((conta) => [conta.id, conta.email]));
-  const contasComLista = contas && contas.map((conta) => ({ ...conta, lista: porConta.get(conta.id) ?? null, pedido: pedidoDaConta.get(conta.id) ?? null }));
-  const listaComConta = lista && lista.map((pessoa) => ({ ...pessoa, conta_email: pessoa.usuario_id ? emailDaConta.get(pessoa.usuario_id) ?? null : null }));
-  // Keys: account e-mail (lowercase) and WhatsApp with the country code ("5511987654321").
-  const quem: Record<string, string> = {};
-  const rotulo = (naLista: NaLista) => [naLista.nome, naLista.grupo].filter(Boolean).join(" · ");
-  for (const conta of contas ?? []) {
-    const naLista = porConta.get(conta.id);
-    if (naLista && conta.email && rotulo(naLista)) quem[conta.email.toLowerCase()] = rotulo(naLista);
-  }
-  for (const [telefone, naLista] of porTelefone) if (rotulo(naLista)) quem[telefone] = rotulo(naLista);
-  return { contasComLista, listaComConta, quem };
+  return <AdminDashboard email={user.email} pedidos={pedidos} descontos={descontos && cuponsComUsos(pedidos, descontos)} criacoes={criacoes} cupons={cadastros} origem={origem} siteFechado={siteFechado()} financeiro={financeiro} contas={contas} precos={precos} admins={{ fixos: donosFixos(), painel: admins, voce: user.email.toLowerCase() }} />;
 }

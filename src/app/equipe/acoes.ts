@@ -3,7 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { ehAdmin } from "@/lib/admins";
-import { COOKIE_ACESSO, COOKIE_ENTRADA, assinarAcesso, opcoesCookieAcesso, opcoesCookieEntrada, preVendaAtiva } from "@/lib/pre-venda";
+import { COOKIE_ACESSO, COOKIE_ENTRADA, assinarAcesso, opcoesCookieAcesso, opcoesCookieEntrada, siteFechado } from "@/lib/site-fechado";
 
 export type Resultado = { ok: true } | { ok: false; erro: string } | null;
 
@@ -11,7 +11,7 @@ export type Resultado = { ok: true } | { ok: false; erro: string } | null;
 // the same rule as /admin) before this browser gets the signed access cookie and the one-shot cookie for the padlock
 // animation. The page then does a full load of "/" so the animation plays.
 export async function entrarEquipe(): Promise<Resultado> {
-  if (!preVendaAtiva()) return { ok: true };
+  if (!siteFechado()) return { ok: true };
   const supabase = await createClient();
   const [{ data: { user } }, { data }] = await Promise.all([supabase.auth.getUser(), supabase.auth.getClaims()]);
   if (!user) return { ok: false, erro: "Entre com o Google primeiro." };

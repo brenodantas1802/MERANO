@@ -40,11 +40,10 @@ export async function dadosSalvos(user: User): Promise<DadosSalvos | null> {
     };
   }
 
-  // No order yet: what the account and the pre-sale list already know.
-  const { data: linha } = await admin.from("pre_venda_autorizados").select("telefone").eq("usuario_id", user.id).not("telefone", "is", null).limit(1).maybeSingle<{ telefone: string }>();
+  // No order yet: what the account already knows.
   const meta = user.user_metadata ?? {};
   const nomeConta = String(meta.full_name ?? meta.name ?? "");
-  const telefone = linha?.telefone ?? (typeof meta.phone === "string" ? meta.phone : "");
+  const telefone = typeof meta.phone === "string" ? meta.phone : "";
   if (!email && !nomeConta && !telefone) return null;
   return { email: email ?? "", ...separarNome(nomeConta), celular: celularBonito(telefone), cpf: "", endereco: null };
 }

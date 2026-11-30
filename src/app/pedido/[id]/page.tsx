@@ -104,9 +104,9 @@ export default async function PedidoPage({ params }: PageProps<"/pedido/[id]">) 
     </div>
 
     {comprou && <section className="mt-10 max-w-2xl rounded-[28px] bg-[var(--vinho)] px-7 py-8 text-[var(--creme)] shadow-[0_24px_50px_-30px_rgba(85,30,43,.8)] md:px-9">
-      <p className="sans text-[11px] uppercase tracking-[.2em] text-[var(--latao)]">Cliente VIP · pré-venda</p>
+      <p className="sans text-[11px] uppercase tracking-[.2em] text-[var(--latao)]">Pedido confirmado</p>
       <p className="display mt-3 text-3xl leading-tight md:text-4xl">Obrigado pela preferência{primeiroNome ? `, ${primeiroNome}` : ""}.</p>
-      <p className="mt-4 text-lg leading-snug text-[var(--creme)]/85">Você comprou na pré-venda{economia > 0 ? <>, garantiu {formatPrice(economia)} de desconto</> : null} e agora é cliente VIP da Meranno.</p>
+      <p className="mt-4 text-lg leading-snug text-[var(--creme)]/85">{economia > 0 ? <>Você garantiu {formatPrice(economia)} de desconto. </> : null}O andamento do pedido fica nesta página.</p>
       {chegada && <p className="sans mt-6 inline-flex rounded-full border border-[var(--latao)]/60 px-4 py-2 text-[12px] uppercase tracking-[.14em]">{estimada ? "Estimativa de entrega" : "Entrega prevista"}: até {formatarDia(chegada, { semana: false })}</p>}
     </section>}
 

@@ -20,7 +20,8 @@ export const ROTAS_LIVRES = ["/em-breve", "/equipe", "/conta", "/auth", "/admin"
 
 const segredo = () => process.env.PRE_VENDA_SEGREDO || process.env.SUPABASE_SECRET_KEY || "";
 
-export const preVendaAtiva = () => process.env.PRE_VENDA === "1" && Boolean(segredo());
+// PRE_VENDA is the name the variable already has on Vercel; it just means "site closed" now.
+export const siteFechado = () => process.env.PRE_VENDA === "1" && Boolean(segredo());
 
 export const rotaLivre = (path: string) => ROTAS_LIVRES.some((rota) => path === rota || path.startsWith(`${rota}/`));
 

@@ -2,7 +2,7 @@ import { destinoLancamento, bloqueioPersonalizador } from "@/lib/personalizador-
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { viaGoogle } from "@/lib/owners";
-import { COOKIE_ACESSO, acessoValido, preVendaAtiva, rotaLivre } from "@/lib/pre-venda";
+import { COOKIE_ACESSO, acessoValido, siteFechado, rotaLivre } from "@/lib/site-fechado";
 
 // 1. Site lock: while PRE_VENDA is on (since 2026-11-30: the site is closed, only the team), a visitor without the
 //    access cookie (given on /equipe to owners and administrators) sees "Coming soon" on every page (same address, the
@@ -13,7 +13,7 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const api = path.startsWith("/api/");
 
-  if (preVendaAtiva() && !rotaLivre(path) && !(await acessoValido(request.cookies.get(COOKIE_ACESSO)?.value))) {
+  if (siteFechado() && !rotaLivre(path) && !(await acessoValido(request.cookies.get(COOKIE_ACESSO)?.value))) {
     if (api) return Response.json({ error: "O site está fechado." }, { status: 403, headers: { "Cache-Control": "private, no-store, max-age=0" } });
     const trancado = NextResponse.rewrite(new URL("/em-breve", request.url));
     trancado.headers.set("x-robots-tag", "noindex");

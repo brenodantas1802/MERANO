@@ -5,7 +5,7 @@ import { Cadeado } from "@/components/cadeado";
 import { GoogleButton, SignOutButton } from "@/components/auth-buttons";
 import { createClient } from "@/lib/supabase/server";
 import { ehAdmin } from "@/lib/admins";
-import { COOKIE_ACESSO, acessoValido, preVendaAtiva } from "@/lib/pre-venda";
+import { COOKIE_ACESSO, acessoValido, siteFechado } from "@/lib/site-fechado";
 import { EntrarNoSite, Entrando } from "./formularios";
 
 export const metadata: Metadata = { title: "MERANNO | Equipe", robots: { index: false, follow: false } };
@@ -16,7 +16,7 @@ export const viewport: Viewport = { themeColor: "#39000F" };
 // rule as /admin, and "Entrar no site" gives this browser the access cookie. Anyone else sees that it's team only.
 export default async function Equipe() {
   const [jar, supabase] = await Promise.all([cookies(), createClient()]);
-  if (!preVendaAtiva()) redirect("/");
+  if (!siteFechado()) redirect("/");
   const jaLiberado = await acessoValido(jar.get(COOKIE_ACESSO)?.value);
   const [{ data: { user } }, { data }] = await Promise.all([supabase.auth.getUser(), supabase.auth.getClaims()]);
   const daEquipe = !!user?.email && !!user.email_confirmed_at && (await ehAdmin(user.email, data?.claims.amr));

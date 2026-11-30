@@ -48,7 +48,7 @@ export function PrecosAdmin({ precos }: { precos: PrecoAdmin[] }) {
   return <section className="mb-24">
     <p className="sans mb-4 text-[11px] uppercase tracking-[.2em] text-[var(--muted)]">Loja</p>
     <h2 className="display text-6xl">Preços.</h2>
-    <p className="sans mt-4 max-w-2xl text-sm text-[var(--muted)]">O cliente paga o <b className="font-medium text-[var(--ink)]">Preço</b>. O <b className="font-medium text-[var(--ink)]">Riscado</b> aparece cortado ao lado; com ele, a camiseta ganha o selo “Pré-venda” e a faixa do topo do site mostra a oferta. Deixe o riscado vazio para não riscar nada. Muda no site na hora; quem já está com a página aberta vê o preço novo ao recarregar, e o pagamento sempre cobra o preço daqui.</p>
+    <p className="sans mt-4 max-w-2xl text-sm text-[var(--muted)]">O cliente paga o <b className="font-medium text-[var(--ink)]">Preço</b>. O <b className="font-medium text-[var(--ink)]">Riscado</b> aparece cortado ao lado; com ele, a camiseta ganha o selo “Oferta” e a faixa do topo do site mostra a oferta. Deixe o riscado vazio para não riscar nada. Muda no site na hora; quem já está com a página aberta vê o preço novo ao recarregar, e o pagamento sempre cobra o preço daqui.</p>
 
     <form action={aplicarTodos} className="mt-8 rounded-[20px] border border-[var(--line)] p-5">
       <p className="sans text-xs uppercase tracking-[.14em] text-[var(--muted)]">Todas de uma vez</p>

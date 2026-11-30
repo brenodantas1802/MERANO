@@ -70,11 +70,9 @@ export const MATERIAL = "Camiseta regular unissex, 100% algodão penteado, malha
 // Prices. Since 2026-11-24 the owners set each tee's price in /admin → "Preços" (table precos_produto: the price charged
 // and an optional crossed-out price). The server reads the table (lib/precos-servidor) and hands it to the browser in
 // the root layout (<PrecosDoSite>); everything below reads it through getProductPrice / getPrecoCheio.
-// These constants are only the fallback, used if the table can't be read. Since 2026-11-26 every tee is back at R$ 180
-// with nothing crossed out (owners: "voltarem a ser 180 reais"; the pre-sale was R$ 160), so the top bar and the
-// "preço de pré-venda" notes are gone; a lower PRECO_PRE_VENDA would bring them back.
+// These constants are only the fallback, used if the table can't be read. Since 2026-11-26 every tee is at R$ 180 with
+// nothing crossed out (owners: "voltarem a ser 180 reais"). A crossed-out price set in the panel shows as an offer.
 export const PRECO_LANCAMENTO = 180;
-export const PRECO_PRE_VENDA = PRECO_LANCAMENTO;
 export const ID_PERSONALIZADA = "personalizada";
 
 export type PrecoDefinido = { preco: number; cheio: number | null };
@@ -84,7 +82,7 @@ let tabelaPrecos: TabelaPrecos = {};
 export function definirPrecos(tabela: TabelaPrecos) {
   tabelaPrecos = tabela;
 }
-const padraoPersonalizada: PrecoDefinido = { preco: PRECO_PRE_VENDA, cheio: PRECO_LANCAMENTO };
+const padraoPersonalizada: PrecoDefinido = { preco: PRECO_LANCAMENTO, cheio: null };
 const cheioValido = (definido: PrecoDefinido) => (definido.cheio && definido.cheio > definido.preco ? definido.cheio : null);
 export const precoPersonalizada = () => (tabelaPrecos[ID_PERSONALIZADA] ?? padraoPersonalizada).preco;
 export const cheioPersonalizada = () => cheioValido(tabelaPrecos[ID_PERSONALIZADA] ?? padraoPersonalizada);
@@ -102,7 +100,7 @@ export const products: Product[] = [
     name: "Amore Black",
     description: "Um coração vermelho em aquarela, rabiscado com anotações à mão nas costas, e a assinatura Meranno discreta no peito.",
     price: PRECO_LANCAMENTO,
-    salePrice: PRECO_PRE_VENDA,
+    salePrice: PRECO_LANCAMENTO,
     note: "Estampa Amore",
     image: "/imagens/merano-assets/produtos/amore-black-verso.jpg",
     gallery: ["/imagens/merano-assets/produtos/amore-black-verso.jpg", "/imagens/merano-assets/produtos/amore-black-frente.jpg"],
@@ -125,7 +123,7 @@ export const products: Product[] = [
     name: "Amore White",
     description: "O mesmo coração em aquarela, com as anotações em preto sobre a malha branca, e a assinatura Meranno no peito.",
     price: PRECO_LANCAMENTO,
-    salePrice: PRECO_PRE_VENDA,
+    salePrice: PRECO_LANCAMENTO,
     note: "Estampa Amore",
     image: "/imagens/merano-assets/produtos/amore-white-verso.jpg",
     gallery: ["/imagens/merano-assets/produtos/amore-white-verso.jpg", "/imagens/merano-assets/produtos/amore-white-frente.jpg"],
@@ -148,7 +146,7 @@ export const products: Product[] = [
     name: "Riviera",
     description: "Um terraço com limoeiros sobre o mar, numa tarde sem pressa. Va tutto bene, un passo alla volta: tudo bem, um passo de cada vez.",
     price: PRECO_LANCAMENTO,
-    salePrice: PRECO_PRE_VENDA,
+    salePrice: PRECO_LANCAMENTO,
     note: "Estampa Riviera · Va tutto bene",
     image: "/imagens/merano-assets/produtos/riviera-verso.jpg",
     gallery: ["/imagens/merano-assets/produtos/riviera-verso.jpg", "/imagens/merano-assets/produtos/riviera-frente.jpg"],
@@ -170,7 +168,7 @@ export const products: Product[] = [
     name: "Arancia",
     description: "Laranjas e flores sobre o azul-marinho, com MERANNO e BRASIL nas costas e a assinatura discreta no peito.",
     price: PRECO_LANCAMENTO,
-    salePrice: PRECO_PRE_VENDA,
+    salePrice: PRECO_LANCAMENTO,
     note: "Estampa Arancia",
     image: "/imagens/merano-assets/produtos/arancia-verso-v2-branco.png",
     gallery: ["/imagens/merano-assets/produtos/arancia-verso-v2-branco.png", "/imagens/merano-assets/produtos/arancia-frente.jpg"],
@@ -192,7 +190,7 @@ export const products: Product[] = [
     name: "Why not",
     description: "Uma garrafa aberta e a melhor resposta para qualquer convite — por que não?",
     price: PRECO_LANCAMENTO,
-    salePrice: PRECO_PRE_VENDA,
+    salePrice: PRECO_LANCAMENTO,
     note: "Estampa Why not",
     image: "/imagens/merano-assets/produtos/why-not-verso.jpg",
     gallery: ["/imagens/merano-assets/produtos/why-not-verso.jpg", "/imagens/merano-assets/produtos/why-not-frente.jpg"],
@@ -279,13 +277,13 @@ export function produtoDoItem(item: { id?: string; productId?: string | null }) 
   return (item.productId ? getProduct(item.productId) : undefined) ?? products.filter((product) => id === product.id || id.startsWith(`${product.id}-`)).sort((a, b) => b.id.length - a.id.length)[0];
 }
 
-// The pre-sale discount as a whole percentage ("11%" for R$ 160 instead of R$ 180), as the owners want it shown
+// A crossed-out price's discount as a whole percentage ("11%" for R$ 160 instead of R$ 180), as the owners want it shown
 // (2026-11-24: a percentage, not "R$ 20 a menos").
 export const percentualDesconto = (cheio: number, preco: number) => Math.round((1 - preco / cheio) * 100);
 
 // The same for a cart: what its crossed-out pieces save, over what they would cost (the personalised tee included).
 // 0 when nothing in it has a crossed-out price.
-export function percentualPreVenda(itens: readonly { id: string; productId?: string; criacaoId?: string; price: number; quantity: number }[]) {
+export function percentualDescontoItens(itens: readonly { id: string; productId?: string; criacaoId?: string; price: number; quantity: number }[]) {
   let cheios = 0;
   let pagos = 0;
   for (const item of itens) {

@@ -75,7 +75,7 @@ export function PersonalizadorAbertura({ agoraServidor }: { agoraServidor: numbe
       </div>
       <p className={styles.opening}><CalendarDays size={15} aria-hidden /><time dateTime="2026-12-07T12:00:00-03:00">07 de dezembro de 2026</time><span>·</span>12h — Brasília</p>
     </div>
-    <Link className={styles.cta} href="/shop">Conhecer a pré-venda <ArrowRight size={16} aria-hidden /></Link>
+    <Link className={styles.cta} href="/shop">Conhecer a coleção <ArrowRight size={16} aria-hidden /></Link>
     <div className={styles.rule} />
     <p className={styles.signature}>Feito para quem entende de exclusividade<span />MERANNO</p>
     <noscript>Ative o JavaScript para acompanhar os segundos. A abertura será em 7 de dezembro de 2026, às 12h de Brasília.</noscript>

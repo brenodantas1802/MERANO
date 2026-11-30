@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Cadeado } from "@/components/cadeado";
 import Link from "next/link";
-import { COOKIE_ACESSO, acessoValido, preVendaAtiva } from "@/lib/pre-venda";
+import { COOKIE_ACESSO, acessoValido, siteFechado } from "@/lib/site-fechado";
 
 export const metadata: Metadata = { title: "MERANNO | Coming soon", robots: { index: false, follow: false } };
 // The phone's browser bars in the same wine as the page (.feltro).
@@ -17,7 +17,7 @@ const INSTAGRAM = "https://www.instagram.com/merannoclothing/";
 // lock off) it would become a fixed redirect to "/", and a locked visitor would bounce between the two forever.
 export default async function EmBreve({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [, jar] = await Promise.all([searchParams, cookies()]);
-  if (!preVendaAtiva() || (await acessoValido(jar.get(COOKIE_ACESSO)?.value))) redirect("/");
+  if (!siteFechado() || (await acessoValido(jar.get(COOKIE_ACESSO)?.value))) redirect("/");
 
   return <main className="feltro fixed inset-0 z-[1000] flex flex-col items-center justify-between overflow-y-auto px-6 pb-8 pt-10 text-center text-[var(--creme)]">
     <style>{"html,body{overflow:hidden}"}</style>

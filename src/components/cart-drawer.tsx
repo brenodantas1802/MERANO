@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, ChevronLeft, ChevronRight, Minus, Plus, Trash2, X } from "lucide-react";
 import { MAX_POR_PECA, useCart, type CartItem } from "./cart-provider";
 import { TrocarTamanho } from "./trocar-tamanho";
-import { currentImage, percentualPreVenda, formatPrice, getProductPrice, parcelado, produtoDoItem, similarProducts, type Product } from "@/lib/products";
+import { currentImage, percentualDescontoItens, formatPrice, getProductPrice, parcelado, produtoDoItem, similarProducts, type Product } from "@/lib/products";
 
 // The product page of a piece in the cart (owners, 2026-11-26: tapping the tee in the cart opens its page). None for a
 // personalised tee, which has no page of its own.
@@ -195,7 +195,7 @@ export function CartDrawer() {
                 <span><span className="block text-[16px]">Subtotal</span><span className="block text-[12px] text-[var(--muted)]">{count} {count === 1 ? "item" : "itens"}</span></span>
                 <span className="text-[20px] tabular-nums">{formatPrice(total)}</span>
               </div>
-              {percentualPreVenda(items) > 0 && <p className="mt-1 px-1 text-[12px] text-[var(--vinho)]">Preço de pré-venda: {percentualPreVenda(items)}% de desconto.</p>}
+              {percentualDescontoItens(items) > 0 && <p className="mt-1 px-1 text-[12px] text-[var(--vinho)]">{percentualDescontoItens(items)}% de desconto.</p>}
               <Link href="/pagamento" onClick={closeDrawer} className="press label mt-3.5 flex h-14 items-center justify-center rounded-full bg-[var(--vinho)] text-[13px] tracking-[.14em] text-[var(--creme)] shadow-[0_14px_30px_-16px_rgba(85,30,43,.8)] hover:opacity-95">Finalizar compra</Link>
               <p className="mt-2.5 text-center text-[12px] text-[var(--muted)]">Frete calculado no pagamento</p>
               <div className="mt-2 flex flex-wrap justify-center gap-1.5" aria-label="Formas de pagamento">

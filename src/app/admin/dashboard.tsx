@@ -7,10 +7,9 @@ import { Moon, Sun } from "lucide-react";
 import { SignOutButton } from "@/components/auth-buttons";
 import type { ConfigFinanceira, Despesa, ResumoFinanceiro } from "@/lib/financeiro";
 import { FinanceiroAdmin } from "./financeiro-admin";
-import { ListaPreVenda, type Admins, type Autorizado, type PedidoAcesso } from "./lista-pre-venda";
 import { PedidosAdmin } from "./pedidos-admin";
 import { CuponsAdmin, type CupomAdmin } from "./cupons-admin";
-import { ContasAdmin, type Conta } from "./contas-admin";
+import { ContasAdmin, type Admins, type Conta } from "./contas-admin";
 import { PrecosAdmin, type PrecoAdmin } from "./precos-admin";
 import type { Pedido } from "@/lib/pedidos";
 
@@ -111,11 +110,11 @@ function useTema() {
   return { tema, trocar };
 }
 
-const SECOES = [["pedidos", "Pedidos"], ["financeiro", "Financeiro"], ["pre-venda", "Pré-venda"], ["contas", "Quem entrou"], ["precos", "Preços"], ["cupons", "Cupons"], ["estampas", "Estampas"], ["emails", "E-mails"]] as const;
+const SECOES = [["pedidos", "Pedidos"], ["financeiro", "Financeiro"], ["contas", "Equipe e contas"], ["precos", "Preços"], ["cupons", "Cupons"], ["estampas", "Estampas"], ["emails", "E-mails"]] as const;
 
 export type Financeiro = { resumo: ResumoFinanceiro; config: ConfigFinanceira; despesas: Despesa[]; disponivel: boolean };
 
-export function AdminDashboard({ email, pedidos, quem, descontos, criacoes, cupons, lista, pedidosAcesso, origem, cadeadoLigado, financeiro, contas, precos, admins }: { email: string; pedidos: Pedido[] | null; quem: Record<string, string>; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; lista: Autorizado[] | null; pedidosAcesso: PedidoAcesso[]; origem: string; cadeadoLigado: boolean; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; admins: Admins }) {
+export function AdminDashboard({ email, pedidos, descontos, criacoes, cupons, origem, siteFechado, financeiro, contas, precos, admins }: { email: string; pedidos: Pedido[] | null; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; origem: string; siteFechado: boolean; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; admins: Admins }) {
   const { tema, trocar } = useTema();
   return <div className="painel min-h-screen" data-tema={tema || undefined}>
     <header className="sans sticky top-0 z-40 bg-[var(--paper)]/85 backdrop-blur-xl">
@@ -135,10 +134,9 @@ export function AdminDashboard({ email, pedidos, quem, descontos, criacoes, cupo
     </header>
     {/* Each part in its own ice card, like the cart and the checkout summary (owners, 2026-11-25); orders first. */}
     <main className="mx-auto max-w-360 space-y-4 px-3 pb-16 pt-4 md:px-8">
-      <div id="pedidos" className="painel-bloco"><PedidosAdmin pedidos={pedidos} quem={quem} /></div>
+      <div id="pedidos" className="painel-bloco"><PedidosAdmin pedidos={pedidos} /></div>
       <div className="painel-bloco"><FinanceiroAdmin {...financeiro} /></div>
-      <div id="pre-venda" className="painel-bloco"><ListaPreVenda lista={lista} pedidos={pedidosAcesso} origem={origem} cadeadoLigado={cadeadoLigado} admins={admins} /></div>
-      <div id="contas" className="painel-bloco"><ContasAdmin contas={contas} admins={admins} /></div>
+      <div id="contas" className="painel-bloco"><ContasAdmin contas={contas} admins={admins} origem={origem} siteFechado={siteFechado} /></div>
       <div id="precos" className="painel-bloco"><PrecosAdmin precos={precos} /></div>
       <div id="cupons" className="painel-bloco"><CuponsAdmin cupons={descontos} /></div>
       <div className="painel-bloco"><Criacoes criacoes={criacoes} /></div>

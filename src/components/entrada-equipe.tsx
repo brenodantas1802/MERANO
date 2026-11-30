@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { Cadeado } from "@/components/cadeado";
-import { COOKIE_ENTRADA } from "@/lib/pre-venda";
+import { COOKIE_ENTRADA } from "@/lib/site-fechado";
 
 // Right after the invite link: wine felt over the home page, the padlock opens and the page shows through a hole in
 // the shape of the spade keyhole that grows to the whole screen. A tiny script in the layout adds `entrada` to <html>
 // before the first paint (SCRIPT_ENTRADA, from the short-lived cookie), so the home page never flashes before the veil.
 
-export function EntradaPreVenda() {
+export function EntradaEquipe() {
   const [abrindo, setAbrindo] = useState(false);
 
   useEffect(() => {

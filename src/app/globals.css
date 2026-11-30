@@ -171,7 +171,7 @@ a, button, summary, label, select, [role="button"], input[type="checkbox"], inpu
 .secao { font-family: var(--font-display), "Arial Narrow", sans-serif; font-weight: 500; text-transform: uppercase; letter-spacing: .22em; font-size: 13px; color: var(--vinho); }
 .secao b { color: var(--latao); font-weight: 500; margin-right: .6em; }
 
-/* The pre-sale's deep wine (/em-breve, /pre-venda, the entry veil, the next-collection card): one flat, strong bordeaux.
+/* The deep wine of the closed site (/em-breve, /equipe, the entry veil, the next-collection card): one flat, strong bordeaux.
    Owners, 2026-11-23: the felt grain and the warm lamp washed it out to a dusty rose; they picked the flat version, with
    a richer gold. Inside it the brass reads brighter and the gold button carries near-black wine text. */
 .feltro {

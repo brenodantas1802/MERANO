@@ -8,8 +8,8 @@ import { FirstPurchasePopupTardio } from "@/components/first-purchase-popup-tard
 import { SiteFooter } from "@/components/site-footer";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { ConsentimentoAnalise } from "@/components/consentimento-analise";
-import { EntradaPreVenda } from "@/components/entrada-pre-venda";
-import { SCRIPT_ENTRADA } from "@/lib/pre-venda";
+import { EntradaEquipe } from "@/components/entrada-equipe";
+import { SCRIPT_ENTRADA } from "@/lib/site-fechado";
 import { SCRIPT_TEMA, TEMA_PADRAO } from "@/lib/tema";
 
 // Barlow Condensed is the closest open font to the DIN Condensed look the owners picked; its regular-width sibling
@@ -29,7 +29,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: SCRIPT_TEMA and SCRIPT_ENTRADA may change <html> before React hydrates.
     <html lang="pt-BR" data-tema={TEMA_PADRAO} data-scroll-behavior="smooth" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
-      <body><script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA + SCRIPT_ENTRADA }} /><EntradaPreVenda /><PrecosDoSite precos={precos}><CartProvider>{children}<SiteFooter /><WhatsAppButton /><FirstPurchasePopupTardio /><ConsentimentoAnalise /></CartProvider></PrecosDoSite></body>
+      <body><script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA + SCRIPT_ENTRADA }} /><EntradaEquipe /><PrecosDoSite precos={precos}><CartProvider>{children}<SiteFooter /><WhatsAppButton /><FirstPurchasePopupTardio /><ConsentimentoAnalise /></CartProvider></PrecosDoSite></body>
     </html>
   );
 }
