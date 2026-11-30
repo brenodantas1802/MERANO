@@ -11,6 +11,8 @@ import { CONFIG_PADRAO, resumoFinanceiro, type ConfigFinanceira, type Despesa } 
 import { AdminDashboard, type CriacaoAdmin, type CadastroCupom } from "./dashboard";
 import type { CupomAdmin } from "./cupons-admin";
 import { carregarContas } from "./carregar-contas";
+import type { Conta } from "./contas-admin";
+import type { ListaPreVenda } from "./pedidos-admin";
 import type { PrecoAdmin } from "./precos-admin";
 import { usarPrecos } from "@/lib/precos-servidor";
 import { cheioPersonalizada, getPrecoCheio, getProductPrice, precoPersonalizada, products } from "@/lib/products";
@@ -46,6 +48,32 @@ async function carregarCuponsDesconto(): Promise<Omit<CupomAdmin, "usos">[] | nu
   if (!supabase) return null;
   const { data } = await supabase.from("cupons").select("codigo, percentual, descricao, ativo, primeira_compra, boas_vindas, criado_em").order("criado_em", { ascending: false });
   return data ?? [];
+}
+
+// The pre-sale list (closed on 2026-11-30: nobody gets in through it any more), kept only to tag the pre-sale orders
+// with the buyer's name and group. Needs SUPABASE_SECRET_KEY.
+type LinhaPreVenda = { nome: string | null; grupo: string | null; email: string | null; telefone: string | null; usuario_id: string | null };
+async function carregarListaPreVenda(): Promise<LinhaPreVenda[]> {
+  const supabase = createSecretClient();
+  if (!supabase) return [];
+  const { data } = await supabase.from("pre_venda_autorizados").select("nome, grupo, email, telefone, usuario_id").limit(2000);
+  return (data ?? []) as LinhaPreVenda[];
+}
+
+// "Name · group" by the account e-mail that used each row, the e-mail written on the list and the WhatsApp (with 55).
+function rotulosPreVenda(linhas: LinhaPreVenda[], contas: Conta[] | null): ListaPreVenda {
+  const emailDaConta = new Map((contas ?? []).map((conta) => [conta.id, conta.email?.toLowerCase() ?? null]));
+  const rotulos: ListaPreVenda = {};
+  for (const pessoa of linhas) {
+    const rotulo = [pessoa.nome, pessoa.grupo].filter(Boolean).join(" · ");
+    if (!rotulo) continue;
+    const daConta = pessoa.usuario_id ? emailDaConta.get(pessoa.usuario_id) : null;
+    // An account tied to two rows (its e-mail and its number): the one with the number names it.
+    if (daConta && (!rotulos[daConta] || pessoa.telefone)) rotulos[daConta] = rotulo;
+    if (pessoa.email && !rotulos[pessoa.email]) rotulos[pessoa.email] = rotulo;
+    if (pessoa.telefone) rotulos[pessoa.telefone] = rotulo;
+  }
+  return rotulos;
 }
 
 // The finance settings (one row) and the logged expenses, newest first. Numbers come back from Postgres as text.
@@ -112,7 +140,7 @@ export default async function AdminPage() {
     ...products.map((product) => ({ id: product.id, nome: product.name, imagem: product.image, preco: getProductPrice(product), cheio: getPrecoCheio(product) })),
     { id: "personalizada", nome: "Personalizada (Personalizador)", imagem: null, preco: precoPersonalizada(), cheio: cheioPersonalizada() },
   ];
-  const [pedidos, descontos, criacoes, cadastros, { config, despesas }, admins, contas] = await Promise.all([carregarPedidos(), carregarCuponsDesconto(), carregarCriacoes(), carregarCupons(), carregarFinanceiro(), carregarAdmins(), carregarContas()]);
+  const [pedidos, descontos, criacoes, cadastros, { config, despesas }, admins, contas, linhasPreVenda] = await Promise.all([carregarPedidos(), carregarCuponsDesconto(), carregarCriacoes(), carregarCupons(), carregarFinanceiro(), carregarAdmins(), carregarContas(), carregarListaPreVenda()]);
   const financeiro = { resumo: resumoFinanceiro(pedidos ?? [], config, despesas), config, despesas, disponivel: pedidos !== null };
-  return <AdminDashboard email={user.email} pedidos={pedidos} descontos={descontos && cuponsComUsos(pedidos, descontos)} criacoes={criacoes} cupons={cadastros} origem={origem} siteFechado={siteFechado()} financeiro={financeiro} contas={contas} precos={precos} admins={{ fixos: donosFixos(), painel: admins, voce: user.email.toLowerCase() }} />;
+  return <AdminDashboard email={user.email} pedidos={pedidos} listaPreVenda={rotulosPreVenda(linhasPreVenda, contas)} descontos={descontos && cuponsComUsos(pedidos, descontos)} criacoes={criacoes} cupons={cadastros} origem={origem} siteFechado={siteFechado()} financeiro={financeiro} contas={contas} precos={precos} admins={{ fixos: donosFixos(), painel: admins, voce: user.email.toLowerCase() }} />;
 }

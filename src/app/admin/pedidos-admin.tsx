@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useMemo, useState, useTransition } from "react";
+import { createContext, useActionState, useContext, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { Check, Copy, Download, Package, Search } from "lucide-react";
 import { STATUS_PEDIDO, type StatusPedido } from "@/lib/pedido-status";
 import type { Pedido } from "@/lib/pedidos";
 import { formatPrice, getProduct, TAMANHOS_LOJA } from "@/lib/products";
 import { dataChegada, dataPostagem, formatarDia } from "@/lib/entrega";
+import { ABERTURA_VENDA } from "@/lib/financeiro";
 import { cancelarPedidoEquipe, editarPedido, excluirPedido, mudarStatusPedido, salvarRastreio, type Resposta } from "./pedidos-acoes";
 
 // The real orders, newest first, saved the moment the customer finishes the checkout: filter, search, see them one by
@@ -37,6 +38,27 @@ const soDigitos = (valor: string) => valor.replace(/\D/g, "");
 const cpfBonito = (cpf: string) => soDigitos(cpf).replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
 const celularBonito = (celular: string) => soDigitos(celular).replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
 const cepBonito = (cep: string) => soDigitos(cep).replace(/^(\d{5})(\d{3})$/, "$1-$2");
+
+// Orders made before the open sale (1/12, the same date the Financeiro uses) are the pre-sale's (owners, 2026-11-30:
+// "só pra eu me organizar"). They get a "Pré-venda" tag, with the buyer's name and group on the closed pre-sale list
+// when the account e-mail or the WhatsApp is on it ("Felipe Brasil · Amigos"). Built in page.tsx; keys are lowercase
+// e-mails and numbers with the country code.
+export type ListaPreVenda = Record<string, string>;
+const daPreVenda = (pedido: Pedido) => Date.parse(pedido.criado_em) < ABERTURA_VENDA.getTime();
+const ListaContexto = createContext<ListaPreVenda>({});
+function nomeNaLista(lista: ListaPreVenda, pedido: Pedido) {
+  const celular = soDigitos(pedido.cliente.celular);
+  return lista[pedido.email.toLowerCase()] ?? lista[celular.length >= 12 && celular.startsWith("55") ? celular : `55${celular}`] ?? null;
+}
+const rotuloPreVenda = (lista: ListaPreVenda, pedido: Pedido) => {
+  if (!daPreVenda(pedido)) return null;
+  const nome = nomeNaLista(lista, pedido);
+  return nome ? `Pré-venda · ${nome}` : "Pré-venda";
+};
+function SeloPreVenda({ pedido }: { pedido: Pedido }) {
+  const rotulo = rotuloPreVenda(useContext(ListaContexto), pedido);
+  return rotulo ? <span className="rounded-full bg-[var(--vinho)] px-2.5 py-1 text-[10px] uppercase tracking-[.1em] text-[var(--creme)]">{rotulo}</span> : null;
+}
 const reais = (valor: unknown) => Number(valor ?? 0).toFixed(2).replace(".", ",");
 const NOMES_PROVEDOR: Record<string, string> = { asaas: "Asaas" };
 const provedorDo = (pedido: Pedido) => NOMES_PROVEDOR[pedido.pagamento?.provedor ?? ""] ?? "on-line";
@@ -71,12 +93,12 @@ function dadosDeEnvio(pedido: Pedido) {
   return [pedido.cliente.nome, `CPF ${cpfBonito(pedido.cliente.cpf)}`, `${e.rua}, ${e.numero}${e.complemento ? ` — ${e.complemento}` : ""}`, `${e.bairro} — ${e.cidade}/${e.uf}`, `CEP ${cepBonito(e.cep)}`, `Celular ${celularBonito(pedido.cliente.celular)}`].join("\n");
 }
 
-function baixarCsv(pedidos: Pedido[]) {
+function baixarCsv(pedidos: Pedido[], listaPreVenda: ListaPreVenda) {
   const celula = (valor: unknown) => `"${String(valor ?? "").replace(/"/g, '""')}"`;
-  const linhas = [["Pedido", "Data", "Status", "Cliente", "E-mail", "Celular", "CPF", "Peças", "Subtotal", "Cupom", "Desconto cupom", "Desconto Pix", "Frete", "Valor frete", "Total", "Pagamento", "CEP", "Endereço", "Cidade", "UF", "Rastreio"]];
+  const linhas = [["Pedido", "Data", "Status", "Cliente", "E-mail", "Celular", "CPF", "Peças", "Subtotal", "Cupom", "Desconto cupom", "Desconto Pix", "Frete", "Valor frete", "Total", "Pagamento", "CEP", "Endereço", "Cidade", "UF", "Rastreio", "Pré-venda"]];
   for (const p of pedidos) linhas.push([p.numero, data(p.criado_em), STATUS_PEDIDO[p.status], p.cliente.nome, p.email, celularBonito(p.cliente.celular), cpfBonito(p.cliente.cpf),
     p.itens.map((item) => `${item.quantidade}x ${item.nome} ${item.tamanho}${item.cor ? ` ${item.cor}` : ""}`).join(" + "), reais(p.subtotal), p.cupom ?? "", reais(p.desconto_cupom), reais(p.desconto_pix),
-    p.frete?.nome ?? "", reais(p.frete?.preco), reais(p.total), formaPagamento(p), cepBonito(p.endereco.cep), `${p.endereco.rua}, ${p.endereco.numero} ${p.endereco.complemento} — ${p.endereco.bairro}`, p.endereco.cidade, p.endereco.uf, p.rastreio ?? ""]);
+    p.frete?.nome ?? "", reais(p.frete?.preco), reais(p.total), formaPagamento(p), cepBonito(p.endereco.cep), `${p.endereco.rua}, ${p.endereco.numero} ${p.endereco.complemento} — ${p.endereco.bairro}`, p.endereco.cidade, p.endereco.uf, p.rastreio ?? "", rotuloPreVenda(listaPreVenda, p)?.replace(/^Pré-venda( · )?/, "Sim$1") ?? ""]);
   // BOM + semicolons: opens straight in Excel in Portuguese.
   const csv = "﻿" + linhas.map((linha) => linha.map(celula).join(";")).join("\r\n");
   const link = document.createElement("a");
@@ -181,6 +203,7 @@ function Linha({ pedido, comCliente = true }: { pedido: Pedido; comCliente?: boo
         <span className="font-semibold tracking-[.06em] text-[var(--ink)]">{pedido.numero}</span>
         <span>Feito em {data(pedido.criado_em)}{comCliente ? ` · ${pecas} ${pecas === 1 ? "peça" : "peças"} · ${pedido.metodo === "pix" ? "Pix" : pedido.metodo === "cartao" ? `Cartão${(pedido.pagamento?.detalhes?.parcelas ?? 1) > 1 ? ` ${pedido.pagamento?.detalhes?.parcelas}x` : ""}` : "WhatsApp"}` : ""}</span>
         <span className={`rounded-full px-2.5 py-1 text-[10px] uppercase tracking-[.1em] ${COR[pedido.status]}`}>{STATUS_PEDIDO[pedido.status]}</span>
+        <SeloPreVenda pedido={pedido} />
       </span>
     </summary>
     <div className="grid gap-6 pb-6 pt-1 md:grid-cols-3">
@@ -240,8 +263,9 @@ function Cliente({ pedidos }: { pedidos: Pedido[] }) {
   </div>;
 }
 
-export function PedidosAdmin({ pedidos }: { pedidos: Pedido[] | null }) {
+export function PedidosAdmin({ pedidos, listaPreVenda = {} }: { pedidos: Pedido[] | null; listaPreVenda?: ListaPreVenda }) {
   const [filtro, setFiltro] = useState("todos");
+  const [soPreVenda, setSoPreVenda] = useState(false);
   const [busca, setBusca] = useState("");
   const [porCliente, setPorCliente] = useState(false);
   const lista = useMemo(() => {
@@ -249,9 +273,9 @@ export function PedidosAdmin({ pedidos }: { pedidos: Pedido[] | null }) {
     const status = FILTROS.find((item) => item.id === filtro)?.status ?? [];
     const termo = busca.trim().toLowerCase();
     const digitos = soDigitos(termo);
-    return pedidos.filter((pedido) => (!status.length || status.includes(pedido.status))
-      && (!termo || [pedido.numero, pedido.cliente.nome, pedido.email].some((campo) => campo.toLowerCase().includes(termo)) || (digitos.length >= 4 && [pedido.cliente.celular, pedido.cliente.cpf].some((campo) => soDigitos(campo).includes(digitos)))));
-  }, [pedidos, filtro, busca]);
+    return pedidos.filter((pedido) => (!status.length || status.includes(pedido.status)) && (!soPreVenda || daPreVenda(pedido))
+      && (!termo || [pedido.numero, pedido.cliente.nome, pedido.email, nomeNaLista(listaPreVenda, pedido) ?? ""].some((campo) => campo.toLowerCase().includes(termo)) || (digitos.length >= 4 && [pedido.cliente.celular, pedido.cliente.cpf].some((campo) => soDigitos(campo).includes(digitos)))));
+  }, [pedidos, filtro, soPreVenda, busca, listaPreVenda]);
   // Customers by e-mail, the one with the latest order first (the list is newest first already).
   const clientes = useMemo(() => {
     const grupos = new Map<string, Pedido[]>();
@@ -276,6 +300,7 @@ export function PedidosAdmin({ pedidos }: { pedidos: Pedido[] | null }) {
 
     <div className="mt-6 flex flex-wrap gap-2">
       {FILTROS.map((item) => <button key={item.id} type="button" onClick={() => setFiltro(item.id)} className={chip(filtro === item.id)}>{item.nome}{item.status.length ? ` · ${contar(item.status)}` : ` · ${pedidos.length}`}</button>)}
+      <button type="button" onClick={() => setSoPreVenda((ligado) => !ligado)} aria-pressed={soPreVenda} className={chip(soPreVenda)}>Pré-venda · {pedidos.filter(daPreVenda).length}</button>
     </div>
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <div className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-full bg-[var(--paper)] px-4 max-md:basis-full">
@@ -286,10 +311,10 @@ export function PedidosAdmin({ pedidos }: { pedidos: Pedido[] | null }) {
         <button type="button" onClick={() => setPorCliente(false)} className={`sans h-9 rounded-full px-4 text-[11px] uppercase tracking-[.12em] ${porCliente ? "text-[var(--muted)]" : "bg-[var(--ink)] text-[var(--paper)]"}`}>Por pedido</button>
         <button type="button" onClick={() => setPorCliente(true)} className={`sans h-9 rounded-full px-4 text-[11px] uppercase tracking-[.12em] ${porCliente ? "bg-[var(--ink)] text-[var(--paper)]" : "text-[var(--muted)]"}`}>Por cliente</button>
       </div>
-      <button type="button" onClick={() => baixarCsv(lista)} disabled={!lista.length} className={`${botao} disabled:opacity-40`}><Download size={13} /> Planilha</button>
+      <button type="button" onClick={() => baixarCsv(lista, listaPreVenda)} disabled={!lista.length} className={`${botao} disabled:opacity-40`}><Download size={13} /> Planilha</button>
     </div>
     {lista.length === 0 ? <p className="sans mt-8 text-sm text-[var(--muted)]">{pedidos.length ? "Nenhum pedido com esse filtro." : "Nenhum pedido ainda."}</p>
-      : porCliente ? <div className="mt-5 space-y-3">{clientes.map((grupo) => <Cliente key={grupo[0].email} pedidos={grupo} />)}</div>
-      : <div className="mt-5 space-y-2.5">{lista.map((pedido) => <Linha key={pedido.id} pedido={pedido} />)}</div>}
+      : <ListaContexto.Provider value={listaPreVenda}>{porCliente ? <div className="mt-5 space-y-3">{clientes.map((grupo) => <Cliente key={grupo[0].email} pedidos={grupo} />)}</div>
+        : <div className="mt-5 space-y-2.5">{lista.map((pedido) => <Linha key={pedido.id} pedido={pedido} />)}</div>}</ListaContexto.Provider>}
   </section>;
 }
