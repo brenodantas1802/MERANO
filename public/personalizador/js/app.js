@@ -374,6 +374,9 @@
     // The artwork itself is the editing surface; no numeric editor is opened.
 
   }
+  // Phones (owners, 2026-11-30): the chat comes first and the shirt sits below it, so once a print is on the shirt
+  // the page goes down to show it.
+  function mostrarCamiseta(){if(matchMedia('(max-width:960px)').matches)$('.stage').scrollIntoView({block:'start',behavior:reduceMotion?'auto':'smooth'});}
   async function applySuggestion(item) {
     if(state.busy||state.refsLoading)return toast('Aguarde a operação atual terminar.');
     invalidateReview();setBusy(true);
@@ -386,7 +389,7 @@
       const message=pushMsg('ai',msg);addDownload(message,state.design);
       state.history.push({role:'assistant',text:'Estampa selecionada: '+item.name+'. '+msg});
       renderChips();
-      $('#chat-input').focus();
+      if(matchMedia('(max-width:960px)').matches)mostrarCamiseta();else $('#chat-input').focus();
     }catch(error){toast(error.message);}finally{setBusy(false);}
   }
 
@@ -628,7 +631,7 @@
         const completedDesign=state.design;
         const message=pushMsg('ai','Sua prévia está pronta. Arraste a arte ou ajuste tamanho e posição no editor. A produção depende de revisão humana.');
         if(typeof result.costUSD==='number') {const cost=h('p',{class:'generation-cost'});cost.textContent='Custo da imagem: '+new Intl.NumberFormat('pt-BR',{style:'currency',currency:'USD',minimumFractionDigits:4}).format(result.costUSD)+' · conversa à parte';message.append(cost);}
-        addDownload(message,completedDesign);
+        addDownload(message,completedDesign);mostrarCamiseta();
         state.history.push({role:'assistant',text:'Estampa gerada após aprovação. Prompt usado: '+review.draft.prompt});
       }catch(error){status.textContent=error.message;approve.disabled=false;area.disabled=false;placement.disabled=false;save.disabled=false;}
       finally{setGenerating(false);setBusy(false);}
@@ -654,7 +657,7 @@
   }
 
   const input = $('#chat-input');
-  const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(140, input.scrollHeight) + 'px'; };
+  const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(140, input.scrollHeight) + 'px'; input.style.overflowY = input.scrollHeight > 140 ? 'auto' : 'hidden'; };
   input.addEventListener('input', () => { grow(); changed(); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#chat-form').requestSubmit(); }

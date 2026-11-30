@@ -2,8 +2,12 @@
 export const PERSONALIZADOR_ABRE_EM = "2026-12-07T12:00:00-03:00";
 export const PERSONALIZADOR_ABRE_MS = Date.parse(PERSONALIZADOR_ABRE_EM);
 
+// Local preview only (owners, 2026-11-30: "abre num localhost pra eu ver"): `next dev` with
+// NEXT_PUBLIC_PERSONALIZADOR_LIBERADO=1 opens the editor before the launch. A production build ignores it.
+const liberadoNoDev = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_PERSONALIZADOR_LIBERADO === "1";
+
 export function personalizadorAberto(agora = Date.now()) {
-  return agora >= PERSONALIZADOR_ABRE_MS;
+  return liberadoNoDev || agora >= PERSONALIZADOR_ABRE_MS;
 }
 
 export function contagemPersonalizador(agora: number) {

@@ -1,0 +1,43 @@
+/* Store adjustments (owners, 2026-11-30): the editor opens on "Criar com IA", the message box is always in view and
+   whole, and the house prints show the shirt large. Loaded after every other sheet, so these rules win. */
+
+/* The message box: two lines tall, so "Conte a ideia da sua estampa…" always shows whole. It grows with the text
+   (app.js, grow) and only scrolls once it reaches its maximum height. */
+.chat__form { align-items: flex-end; }
+.chat__form textarea { min-height: 3.3em; line-height: 1.45; overflow-y: hidden; resize: none; }
+.chat__form .send-btn { margin-bottom: 2px; }
+
+/* Desktop: the editor fills the frame exactly. The conversation scrolls inside its column and the box stays at the
+   bottom, in view, without scrolling the page. The bar with the name MERANNO is hidden: the store's header above
+   already shows it (it was already hidden on phones). */
+@media (min-width: 961px) {
+  .topbar { display: none; }
+  body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  body > .creation-actions, body > .studio-nav { flex: none; }
+  body .studio, body[data-editor-panel] .studio { flex: 1 1 0; min-height: 0; height: auto; }
+  .chat, .chat__log { min-height: 0; }
+  .chat__head, .chat__chips, .chat > [role=note], .chat__form { flex: none; }
+  .chat__chips { flex-direction: row; flex-wrap: wrap; }
+}
+
+/* House prints: the arrows sit over the card, so the shirt takes the whole width of the column. */
+.carousel { position: relative; display: block; }
+.carousel .car-arrow { position: absolute; top: calc(50% - 46px); z-index: 2; width: 38px; height: 38px; background: #fff; box-shadow: 0 6px 16px -8px rgba(32, 28, 23, .45); }
+.carousel .car-arrow[data-dir="-1"] { left: 8px; }
+.carousel .car-arrow[data-dir="1"] { right: 8px; }
+/* The card turned white (refinement.css) but its text stayed ivory, so the name and "Aplicar e personalizar" were
+   invisible. */
+.slide { padding: 14px 10px 16px; color: #551e2b; }
+.slide__cta { color: #6b6560; opacity: 1; }
+.slide > svg { width: 100%; max-width: 340px; height: auto; aspect-ratio: 400 / 414; }
+
+/* Phones: on "Criar com IA" the conversation comes first and fills the screen between the top row and the bottom bar,
+   so the box is in view without scrolling; the shirt comes right after it (the page goes down to it once a print is
+   applied, app.js mostrarCamiseta). The "Comprar esta peça" button floats above the bottom bar once there is a
+   print, so the chat leaves room for it then. */
+@media (max-width: 960px) {
+  body[data-editor-panel=ai] .chat { order: -1; height: calc(100dvh - 70px - 76px); min-height: 360px; max-height: none; }
+  body[data-editor-panel=ai]:has(.comprar-peca:not(:disabled)) .chat { height: calc(100dvh - 70px - 146px); }
+  body[data-editor-panel=ai] .chat__head { padding: 16px 18px 12px; }
+  body[data-editor-panel=ai] .chat__form { margin: 0 14px 12px; }
+}
