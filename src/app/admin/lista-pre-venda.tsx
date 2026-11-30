@@ -100,10 +100,10 @@ export function ListaPreVenda({ lista, pedidos, origem, cadeadoLigado, admins }:
     <p className="sans mb-4 text-[11px] uppercase tracking-[.2em] text-[var(--muted)]">Pré-venda</p>
     <div className="flex flex-wrap items-end justify-between gap-4">
       <h2 className="display text-6xl">Quem pode entrar.</h2>
-      <span className={`sans rounded-full px-4 py-2 text-[11px] uppercase tracking-[.14em] ${cadeadoLigado ? "bg-[var(--vinho)] text-[var(--creme)]" : "bg-[var(--areia)] text-[var(--ink)]"}`}>Cadeado {cadeadoLigado ? "ligado" : "desligado"}</span>
+      <span className={`sans rounded-full px-4 py-2 text-[11px] uppercase tracking-[.14em] ${cadeadoLigado ? "bg-[var(--vinho)] text-[var(--creme)]" : "bg-[var(--areia)] text-[var(--ink)]"}`}>{cadeadoLigado ? "Site fechado" : "Site aberto"}</span>
     </div>
-    <p className="sans mt-4 max-w-2xl text-sm text-[var(--muted)]">Mande este link no grupo. A pessoa entra com o Google ou cria a conta e, depois, é obrigada a informar o WhatsApp. Se o número estiver na lista abaixo, a conta é liberada na hora e para sempre, e aparece aqui com o nome da lista; se não estiver, vira um pedido em “Pedidos de acesso” para vocês liberarem. Vocês, da equipe, já estão liberados. {cadeadoLigado ? "O site está trancado para quem não está na lista." : "O cadeado está desligado: o site está aberto para todo mundo (liga com PRE_VENDA=1 na Vercel)."}</p>
-    <CopiarLink link={`${origem}/pre-venda`} />
+    <p className="sans mt-4 max-w-2xl text-sm text-[var(--muted)]">A pré-venda acabou (30/11): a lista abaixo não libera mais ninguém. {cadeadoLigado ? "O site está fechado: só a equipe (donos e administradores) entra, por este link, com o Google." : "O site está aberto para todo mundo (fecha com PRE_VENDA=1 na Vercel)."}</p>
+    <CopiarLink link={`${origem}/equipe`} />
     <p className="sans mt-4 text-[13px] text-[var(--muted)]"><b className="font-medium text-[var(--ink)]">Administradores:</b> {[...admins.fixos.map((email) => `${email} (dono)`), ...admins.painel].join(" · ") || "nenhum"}. Para tornar alguém administrador (ou tirar), use o botão ao lado da pessoa em <a href="#contas" className="underline underline-offset-4 hover:text-[var(--ink)]">Quem já entrou</a> ou na lista abaixo. Ela precisa entrar com o Google, com esse mesmo e-mail.</p>
 
     {lista === null ? <p className="sans mt-8 max-w-2xl text-sm text-[var(--muted)]">Para usar a lista, cadastre a variável <code>SUPABASE_SECRET_KEY</code> (chave secreta do Supabase) na Vercel.</p> : <>

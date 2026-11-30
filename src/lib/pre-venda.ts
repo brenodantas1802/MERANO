@@ -1,23 +1,22 @@
-// Pre-sale lock (asked for by the owners on 2026-11-17).
+// Site lock. Started as the pre-sale lock (2026-11-17); since 2026-11-30 the pre-sale is over and the site is closed:
+// only the team gets in.
 //   PRE_VENDA=1             locks the site: without the access cookie every page shows "Coming soon" (/em-breve).
-//   Who gets in: the people on the pre-sale list (/admin → "Pré-venda", table pre_venda_autorizados) and the owners.
-//   They sign in on /pre-venda (the link sent to the WhatsApp group); the site checks the account against the list
-//   and gives that browser the access cookie. On another device they just sign in again.
-//   The cookie is signed with PRE_VENDA_SEGREDO, or with SUPABASE_SECRET_KEY when that isn't set (the list needs that
-//   key anyway). Changing the secret sends everyone back to "Coming soon" until they sign in again.
-//   PRE_VENDA_GRUPO_URL     optional; WhatsApp group link for the "Quero entrar no grupo" button on the locked page
+//   Who gets in: the owners (OWNER_EMAILS) and the panel's administrators (table administradores), signed in through
+//   Google, the same rule as /admin. They sign in on /equipe, which gives that browser the access cookie.
+//   The cookie is signed with PRE_VENDA_SEGREDO, or with SUPABASE_SECRET_KEY when that isn't set. Changing the secret
+//   (or the context in chave()) sends everyone back to "Coming soon" until they sign in again.
 
-export const COOKIE_ACESSO = "meranno_convite";
+export const COOKIE_ACESSO = "meranno_equipe";
 // Short-lived and readable by the page: it plays the opening animation once, right after access is granted.
 export const COOKIE_ENTRADA = "meranno_entrada";
 // Runs in <body> before anything paints: marks <html> so the felt veil covers the page from the first frame.
 export const SCRIPT_ENTRADA = `if(document.cookie.indexOf("${COOKIE_ENTRADA}=1")>-1)document.documentElement.classList.add("entrada")`;
-// Browsers keep a cookie for at most 400 days; after that a sign-in on /pre-venda renews it.
-export const DIAS_ACESSO = 400;
+// After that, a new sign-in on /equipe. Short enough that someone taken off the team loses the site soon after.
+export const DIAS_ACESSO = 90;
 
-// Open even while locked: the locked page, the pre-sale sign-in, the account pages (and /auth, where the e-mail and
+// Open even while locked: the locked page, the team's entrance, the account pages (and /auth, where the e-mail and
 // Google links land), the owners' panel (it has its own check) and the legal pages.
-export const ROTAS_LIVRES = ["/em-breve", "/pre-venda", "/conta", "/auth", "/admin", "/privacidade", "/termos"];
+export const ROTAS_LIVRES = ["/em-breve", "/equipe", "/conta", "/auth", "/admin", "/privacidade", "/termos"];
 
 const segredo = () => process.env.PRE_VENDA_SEGREDO || process.env.SUPABASE_SECRET_KEY || "";
 
@@ -30,7 +29,7 @@ const texto = (valor: string) => new TextEncoder().encode(valor);
 let chaveGuardada: { segredo: string; chave: Promise<CryptoKey> } | null = null;
 function chave() {
   const atual = segredo();
-  if (chaveGuardada?.segredo !== atual) chaveGuardada = { segredo: atual, chave: crypto.subtle.importKey("raw", texto(`meranno-pre-venda|${atual}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]) };
+  if (chaveGuardada?.segredo !== atual) chaveGuardada = { segredo: atual, chave: crypto.subtle.importKey("raw", texto(`meranno-equipe|${atual}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]) };
   return chaveGuardada.chave;
 }
 
