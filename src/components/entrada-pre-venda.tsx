@@ -23,7 +23,7 @@ export function EntradaPreVenda() {
   return <div aria-hidden className={`veu-entrada feltro ${abrindo ? "abrindo" : ""}`}>
     <div className="veu-conteudo flex flex-col items-center px-6 text-center">
       <Cadeado id="cadeado-veu" className="w-[clamp(104px,20vw,150px)]" />
-      <p className="display mt-9 text-[clamp(2.2rem,7vw,4rem)] leading-none text-[var(--creme)]">Bem-vindo à pré-venda.</p>
+      <p className="display mt-9 text-[clamp(2.2rem,7vw,4rem)] leading-none text-[var(--creme)]">Bem-vindo.</p>
     </div>
   </div>;
 }
