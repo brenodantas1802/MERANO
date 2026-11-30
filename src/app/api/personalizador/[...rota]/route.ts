@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { handleApi } from "@/lib/personalizador/worker/api.js";
 import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { personalizadorUrl } from "@/lib/personalizador-request";
+import { COOKIE_APARELHO, MENSAGEM_LIMITE, aparelhoDe, cookieAparelho, devolvendoSeFalhar, quemGera, reservarImagem, type Reserva } from "@/lib/personalizador-limite";
 
 // The programmer's Personalizador server (src/lib/personalizador/worker, kept as delivered) behind the site's address:
 // /api/personalizador/chat reaches his /api/chat, and so on.
@@ -26,6 +27,26 @@ async function handle(request: NextRequest, ctx: RouteContext<"/api/personalizad
     }
   }
 
+  // Daily image limit (lib/personalizador-limite): one image is reserved before the generation and given back if it
+  // doesn't happen. The team has no limit.
+  const aparelho = aparelhoDe(request.cookies.get(COOKIE_APARELHO)?.value);
+  const seguro = request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https";
+  const comAparelho = (response: Response) => {
+    if (!aparelho.novo) return response;
+    const copia = new Response(response.body, response);
+    copia.headers.append("Set-Cookie", cookieAparelho(aparelho.id, seguro));
+    return copia;
+  };
+  let reserva: Reserva | null = null;
+  if (request.method === "POST" && rota[0] === "generate") {
+    const quem = await quemGera();
+    if (!quem.equipe) {
+      const resultado = await reservarImagem(request, quem.contaId, aparelho.id);
+      if (!resultado.ok) return comAparelho(Response.json({ error: MENSAGEM_LIMITE[resultado.motivo] }, { status: resultado.motivo === "indisponivel" ? 503 : 429, headers: { "Cache-Control": "no-store" } }));
+      reserva = resultado.reserva;
+    }
+  }
+
   const url = personalizadorUrl(request, rota);
   const headers = new Headers(request.headers);
   // His server treats this header as a signed-in account set by his hosting; here a visitor could forge it.
@@ -36,7 +57,8 @@ async function handle(request: NextRequest, ctx: RouteContext<"/api/personalizad
   // The Personalizador spends from its own OpenRouter key when one is set, so the try-on keeps the other balance.
   const apiKey = process.env.PERSONALIZADOR_OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
   // No D1/R2 here, so "Salvar na conta" answers that saving is being set up; drafts stay on the device.
-  return handleApi(forwarded, { OPENROUTER_API_KEY: apiKey, OPENROUTER_CHAT_MODEL: process.env.OPENROUTER_CHAT_MODEL });
+  const response = await handleApi(forwarded, { OPENROUTER_API_KEY: apiKey, OPENROUTER_CHAT_MODEL: process.env.OPENROUTER_CHAT_MODEL });
+  return comAparelho(reserva ? devolvendoSeFalhar(response, reserva) : response);
 }
 
 export { handle as GET, handle as POST };
