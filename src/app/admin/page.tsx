@@ -108,7 +108,7 @@ async function carregarCupons(): Promise<CadastroCupom[] | null> {
 async function carregarCriacoes(): Promise<CriacaoAdmin[] | null> {
   const supabase = createSecretClient();
   if (!supabase) return null;
-  const { data, error } = await supabase.from("criacoes_estampa").select("id, criada_em, status, tamanho, painel, ficha, arte_path, pedido, cliente").order("criada_em", { ascending: false }).limit(60);
+  const { data, error } = await supabase.from("criacoes_estampa").select("id, criada_em, status, tamanho, painel, ficha, prompt, arte_path, pedido, cliente").order("criada_em", { ascending: false }).limit(60);
   if (error || !data) return [];
   const caminhos = data.flatMap((row) => [row.arte_path, ...Object.values((row.ficha?.arquivos ?? {}) as Record<string, string>)]);
   const links = await supabase.storage.from("estampas").createSignedUrls(caminhos, 60 * 60);

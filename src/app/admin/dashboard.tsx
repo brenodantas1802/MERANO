@@ -20,6 +20,7 @@ export type CriacaoAdmin = {
   tamanho: string;
   painel: { modelagem?: string; paleta?: string[]; fonte?: string; fabric?: string; fabricName?: string; fitName?: string; marca?: boolean; posicao?: string; colecao?: string };
   ficha: { revisao?: {automatica?:string;humana?:string;responsavel?:string;data?:string}; ideia?: string; texto?: string; assinatura?: string; producao?: { layouts?:Partial<Record<"front"|"back"|"brand",{widthCM:number;heightCM?:number;offsetXCM:number;offsetYCM:number}>>; id?: string; arteCm?: { largura: number; altura: number }; artePx?: { largura: number; altura: number }; arteOriginal?: boolean; marcaCm?: number | null; layout?: { offsetXCM?: number; offsetYCM?: number } | null } };
+  prompt: string | null;
   arte_path: string;
   arte_url: string | null;
   arquivos_url: Record<string, string | null>;
@@ -60,6 +61,7 @@ function Criacoes({ criacoes }: { criacoes: CriacaoAdmin[] | null }) {
               {producao?.id && <p className="text-[var(--muted)]">Ficha {producao.id}</p>}
               <RevisaoEstampa id={c.id} status={c.status} revisao={c.ficha.revisao} />
               {c.ficha.ideia && <p className="text-sm">{c.ficha.ideia}</p>}
+              {c.prompt && c.prompt.length > (c.ficha.ideia?.length ?? 0) && <details className="pt-1"><summary className="cursor-pointer underline underline-offset-4">Prompt completo</summary><p className="mt-2 whitespace-pre-wrap text-[var(--muted)]">{c.prompt}</p></details>}
               {c.ficha.texto && <p>Texto: “{c.ficha.texto}”</p>}
               {c.ficha.assinatura && <p>Cartão “Criado por você”: {c.ficha.assinatura}</p>}
               {!c.painel.fabricName && c.painel.fonte && <p>Frente: fonte {c.painel.fonte}</p>}

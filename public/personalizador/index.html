@@ -31,8 +31,9 @@
   </header>
   <nav class="creation-actions" aria-label="Salvar e retomar criações">
     <span id="draft-status" role="status">Preparando seu rascunho…</span>
-    <button type="button" id="save-creation">Salvar na conta</button>
-    <button type="button" id="my-creations">Minhas criações</button>
+    <button type="button" id="save-creation">Salvar estampa</button>
+    <button type="button" id="my-creations">Minhas estampas</button>
+    <button type="button" id="new-creation">Nova estampa</button>
   </nav>
 
   <nav class="studio-nav" aria-label="Ferramentas do personalizador"><button type="button" data-panel="creation" aria-pressed="false">Sua criação</button><button type="button" data-panel="ai" aria-pressed="true">Criar com IA</button></nav>
@@ -46,7 +47,7 @@
           <button id="connect-ai" class="chat__connection" type="button">Conectar OpenRouter</button>
           <div class="chat__steps" aria-label="Etapas da criação"><span>Ideia</span><span>Prompt</span><span>Prévia</span></div>
         </div>
-        <button class="icon-btn" id="chat-reset" type="button" aria-label="Recomeçar a criação" data-tip="Recomeçar">
+        <button class="icon-btn" id="chat-reset" type="button" aria-label="Nova estampa" data-tip="Nova estampa">
           <span class="ms">restart_alt</span>
         </button>
       </div>
@@ -188,11 +189,12 @@
 
   <div class="modal" id="modal" hidden>
     <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <h2 id="modal-title">Recomeçar a criação?</h2>
-      <p>A estampa e a conversa serão apagadas. Modelagem, paleta, fonte e referências continuam como estão.</p>
+      <h2 id="modal-title">Começar uma nova estampa?</h2>
+      <p>A estampa e a conversa atuais saem da tela. Para guardar esta, salve antes: ela fica em Minhas estampas. Modelagem, cor, fonte e referências continuam como estão.</p>
       <div class="modal__actions">
-        <button type="button" class="btn btn--ghost" id="modal-cancel">Continuar criando</button>
-        <button type="button" class="btn btn--solid" id="modal-confirm">Recomeçar</button>
+        <button type="button" class="btn btn--ghost" id="modal-cancel">Continuar nesta</button>
+        <button type="button" class="btn btn--ghost" id="modal-confirm">Começar sem salvar</button>
+        <button type="button" class="btn btn--solid" id="modal-save">Salvar e começar outra</button>
       </div>
     </div>
   </div>

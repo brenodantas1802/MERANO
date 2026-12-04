@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { handleApi } from "@/lib/personalizador/worker/api.js";
 import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { personalizadorUrl } from "@/lib/personalizador-request";
+import { handleSalvas } from "@/lib/personalizador-salvas";
 import { COOKIE_APARELHO, MENSAGEM_LIMITE, aparelhoDe, cookieAparelho, devolvendoSeFalhar, quemGera, reservarImagem, type Reserva } from "@/lib/personalizador-limite";
 
 // The programmer's Personalizador server (src/lib/personalizador/worker, kept as delivered) behind the site's address:
@@ -20,6 +21,8 @@ async function handle(request: NextRequest, ctx: RouteContext<"/api/personalizad
   const { rota } = await ctx.params;
   const bloqueio = bloqueioPersonalizador();
   if (bloqueio) return bloqueio;
+  // Saved prints live in the site's account and Supabase (lib/personalizador-salvas), not in his D1/R2.
+  if (rota[0] === "creations") return handleSalvas(request, rota);
   if (request.method === "POST") {
     const limited = rota[0] === "generate" ? isImageLimited : rota[0] === "chat" ? isChatLimited : rota[0] === "moderate" ? isModerationLimited : null;
     if (limited?.(clientKey(request))) {
@@ -66,4 +69,4 @@ async function handle(request: NextRequest, ctx: RouteContext<"/api/personalizad
   return comAparelho(reserva ? devolvendoSeFalhar(response, reserva) : response);
 }
 
-export { handle as GET, handle as POST };
+export { handle as GET, handle as POST, handle as DELETE };

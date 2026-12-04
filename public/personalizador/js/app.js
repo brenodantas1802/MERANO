@@ -722,10 +722,10 @@
   $('#chat-reset').addEventListener('click', openModal);
   $('#modal-cancel').addEventListener('click', closeModal);
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
-  $('#modal-confirm').addEventListener('click', () => { closeModal(); resetChat(); toast('Criação recomeçada. Suas preferências continuam.'); });
+  $('#modal-confirm').addEventListener('click', () => { closeModal(); resetChat(); toast('Nova estampa. Suas escolhas da peça continuam.'); });
   $('#modal').addEventListener('keydown', (e) => {
     if (e.key !== 'Tab') return;
-    const f = [$('#modal-cancel'), $('#modal-confirm')];
+    const f = [...$('#modal').querySelectorAll('button:not([hidden])')];
     const i = f.indexOf(document.activeElement);
     e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
   });
