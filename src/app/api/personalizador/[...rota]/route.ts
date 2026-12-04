@@ -57,7 +57,12 @@ async function handle(request: NextRequest, ctx: RouteContext<"/api/personalizad
   // The Personalizador spends from its own OpenRouter key when one is set, so the try-on keeps the other balance.
   const apiKey = process.env.PERSONALIZADOR_OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
   // No D1/R2 here, so "Salvar na conta" answers that saving is being set up; drafts stay on the device.
-  const response = await handleApi(forwarded, { OPENROUTER_API_KEY: apiKey, OPENROUTER_CHAT_MODEL: process.env.OPENROUTER_CHAT_MODEL });
+  // OPENROUTER_CHAT_MODEL / OPENROUTER_CHAT_REASONING (low, medium...) swap the chat model without touching the code.
+  const response = await handleApi(forwarded, {
+    OPENROUTER_API_KEY: apiKey,
+    OPENROUTER_CHAT_MODEL: process.env.OPENROUTER_CHAT_MODEL,
+    OPENROUTER_CHAT_REASONING: process.env.OPENROUTER_CHAT_REASONING,
+  });
   return comAparelho(reserva ? devolvendoSeFalhar(response, reserva) : response);
 }
 

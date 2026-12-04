@@ -44,7 +44,7 @@ Testado em 21/11/2026 no computador e no celular: estampa da casa e estampa gera
 
 ## Criação, posicionamento e revisão (24/11/2026)
 
-- Chat de direção artística: GPT-4.1, configurável por OPENROUTER_CHAT_MODEL. Uma direção completa já pode ir para revisão na primeira mensagem; contexto, texto literal e correções são preservados. É uma integração própria via OpenRouter, não os componentes internos do produto ChatGPT.
+- Chat de direção artística: GPT-5.6 Luna com raciocínio baixo (desde 04/12/2026; antes GPT-4.1, ~6x mais caro por mensagem), configurável por OPENROUTER_CHAT_MODEL e OPENROUTER_CHAT_REASONING. Uma direção completa já pode ir para revisão na primeira mensagem; contexto, texto literal e correções são preservados. É uma integração própria via OpenRouter, não os componentes internos do produto ChatGPT.
 - O servidor envolve todo prompt de imagem em regras fixas: somente arte, canal alfa, sem camiseta, corpo, tecido ou mockup. Referências de camisetas servem para extrair a arte; não viram outra peça sobreposta. Uma avaliação visual independente bloqueia retornos com mockup. O navegador confere transparência antes de aplicar a imagem.
 - Frente, costas e marca têm layouts independentes em cm. Arrastar, setas e controles de tamanho usam a mesma área de 36 × 45 cm; os arquivos guardam posições e escalas. A mesma arte pode ser aplicada na frente e nas costas com tamanhos diferentes.
 - Marca frontal: nome MERANNO ou PNG transparente enviado. A logo é preservada no rascunho e enviada como arquivo separado, sem ser redesenhada pela IA. A logo oficial precisa ser fornecida pelo responsável; não foi inventado um símbolo substituto.

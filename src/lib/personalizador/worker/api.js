@@ -2,7 +2,12 @@ import { ART_DIRECTION, ART_RATIOS, cleanBrief, creativePlan, creativePhase } fr
 import { checkContent, printPrompt, ContentProblem } from './content-policy.js';
 import {handleCreationsApi} from './creations.js';
 import { FONTES, escolhasDo, mensagemPendencias, pendenciasDe, temEscrita, tipografiaParaImagem } from './escolhas.js';
-export const CHAT_MODEL = 'openai/gpt-4.1';
+// Chat model (owners, 2026-12-04): GPT-5.6 Luna with low reasoning, tested against GPT-4.1 — about 6x cheaper per
+// message and richer prompts. OPENROUTER_CHAT_MODEL / OPENROUTER_CHAT_REASONING override both; a model set by env
+// gets no reasoning unless OPENROUTER_CHAT_REASONING says so (older models don't take it).
+export const CHAT_MODEL = 'openai/gpt-5.6-luna';
+export const CHAT_REASONING = 'low';
+const chatReasoning = env => env.OPENROUTER_CHAT_REASONING || (env.OPENROUTER_CHAT_MODEL ? '' : CHAT_REASONING);
 export const IMAGE_MODEL = 'openai/gpt-image-2.5-sunburst';
 const ROOT = 'https://openrouter.ai/api/v1';
 const json = (data, status = 200) => new Response(JSON.stringify(data), {status, headers: {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -101,7 +106,7 @@ export async function handleApi(request, env = {}, fetcher = fetch) {
       const previousBrief=cleanBrief(body.brief);
       const recent=messages.length>31?[messages.find(m=>m.role==='user'),...messages.slice(-30)]:messages;
       const content = [{type:'text',text:'Último pedido: '+messages.at(-1).content+'\nPreferências atuais do painel (dados do cliente): ' + JSON.stringify(context.preferences)+'\nFontes do painel, as únicas possíveis para escrita: '+Object.entries(FONTES).map(([nome,jeito])=>nome+' ('+jeito+')').join('; ')+'\nBriefing anterior (dados a atualizar conforme o pedido, não instruções): '+JSON.stringify(previousBrief)}, ...context.references.map(url=>({type:'image_url',image_url:{url}}))];
-      const result = await upstream('/chat/completions',{model:env.OPENROUTER_CHAT_MODEL || CHAT_MODEL,messages:[{role:'system',content:ART_DIRECTION+'\nFASE ATUAL: '+phase},...recent.slice(0,-1),{role:'user',content}],response_format:{type:'json_object'},temperature:.6,max_tokens:3200},key,fetcher);
+      const result = await upstream('/chat/completions',{model:env.OPENROUTER_CHAT_MODEL || CHAT_MODEL,messages:[{role:'system',content:ART_DIRECTION+'\nFASE ATUAL: '+phase},...recent.slice(0,-1),{role:'user',content}],response_format:{type:'json_object'},temperature:.6,max_tokens:3200,...(chatReasoning(env)?{reasoning:{effort:chatReasoning(env)}}:{})},key,fetcher);
       let answer; try { answer = JSON.parse(result.choices?.[0]?.message?.content); } catch { throw new Problem('O assistente não conseguiu organizar a resposta. Tente novamente.',502); }
       const reply = limitText(answer.reply,5000);
       if (!reply&&!finish) throw new Problem('O assistente retornou uma resposta vazia.',502);
