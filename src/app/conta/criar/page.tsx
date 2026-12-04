@@ -12,7 +12,7 @@ export default async function CreateAccountPage({ searchParams }: { searchParams
   const { next } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (user) redirect("/conta");
+  if (user) redirect(next && next.startsWith("/") && !next.startsWith("//") ? next : "/conta");
 
   return <main>
     <SiteHeader />

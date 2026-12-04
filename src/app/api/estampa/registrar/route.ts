@@ -1,4 +1,4 @@
-import { bloqueioPersonalizador } from "@/lib/personalizador-lancamento";
+import { bloqueioAcesso } from "@/lib/personalizador-acesso-servidor";
 import { checkContent, ContentProblem } from "@/lib/personalizador/worker/content-policy.js";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -44,7 +44,7 @@ const registroSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const bloqueio = bloqueioPersonalizador();
+  const bloqueio = await bloqueioAcesso();
   if (bloqueio) return bloqueio;
   if (isRateLimited(clientKey(request))) return NextResponse.json({ error: "Muitas tentativas seguidas. Aguarde alguns minutos." }, { status: 429 });
   const corpo = registroSchema.safeParse(await request.json().catch(() => null));

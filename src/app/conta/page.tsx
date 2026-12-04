@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { GoogleButton, RememberAccount, SignOutButton } from "@/components/auth-buttons";
 import { SignInForm } from "@/components/auth-forms";
@@ -23,7 +24,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const { next, erro, senha } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const name = (user?.user_metadata.full_name ?? user?.user_metadata.name ?? "") as string;
+  // Already signed in and sent here to sign in for another page (the Personalizador, the panel…): go straight back.
+  if (user && next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/conta")) redirect(next);
+  const name =(user?.user_metadata.full_name ?? user?.user_metadata.name ?? "") as string;
   const avatar = user?.user_metadata.avatar_url as string | undefined;
   const { data: claims } = await supabase.auth.getClaims();
   const owner = !!user?.email_confirmed_at && (await ehAdmin(user.email, claims?.claims.amr));

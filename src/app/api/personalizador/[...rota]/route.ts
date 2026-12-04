@@ -1,4 +1,4 @@
-import { bloqueioPersonalizador } from "@/lib/personalizador-lancamento";
+import { bloqueioAcesso } from "@/lib/personalizador-acesso-servidor";
 import type { NextRequest } from "next/server";
 import { handleApi } from "@/lib/personalizador/worker/api.js";
 import { clientKey, createRateLimiter } from "@/lib/rate-limit";
@@ -19,7 +19,7 @@ const isModerationLimited = createRateLimiter(12);
 
 async function handle(request: NextRequest, ctx: RouteContext<"/api/personalizador/[...rota]">) {
   const { rota } = await ctx.params;
-  const bloqueio = bloqueioPersonalizador();
+  const bloqueio = await bloqueioAcesso();
   if (bloqueio) return bloqueio;
   // Saved prints live in the site's account and Supabase (lib/personalizador-salvas), not in his D1/R2.
   if (rota[0] === "creations") return handleSalvas(request, rota);

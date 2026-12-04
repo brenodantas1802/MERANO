@@ -141,3 +141,6 @@
 .modal__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .modal__actions .btn { min-height: 44px; padding: 0 18px; border-radius: 999px; white-space: nowrap; }
 @media (max-width: 600px) { .modal__actions { flex-direction: column-reverse; align-items: stretch; } }
+/* "Entrar ou criar conta" inside the save dialog: a real pill, centred, no ring left by the dialog's own focus. */
+.creations-dialog .creations-signin { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; margin: 12px 0 0; padding: 0 24px; border-radius: 999px; text-decoration: none; line-height: 1; }
+.creations-dialog a:focus:not(:focus-visible), .creations-dialog button:focus:not(:focus-visible) { outline: none; box-shadow: none; }
