@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getProduct, products, type Product } from "@/lib/products";
+import { getProduct, type Product } from "@/lib/products";
 import { SiteHeader } from "@/components/site-header";
 import { HeroTopo } from "@/components/hero-topo";
 import { SeasonShirtTile } from "@/components/season-shirt-tile";
@@ -8,9 +8,8 @@ import { BeforeAfter, MODELO_VESTIDO } from "@/components/try-on-visuals";
 import { FOTOS_VIDA, VidaReal } from "@/components/vida-real";
 
 // The home showcase (owners, 2026-12-05): every tee. The first row as before (Amore Black, Arancia, Riviera); under it
-// Amore White and Why not, and the 3D shirt in the last space, opening on the heart (Amore Black).
+// Amore White and Why not, and in the last space the custom tee: the Personalizador's house prints on a 3D shirt.
 const VITRINE = ["amore-black", "arancia", "riviera", "amore-white", "why-not"];
-const PRIMEIRA_3D = "amore-black";
 
 // Try-on banner, under the showcase and before the 3D shirt (owners, 2026-11-24: the try-on is one of the site's most
 // important things, so the home shows it exists). Same look as the Personalizador's: the model split in two, as
@@ -56,15 +55,13 @@ function BannerPersonalizador() {
 
 export default function Home() {
   const vitrine = VITRINE.map((id) => getProduct(id)).filter((product): product is Product => !!product);
-  // The 3D shirt opens on the heart and keeps the others after it.
-  const carrossel = [...products.filter((product) => product.id === PRIMEIRA_3D), ...products.filter((product) => product.id !== PRIMEIRA_3D)];
   return <main>
     <SiteHeader overlay />
 
     <HeroTopo />
 
     <ProductShelf id="lancamento" numero="01" titulo="Summer Collection" verTudo="/shop?colecao=colecao-01" products={vitrine} todas>
-      <SeasonShirtTile products={carrossel} />
+      <SeasonShirtTile />
     </ProductShelf>
 
     {/* The tees out in the world (owners' Instagram photos, 2026-12-05), between the showcase and the try-on. */}
