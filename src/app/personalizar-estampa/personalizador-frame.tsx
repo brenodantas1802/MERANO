@@ -1,21 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useCart } from "@/components/cart-provider";
-import { precoPersonalizada, TAMANHOS_PERSONALIZADA } from "@/lib/products";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { precoPersonalizada } from "@/lib/products";
 
-// The programmer's Personalizador in an iframe. "Comprar esta peça" in there (js/meranno-compra.js) saves the
-// creation on the server and then sends it here, to go into the store's cart.
-type Mensagem = { tipo: "meranno:carrinho"; item: { criacaoId: string; preco: number; tamanho: string; modelagem: string; cor: string; imagem: string } };
-
-function valida(dados: unknown): dados is Mensagem {
-  const item = (dados as Mensagem | null)?.item;
-  return (dados as Mensagem | null)?.tipo === "meranno:carrinho" && !!item
-    && /^[0-9a-f-]{36}$/.test(item.criacaoId) && (TAMANHOS_PERSONALIZADA as readonly string[]).includes(item.tamanho)
-    && typeof item.modelagem === "string" && item.modelagem.length <= 30 && typeof item.cor === "string" && item.cor.length <= 40
-    && typeof item.imagem === "string" && item.imagem.startsWith("data:image/jpeg;base64,") && item.imagem.length < 300_000;
-}
-
+// The programmer's Personalizador in an iframe. "Enviar para validação" in there (js/meranno-compra.js) saves the
+// creation on the server for the team to check (owners, 2026-12-05); an approved one is bought from Minha conta.
 // The editor is heavy (its own fonts, scripts and the AI chat): it loads only when the customer taps "Começar"
 // (owners, 2026-11-22), so the page itself opens at once on any phone. Someone who already opened it in this tab
 // (and comes back to the page) goes straight in.
@@ -46,23 +35,10 @@ const ALTURA = "h-[calc(100svh-var(--header-h,64px))]";
 
 export function PersonalizadorFrame() {
   const frame = useRef<HTMLIFrameElement>(null);
-  const { addItem, openDrawer } = useCart();
   const voltou = useSyncExternalStore(nada, jaAbriu, () => false);
   const [tocou, setTocou] = useState(false);
   const [pronto, setPronto] = useState(false);
   const aberto = tocou || voltou;
-
-  useEffect(() => {
-    function receber(event: MessageEvent) {
-      if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow || !valida(event.data)) return;
-      const { criacaoId, tamanho, modelagem, cor, imagem } = event.data.item;
-      // The price shown is the catalogue's; the order is priced again on the server either way.
-      addItem({ id: `criacao-${criacaoId}`, criacaoId, name: `Personalizada · ${modelagem}`, price: precoPersonalizada(), size: tamanho, fit: modelagem, color: cor, image: imagem });
-      openDrawer();
-    }
-    window.addEventListener("message", receber);
-    return () => window.removeEventListener("message", receber);
-  }, [addItem, openDrawer]);
 
   function abrir() {
     try { window.sessionStorage.setItem(SESSAO, "1"); } catch { /* it just asks again next time */ }

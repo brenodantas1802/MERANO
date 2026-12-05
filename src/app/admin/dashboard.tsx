@@ -19,25 +19,32 @@ export type CriacaoAdmin = {
   status: string;
   tamanho: string;
   painel: { modelagem?: string; paleta?: string[]; fonte?: string; fabric?: string; fabricName?: string; fitName?: string; marca?: boolean; posicao?: string; colecao?: string };
-  ficha: { revisao?: {automatica?:string;humana?:string;responsavel?:string;data?:string}; ideia?: string; texto?: string; assinatura?: string; producao?: { layouts?:Partial<Record<"front"|"back"|"brand",{widthCM:number;heightCM?:number;offsetXCM:number;offsetYCM:number}>>; id?: string; arteCm?: { largura: number; altura: number }; artePx?: { largura: number; altura: number }; arteOriginal?: boolean; marcaCm?: number | null; layout?: { offsetXCM?: number; offsetYCM?: number } | null } };
+  ficha: { revisao?: {automatica?:string;humana?:string;responsavel?:string;data?:string;motivo?:string}; ideia?: string; texto?: string; assinatura?: string; producao?: { layouts?:Partial<Record<"front"|"back"|"brand",{widthCM:number;heightCM?:number;offsetXCM:number;offsetYCM:number}>>; id?: string; arteCm?: { largura: number; altura: number }; artePx?: { largura: number; altura: number }; arteOriginal?: boolean; marcaCm?: number | null; layout?: { offsetXCM?: number; offsetYCM?: number } | null } };
   prompt: string | null;
   arte_path: string;
   arte_url: string | null;
   arquivos_url: Record<string, string | null>;
   pedido: string | null;
   cliente: { nome?: string; email?: string; celular?: string; cidade?: string } | null;
+  email: string | null;
 };
 
-const STATUS: Record<string, string> = { no_carrinho: "No carrinho", pedida: "Pedida", em_producao: "Em produção", entregue: "Entregue", cancelada: "Cancelada" };
+const STATUS: Record<string, string> = { em_validacao: "Esperando validação", aprovada: "Aprovada", recusada: "Recusada", no_carrinho: "No carrinho", pedida: "Pedida", em_producao: "Em produção", entregue: "Entregue", cancelada: "Cancelada" };
+// The customer is told the team answers within 24 to 48 hours of sending the print.
+const PRAZO_VALIDACAO_HORAS = 48;
 const POSICAO: Record<string, string> = { back: "costas", front: "frente", both: "frente e costas" };
 const cm = (valor?: number) => (valor ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 // Prints made in the Personalizador. `null` means the secret key isn't configured, so the list can't be read here.
-// "No carrinho" ones were added to a cart but not ordered (yet); "Pedida" ones are in an order.
+// Since 2026-12-05 every print is sent for validation first ("Esperando validação", listed first, oldest on top): the
+// team approves or refuses it by hand, and only approved ones can be bought, from the customer's Minha conta.
+// "Pedida" ones are in an order. "No carrinho" is the old flow (a cart before validation existed).
 function Criacoes({ criacoes }: { criacoes: CriacaoAdmin[] | null }) {
+  const pendentes = criacoes?.filter((c) => c.status === "em_validacao").length ?? 0;
   return <section id="estampas" className="mt-24 scroll-mt-28">
     <div className="flex items-end justify-between"><div><p className="sans mb-4 text-[11px] uppercase tracking-[.2em] text-[var(--muted)]">Personalizador</p><h2 className="display text-6xl">Estampas criadas.</h2></div></div>
-    <p className="sans mt-4 max-w-2xl text-sm text-[var(--muted)]">Os arquivos para a confecção: arte em PNG a 300 DPI no tamanho da ficha, marca do peito e mockups só de referência. Envie os PNGs como documento no WhatsApp, nunca como foto.</p>
+    {pendentes > 0 && <p className="sans mt-4 inline-block rounded-full bg-[var(--vinho)] px-4 py-2 text-[13px] text-white">{pendentes === 1 ? "1 estampa esperando" : `${pendentes} estampas esperando`} a validação da equipe</p>}
+    <p className="sans mt-4 max-w-2xl text-sm text-[var(--muted)]">Cada estampa enviada pelo Personalizador espera a equipe conferir à mão (o cliente vê “em até 24 a 48 horas”). Aprovada, ela aparece em Minha conta do cliente, pronta para comprar; recusada, ele vê o motivo, se você escrever um. Os arquivos para a confecção: arte em PNG a 300 DPI no tamanho da ficha, marca do peito e mockups só de referência. Envie os PNGs como documento no WhatsApp, nunca como foto.</p>
     {criacoes === null ? <p className="sans mt-8 max-w-2xl text-sm text-[var(--muted)]">Para ver as estampas aqui, cadastre a variável <code>SUPABASE_SECRET_KEY</code> (chave secreta do Supabase) na Vercel. Enquanto isso, elas ficam no Supabase: tabela <code>criacoes_estampa</code> e pasta <code>estampas</code> no Storage.</p>
       : criacoes.length === 0 ? <p className="sans mt-8 text-sm text-[var(--muted)]">Nenhuma estampa salva ainda.</p>
       : <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -54,6 +61,8 @@ function Criacoes({ criacoes }: { criacoes: CriacaoAdmin[] | null }) {
             <div className="sans space-y-1 p-4 text-xs">
               <p className="flex justify-between gap-2"><span className="uppercase tracking-[.1em]">{STATUS[c.status] ?? c.status}{c.pedido ? ` · ${c.pedido}` : ""}</span><span><b>{c.tamanho}</b> · {c.painel.fitName ?? c.painel.modelagem}</span></p>
               <p className="text-[var(--muted)]">{new Date(c.criada_em).toLocaleString("pt-BR")}</p>
+              {c.status === "em_validacao" && <p className="text-[var(--vinho)]">Responder até {new Date(new Date(c.criada_em).getTime() + PRAZO_VALIDACAO_HORAS * 36e5).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</p>}
+              {c.email && !c.cliente && <p className="text-[var(--muted)]">Conta {c.email}</p>}
               {c.painel.fabricName && <p>Malha {c.painel.fabricName.toLowerCase()} · estampa {POSICAO[c.painel.posicao ?? "back"]}{c.painel.marca === false ? " · sem marca no peito" : ""}</p>}
               {producao?.arteCm && <p>Arte {cm(producao.arteCm.largura)} × {cm(producao.arteCm.altura)} cm{producao.marcaCm ? ` · marca ${cm(producao.marcaCm)} cm` : ""}{producao.layout?.offsetYCM != null ? ` · ${cm(producao.layout.offsetYCM)} cm do topo da área` : ""}</p>}
               {producao?.layouts&&Object.entries(producao.layouts).map(([side,layout])=>layout&&<p key={side}>{({front:"Frente",back:"Costas",brand:"Marca frontal"} as Record<string,string>)[side]}: {cm(layout.widthCM)} cm de largura · {cm(layout.offsetXCM)} cm do centro · {cm(layout.offsetYCM)} cm do topo.</p>)}

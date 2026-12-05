@@ -6,6 +6,7 @@ import { GoogleButton, RememberAccount, SignOutButton } from "@/components/auth-
 import { SignInForm } from "@/components/auth-forms";
 import { createClient } from "@/lib/supabase/server";
 import { ehAdmin } from "@/lib/admins";
+import { PecasPersonalizadas } from "./pecas-personalizadas";
 
 export const metadata: Metadata = { title: "Minha conta | MERANNO" };
 
@@ -54,6 +55,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               {MENU.map((item) => <Link key={item.title} href={item.href} className="group flex items-center justify-between rounded-2xl bg-[var(--superficie)] px-6 py-5 shadow-[0px_2px_16px_-6px_rgba(32,28,23,0.18)] transition-transform hover:-translate-y-0.5"><span><span className="block text-2xl">{item.title}</span><span className="sans text-xs text-[var(--muted)]">{item.text}</span></span><span className="text-xl transition-transform group-hover:translate-x-1">→</span></Link>)}
               {owner && <Link href="/admin" className="group flex items-center justify-between rounded-2xl bg-[var(--terra-dark)] px-6 py-5 text-[var(--creme)] transition-transform hover:-translate-y-0.5"><span><span className="block text-2xl">Painel da equipe</span><span className="sans text-xs text-[var(--creme)]/65">Pedidos e operação da Meranno.</span></span><span className="text-xl transition-transform group-hover:translate-x-1">→</span></Link>}
             </nav>
+            <PecasPersonalizadas usuarioId={user.id} />
             <div className="mt-8 flex justify-center"><SignOutButton className="sans rounded-full border border-[var(--ink)]/20 px-6 py-3 text-[14px] transition-colors hover:bg-[var(--areia-clara)]" /></div>
           </> : <>
             <div className="mt-10 rounded-[2rem] bg-[var(--superficie)] p-6 text-center shadow-[0px_2px_24px_-6px_rgba(17,17,17,0.18)] md:p-8">

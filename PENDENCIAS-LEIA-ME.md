@@ -2,7 +2,7 @@
 
 Atualizado em **26/11/2026, à noite**, no dia em que a pré-venda abriu. Só o que ainda falta. O que já foi feito (inclusive tudo de 26/11), as ferramentas e o passo a passo de como o site foi construído estão em [`docs/COMO-FIZEMOS-O-SITE.md`](docs/COMO-FIZEMOS-O-SITE.md).
 
-O site está no ar em https://merannoclothing.com.br, mas **fechado de novo desde a noite de 5/12** (`PRE_VENDA=1` na Vercel): quem não é da equipe vê "Coming soon"; donos e administradores entram por https://merannoclothing.com.br/equipe com o Google. O **Personalizador está aberto para qualquer conta desde 5/12, 19h** (a lista `PERSONALIZADOR_ACESSO` saiu da Vercel). Pagamento (Asaas), frete (SuperFrete) e e-mail de confirmação funcionando. Todas as camisetas custam **R$ 180**, de P a G (o GG saiu da loja em 5/12; só o Personalizador ainda vende GG). E-mail oficial de tudo da Meranno: `contato.meranno@gmail.com`. Senhas, tokens e chaves nunca vão por WhatsApp ou chat: vão direto no site onde são usados.
+O site está no ar em https://merannoclothing.com.br, mas **fechado de novo desde a noite de 5/12** (`PRE_VENDA=1` na Vercel): quem não é da equipe vê "Coming soon"; donos e administradores entram por https://merannoclothing.com.br/equipe com o Google. O **Personalizador está aberto para qualquer conta desde 5/12, 19h** (a lista `PERSONALIZADOR_ACESSO` saiu da Vercel). **Toda estampa do Personalizador passa pela equipe antes da compra** (desde 5/12): o cliente envia para validação, vê "a equipe de supervisão da MERANNO vai verificar e validar a sua estampa em até 24 a 48 horas" e acompanha em Minha conta → Peças personalizadas. A equipe aprova ou recusa (com motivo, se quiser) em /admin → Estampas, onde as que esperam aparecem primeiro com o prazo. Só a aprovada vai para o carrinho. Não sai e-mail avisando (o site ainda não tem serviço de e-mail próprio): o cliente vê em Minha conta. Pagamento (Asaas), frete (SuperFrete) e e-mail de confirmação funcionando. Todas as camisetas custam **R$ 180**, de P a G (o GG saiu da loja em 5/12; só o Personalizador ainda vende GG). E-mail oficial de tudo da Meranno: `contato.meranno@gmail.com`. Senhas, tokens e chaves nunca vão por WhatsApp ou chat: vão direto no site onde são usados.
 
 **Pré-venda no fim de 26/11:** 16 das 31 pessoas da lista já entraram, 3 pedidos pagos (R$ 881,40) e 1 esperando pagamento.
 
@@ -18,10 +18,10 @@ O site está no ar em https://merannoclothing.com.br, mas **fechado de novo desd
 
 Lista para ir marcando, com as fotos que estão hoje no site separadas por modelo: [Pendências das fotos](https://claude.ai/artifact/59JgLGdyV4J8JGSAqVwSe7). As marcações ficam salvas na própria página.
 
-- [x] **Arancia com a estampa certa** (a "Ant"; fotos do Drive "Meranno", 5/12): catálogo, costas no modelo e recortes da página inicial, sem "Verão brasileiro" e "Em boa companhia". A Arancia saiu do antes/depois do Provador até ter uma imagem nova com a estampa certa.
-- [x] **Costas de corpo inteiro**: Arancia (Jun) e Amore White (Yuri).
+- [x] **Arancia com a estampa certa** (fotos do Drive "Meranno", 5/12): catálogo, costas no modelo e recortes da página inicial, sem "Verão brasileiro" e "Em boa companhia". A Arancia saiu do antes/depois do Provador até ter uma imagem nova com a estampa certa.
+- [x] **Costas de corpo inteiro com o tênis** em todas: Arancia (Jun), Amore White (Yuri), Amore Black (Mateus), Riviera e Why not (Zizal).
 - [x] **Riviera: frente do Zizal com a camiseta certa.**
-- [ ] **Costas de corpo inteiro que faltam**: Amore Black (Mateus), Riviera e Why not (Zizal). Pôr na pasta "Meranno" do Drive com o nome do que é, como as outras.
+- [ ] **Riviera: foto do catálogo de frente com o símbolo preto** (no site está azul-marinho) · o Jun está fazendo; pôr na pasta "Meranno" do Drive com o nome do que é, como as outras.
 
 ## Esta semana (até 30/11)
 

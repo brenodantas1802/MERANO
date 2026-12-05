@@ -4,7 +4,7 @@ import { z } from "zod";
 import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { createSecretClient } from "@/lib/supabase/publico";
 
-// "Comprar esta peça" in the Personalizador, step 1: one-time upload links for the production files (300 DPI art,
+// "Enviar para validação" in the Personalizador, step 1: one-time upload links for the production files (300 DPI art,
 // mockups, chest mark). The browser sends the files straight to Supabase Storage, because the art can be far bigger
 // than what a request to the site may carry. Names are random and chosen here.
 const isRateLimited = createRateLimiter(12);

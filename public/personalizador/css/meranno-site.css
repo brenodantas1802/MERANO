@@ -130,6 +130,10 @@
 .compra-dialog #compra-status { min-height: 1.7em; color: var(--pz-suave); }
 .compra-dialog #compra-status.is-error { color: #8a3a2c; }
 .compra-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+/* After "Enviar para validação": the 24 to 48 hours notice (owners, 2026-12-05). */
+.compra-ok p { font-size: 14px; line-height: 1.55; color: var(--pz-tinta); }
+.compra-ok .compra-nota { color: var(--pz-suave); }
+.compra-ok a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .compra-acoes .btn { min-height: 46px; }
 @media (max-width: 520px) {
   .compra-acoes { flex-direction: column-reverse; }

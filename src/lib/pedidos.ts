@@ -99,19 +99,20 @@ export async function validarCupom(admin: SupabaseClient, codigoDigitado: string
 }
 
 // Turns the cart into priced order lines. Catalogue tees take the catalogue price; Personalizador pieces must exist
-// in criacoes_estampa and still be in a cart.
-export async function precificarItens(admin: SupabaseClient, itens: PedidoEntrada["itens"]): Promise<{ itens: ItemPedido[] } | { erro: string }> {
+// in criacoes_estampa, be approved by the team (owners, 2026-12-05) and belong to the account placing the order.
+export async function precificarItens(admin: SupabaseClient, itens: PedidoEntrada["itens"], usuarioId: string): Promise<{ itens: ItemPedido[] } | { erro: string }> {
   const linhas: ItemPedido[] = [];
   const criacoes = itens.flatMap((item) => (item.criacaoId ? [item.criacaoId] : []));
-  const encontradas = new Map<string, { tamanho: string; painel: { fabricName?: string; fitName?: string } }>();
+  const encontradas = new Map<string, { tamanho: string; status: string; usuario_id: string | null; painel: { fabricName?: string; fitName?: string } }>();
   if (criacoes.length) {
-    const { data } = await admin.from("criacoes_estampa").select("id, tamanho, painel, status").in("id", criacoes);
-    for (const linha of data ?? []) if (linha.status === "no_carrinho") encontradas.set(linha.id, linha);
+    const { data } = await admin.from("criacoes_estampa").select("id, tamanho, painel, status, usuario_id").in("id", criacoes);
+    for (const linha of data ?? []) encontradas.set(linha.id, linha);
   }
   for (const item of itens) {
     if (item.criacaoId) {
       const criacao = encontradas.get(item.criacaoId);
-      if (!criacao) return { erro: "Uma peça do Personalizador não está mais disponível. Crie de novo ou tire do carrinho." };
+      if (!criacao || criacao.usuario_id !== usuarioId || ["recusada", "pedida", "em_producao", "entregue", "cancelada", "no_carrinho"].includes(criacao.status)) return { erro: "Uma peça personalizada do carrinho não está mais disponível. Tire do carrinho para continuar." };
+      if (criacao.status !== "aprovada") return { erro: "Uma peça personalizada do carrinho ainda está na validação da equipe. Tire do carrinho para continuar." };
       linhas.push({ productId: null, criacaoId: item.criacaoId, nome: `Personalizada${criacao.painel.fitName ? ` · ${criacao.painel.fitName}` : ""}`, tamanho: criacao.tamanho, cor: criacao.painel.fabricName ?? "", preco: precoPersonalizada(), quantidade: item.quantidade });
       continue;
     }

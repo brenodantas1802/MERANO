@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 // The Personalizador is the programmer's app (public/personalizador), kept as he wrote it, under the store's header,
-// plus the store's "Comprar esta peça" (public/personalizador/js/meranno-compra.js). Who sees it is decided here, on
+// plus the store's "Enviar para validação" (public/personalizador/js/meranno-compra.js). Who sees it is decided here, on
 // the server (lib/personalizador-acesso): the editor, "entre para criar", or "Coming soon".
 // The countdown starts from the server clock (the page is rendered on every request).
 const horaDoServidor = () => Date.now();

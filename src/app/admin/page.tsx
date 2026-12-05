@@ -104,12 +104,18 @@ async function carregarCupons(): Promise<CadastroCupom[] | null> {
   return data ?? [];
 }
 
-// The latest custom prints, with short-lived links to their files (the bucket is private). Needs SUPABASE_SECRET_KEY.
+// Every print waiting for the team's validation (oldest first: the 48-hour promise runs from when it was sent), then
+// the latest others, with short-lived links to their files (the bucket is private). Needs SUPABASE_SECRET_KEY.
 async function carregarCriacoes(): Promise<CriacaoAdmin[] | null> {
   const supabase = createSecretClient();
   if (!supabase) return null;
-  const { data, error } = await supabase.from("criacoes_estampa").select("id, criada_em, status, tamanho, painel, ficha, prompt, arte_path, pedido, cliente").order("criada_em", { ascending: false }).limit(60);
-  if (error || !data) return [];
+  const campos = "id, criada_em, status, tamanho, painel, ficha, prompt, arte_path, pedido, cliente, email";
+  const [pendentes, recentes] = await Promise.all([
+    supabase.from("criacoes_estampa").select(campos).eq("status", "em_validacao").order("criada_em", { ascending: true }).limit(100),
+    supabase.from("criacoes_estampa").select(campos).neq("status", "em_validacao").order("criada_em", { ascending: false }).limit(60),
+  ]);
+  if (pendentes.error || recentes.error) return [];
+  const data = [...(pendentes.data ?? []), ...(recentes.data ?? [])];
   const caminhos = data.flatMap((row) => [row.arte_path, ...Object.values((row.ficha?.arquivos ?? {}) as Record<string, string>)]);
   const links = await supabase.storage.from("estampas").createSignedUrls(caminhos, 60 * 60);
   const porCaminho = new Map((links.data ?? []).map((link) => [link.path, link.signedUrl]));

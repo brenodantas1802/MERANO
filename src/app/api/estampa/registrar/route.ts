@@ -7,9 +7,12 @@ import { createSecretClient } from "@/lib/supabase/publico";
 import { precoPersonalizada } from "@/lib/products";
 import { usarPrecos } from "@/lib/precos-servidor";
 import { TAMANHOS_PERSONALIZADA } from "@/lib/pedidos";
+import { createClient } from "@/lib/supabase/server";
 
-// "Comprar esta peça" in the Personalizador, step 2: records the creation (choices, size and where each production
-// file is) once its files are in Storage. The order later picks it up by id at the catalogue's custom-tee price.
+// "Enviar para validação" in the Personalizador, step 2: records the creation (choices, size and where each production
+// file is) once its files are in Storage, for the signed-in account. It waits for the team (owners, 2026-12-05: every
+// print is checked by hand within 24 to 48 hours, /admin → Estampas); once approved, its owner buys it from Minha conta
+// and the order picks it up by id at the catalogue's custom-tee price.
 const isRateLimited = createRateLimiter(12);
 const arquivo = (tipo: "png" | "jpg") => z.string().regex(new RegExp(`^[0-9a-f-]{36}\.${tipo}$`), "Arquivo inválido.");
 const hexCor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -47,6 +50,8 @@ export async function POST(request: Request) {
   const bloqueio = await bloqueioAcesso();
   if (bloqueio) return bloqueio;
   if (isRateLimited(clientKey(request))) return NextResponse.json({ error: "Muitas tentativas seguidas. Aguarde alguns minutos." }, { status: 429 });
+  const { data: { user } } = await (await createClient()).auth.getUser().catch(() => ({ data: { user: null } }));
+  if (!user?.email) return NextResponse.json({ error: "Entre na sua conta para enviar a estampa para a equipe validar." }, { status: 401 });
   const corpo = registroSchema.safeParse(await request.json().catch(() => null));
   if (!corpo.success) return NextResponse.json({ error: corpo.error.issues[0]?.message || "Dados inválidos." }, { status: 400 });
   const admin = createSecretClient();
@@ -77,11 +82,13 @@ export async function POST(request: Request) {
     p_prompt: prompt,
     p_arte_path: arte,
     p_tamanho: tamanho,
+    p_usuario: user.id,
+    p_email: user.email,
   });
   if (error || typeof id !== "string") {
     console.error("registrar_criacao failed:", error?.message);
     return NextResponse.json({ error: error?.message?.includes("arte não encontrada") ? "A arte não chegou. Tente de novo." : "Não consegui registrar a peça agora. Tente de novo." }, { status: 502 });
   }
   await usarPrecos();
-  return NextResponse.json({ id, preco: precoPersonalizada() });
+  return NextResponse.json({ id, preco: precoPersonalizada(), prazoHoras: 48 });
 }

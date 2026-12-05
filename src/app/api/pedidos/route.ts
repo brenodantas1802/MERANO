@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   }
 
   await usarPrecos();
-  const precificado = await precificarItens(admin, entrada.itens);
+  const precificado = await precificarItens(admin, entrada.itens, user.id);
   if ("erro" in precificado) return NextResponse.json({ error: precificado.erro }, { status: 409 });
   const pecas = precificado.itens.reduce((soma, item) => soma + item.quantidade, 0);
   const escolhido = await escolherFrete(entrada.endereco.cep, pecas, entrada.freteId);
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
   }
   if (!criado) return NextResponse.json({ error: "Não consegui registrar o pedido agora. Tente de novo." }, { status: 502 });
 
-  // Personalizador art now belongs to this order.
+  // Personalizador art now belongs to this order (only approved ones get here, see precificarItens).
   const criacoes = precificado.itens.flatMap((item) => (item.criacaoId ? [item.criacaoId] : []));
   if (criacoes.length) await admin.from("criacoes_estampa").update({ status: "pedida", pedido: criado.numero, cliente: { nome: criado.cliente.nome, email, celular: criado.cliente.celular, cidade: `${criado.endereco.cidade}/${criado.endereco.uf}` }, pedida_em: new Date().toISOString() }).in("id", criacoes);
 
