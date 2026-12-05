@@ -96,11 +96,11 @@ function EmBreve({ agoraServidor, restrito }: { agoraServidor: number; restrito:
       <div className={styles.countdown} role="timer" aria-live="off" aria-label="Tempo restante para a abertura do Personalizador MERANNO">
         {([ ["dias", "Dias"], ["horas", "Horas"], ["minutos", "Minutos"], ["segundos", "Segundos"] ] as const).map(([key, label]) => <div key={key} className={styles.unit}><span className={styles.value} data-countdown={key}>{String(contagem[key]).padStart(2, "0")}</span><small>{label}</small></div>)}
       </div>
-      <p className={styles.opening}><CalendarDays size={15} aria-hidden /><time dateTime="2026-12-07T12:00:00-03:00">07 de dezembro de 2026</time><span>·</span>12h — Brasília</p>
+      <p className={styles.opening}><CalendarDays size={15} aria-hidden /><time dateTime="2026-12-05T19:00:00-03:00">05 de dezembro de 2026</time><span>·</span>19h — Brasília</p>
     </div>}
     <Link className={styles.cta} href="/shop">Conhecer a coleção <ArrowRight size={16} aria-hidden /></Link>
     <div className={styles.rule} />
     <p className={styles.signature}>Feito para quem entende de exclusividade<span />MERANNO</p>
-    {!restrito && <noscript>Ative o JavaScript para acompanhar os segundos. A abertura será em 7 de dezembro de 2026, às 12h de Brasília.</noscript>}
+    {!restrito && <noscript>Ative o JavaScript para acompanhar os segundos. A abertura será em 5 de dezembro de 2026, às 19h de Brasília.</noscript>}
   </section>;
 }

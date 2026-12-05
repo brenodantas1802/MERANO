@@ -1,5 +1,6 @@
 /** One launch instant for the UI, proxy, and expensive editor endpoints. Brasília = UTC−03. */
-export const PERSONALIZADOR_ABRE_EM = "2026-12-07T12:00:00-03:00";
+// Brought forward from 7/12 12h to 5/12 (owners, 2026-12-05: "libera o personalizador pra qualquer um", so Jun can use it).
+export const PERSONALIZADOR_ABRE_EM = "2026-12-05T19:00:00-03:00";
 export const PERSONALIZADOR_ABRE_MS = Date.parse(PERSONALIZADOR_ABRE_EM);
 
 // Local preview only (owners, 2026-11-30: "abre num localhost pra eu ver"): `next dev` with
@@ -17,7 +18,7 @@ export function contagemPersonalizador(agora: number) {
 
 export function bloqueioPersonalizador(agora = Date.now()): Response | null {
   if (personalizadorAberto(agora)) return null;
-  return Response.json({ error: "O Personalizador MERANNO abre em 7 de dezembro de 2026, às 12h de Brasília.", opensAt: PERSONALIZADOR_ABRE_EM }, {
+  return Response.json({ error: "O Personalizador MERANNO abre em 5 de dezembro de 2026, às 19h de Brasília.", opensAt: PERSONALIZADOR_ABRE_EM }, {
     status: 503,
     headers: { "Cache-Control": "private, no-store, max-age=0", "Retry-After": String(Math.max(1, Math.ceil((PERSONALIZADOR_ABRE_MS - agora) / 1000))) },
   });
