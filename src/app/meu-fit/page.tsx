@@ -3,8 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { Check, ChevronDown } from "lucide-react";
+import { motion } from "motion/react";
+import { Check } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { MeasureDiagram } from "@/components/measure-diagram";
 import { SizeChart } from "@/components/size-chart";
@@ -22,23 +22,17 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const ESSENTIALS: FieldSpec[] = [
   { field: "altura", label: "Altura", unit: "cm", hint: "Descalço, encostado na parede (ex.: 175)." },
   { field: "peso", label: "Peso", unit: "kg", hint: "Só pra calibrar o caimento." },
-  { field: "busto", label: "Busto / tórax", unit: "cm", hint: "Na parte mais larga do peito." },
-  { field: "cintura", label: "Cintura", unit: "cm", hint: "Na linha do umbigo, relaxado." },
-  { field: "quadril", label: "Quadril", unit: "cm", hint: "Na parte mais larga, pés juntos." },
+  { field: "busto", label: "Busto / tórax", unit: "cm", hint: "A volta inteira do peito, sem dividir por 2 (ex.: 96)." },
+  { field: "cintura", label: "Cintura", unit: "cm", hint: "A volta inteira na linha do umbigo (ex.: 84)." },
+  { field: "quadril", label: "Quadril", unit: "cm", hint: "A volta inteira na parte mais larga (ex.: 98)." },
 ];
 
-// Optional: the chest decides the size; a shoulder measured at home is too rough to move it.
-const SPECIFICS: FieldSpec[] = [
-  { field: "ombro", label: "Ombro a ombro", unit: "cm", hint: "Pelas costas, de ponta a ponta." },
-  { field: "tronco", label: "Tronco", unit: "cm", hint: "Da base do pescoço até a cintura, pelas costas." },
-  { field: "braco", label: "Braço", unit: "cm", hint: "Do ombro ao pulso, com o braço relaxado." },
-  { field: "entrepernas", label: "Entrepernas", unit: "cm", hint: "Da virilha até o tornozelo, por dentro." },
-];
-const ALL = [...ESSENTIALS, ...SPECIFICS];
+// Only these five (owners, 2026-12-05): the fine measurements (shoulder, torso, arm, inseam) were taken out.
+const ALL = ESSENTIALS;
 
 const STEPS = [
-  { title: "Busto", text: "Passe a fita ao redor da parte mais larga do peito, paralela ao chão, sem apertar." },
-  { title: "Cintura e quadril", text: "Cintura na linha do umbigo; quadril na parte mais larga, com os pés juntos." },
+  { title: "Busto", text: "Passe a fita em volta de todo o peito, na parte mais larga, paralela ao chão e sem apertar. Anote o número da volta inteira, sem dividir por 2: num adulto costuma dar entre 80 e 120 cm." },
+  { title: "Cintura e quadril", text: "Também a volta inteira: cintura na linha do umbigo, quadril na parte mais larga, com os pés juntos." },
   { title: "Sem fita?", text: "Altura e peso já dão uma boa estimativa. O busto medido acerta em cheio." },
   { title: "Postura", text: "Em pé e relaxado, sem prender a respiração: a medida é do corpo em repouso." },
 ];
@@ -52,7 +46,7 @@ function MeasureCard({ spec, value, onChange }: { spec: FieldSpec; value: string
   // (the tape across the front, or the tee measured flat): say so, as the recommendation leaves it out (2026-12-05).
   const numero = Number(value.replace(",", "."));
   const volta = ["busto", "cintura", "quadril"].includes(spec.field) && numero > 0 && numero < min && numero * 2 >= min;
-  const aviso = volta ? `Parece a metade da volta. Passe a fita por toda a volta do corpo (deve dar entre ${min} e ${max} ${spec.unit}). Até lá, usamos altura e peso.` : `Confere? Esperávamos entre ${min} e ${max} ${spec.unit}.`;
+  const aviso = volta ? `Parece metade da volta. Coloque o número da volta inteira, sem dividir por 2 (entre ${min} e ${max} ${spec.unit}). Até lá, usamos altura e peso.` : `Confere? Esperávamos entre ${min} e ${max} ${spec.unit}.`;
   return <label className={`group relative block cursor-text rounded-[1.5rem] p-4 md:rounded-[1.75rem] md:p-5 transition-all duration-300 focus-within:bg-[var(--superficie)] focus-within:shadow-[0_24px_50px_-34px_rgba(32,28,23,.6)] focus-within:ring-2 focus-within:ring-[var(--ink)] ${filled && !outOfRange ? "bg-white/85 shadow-[0_18px_40px_-34px_rgba(32,28,23,.55)]" : "bg-white/45 ring-1 ring-[var(--ink)]/10"}`}>
     <span className="flex items-center justify-between gap-3">
       <span className="text-[15px] leading-tight md:text-lg">{spec.label}</span>
@@ -86,7 +80,6 @@ function ProgressRing({ filled, total }: { filled: number; total: number }) {
 export default function MeranoFitPage() {
   const { profile, update, reset, hasAny } = useBodyProfile();
   const orders = useOrders();
-  const [showSpecifics, setShowSpecifics] = useState(false);
   const recommendation = recommendSize(profile, SIZE_CHART);
   const [previewSize, setPreviewSize] = useState<string | null>(null);
   const shownSize = SIZE_CHART.find((row) => row.size === (previewSize ?? recommendation?.size ?? "M")) ?? SIZE_CHART[1];
@@ -115,15 +108,6 @@ export default function MeranoFitPage() {
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3">{ESSENTIALS.map((spec) => <MeasureCard key={spec.field} spec={spec} value={profile[spec.field]} onChange={(value) => update(spec.field, value)} />)}</div>
 
-        <button type="button" onClick={() => setShowSpecifics((open) => !open)} aria-expanded={showSpecifics} className="mt-6 flex w-full items-center justify-between rounded-[1.75rem] border border-[var(--ink)]/15 bg-white/30 px-6 py-5 text-left transition-colors hover:bg-white/60">
-          <span><span className="display block text-2xl">Medidas finas</span><span className="sans text-[13px] text-[var(--muted)]">Opcional — ombro, tronco, braço e entrepernas</span></span>
-          <motion.span animate={{ rotate: showSpecifics ? 180 : 0 }} transition={{ duration: 0.3, ease: EASE }} className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--ink)] text-[var(--paper)]"><ChevronDown size={18} strokeWidth={1.6} /></motion.span>
-        </button>
-        <AnimatePresence initial={false}>
-          {showSpecifics && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.4, ease: EASE }} className="overflow-hidden">
-            <div className="grid grid-cols-2 gap-3 pt-3 sm:grid-cols-3">{SPECIFICS.map((spec) => <MeasureCard key={spec.field} spec={spec} value={profile[spec.field]} onChange={(value) => update(spec.field, value)} />)}</div>
-          </motion.div>}
-        </AnimatePresence>
 
         <p className="sans mt-6 text-[13px] leading-relaxed text-[var(--muted)]">Ficam salvas neste navegador. {hasAny && <button type="button" onClick={reset} className="underline underline-offset-4 hover:text-[var(--ink)]">Apagar minhas medidas</button>}</p>
       </div>

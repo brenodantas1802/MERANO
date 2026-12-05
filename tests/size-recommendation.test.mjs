@@ -17,8 +17,9 @@ const { EMPTY_PROFILE } = require('../src/lib/body-measure.ts');
 const { SIZE_CHART } = require('../src/lib/products.ts');
 // Calibrated on 2026-12-05 against the owners in the sizes they wear (tests/recomendacao-tamanho.test.mjs): about 6 cm
 // of ease over the chest.
-const original = { ...EMPTY_PROFILE, altura: '180', peso: '79', busto: '96', cintura: '93', quadril: '93' };
-const tall = { ...original, altura: '194', peso: '89', busto: '98', cintura: '95', quadril: '95' };
+// No weight: these check how the chart is read from tape measures alone (with weight, the two are combined).
+const original = { ...EMPTY_PROFILE, altura: '180', busto: '96', cintura: '93', quadril: '93' };
+const tall = { ...original, altura: '194', busto: '98', cintura: '95', quadril: '95' };
 const labels = result => result.fits.map(({ size, label }) => [size, label]);
 
 test('uses the supplied garment chart and sells P, M, G and GG', () => {
@@ -36,7 +37,7 @@ test('194 cm / 89 kg with circumferences increased 2 cm: P short, M closer, G id
   assert.equal(result.size, 'G');
   assert.deepEqual(labels(result), [['P', 'Não indicado'], ['M', 'Justo'], ['G', 'Ideal'], ['GG', 'Não indicado']]);
   assert.match(result.fits[0].description, /curta/);
-  assert.match(result.reason, /194 cm.*89 kg/);
+  assert.match(result.reason, /194 cm/);
   assert.match(result.reason, /comprimento/);
 });
 test('height alone can change the recommendation when circumferences and weight stay equal', () => {
@@ -46,11 +47,15 @@ test('height alone can change the recommendation when circumferences and weight 
 test('accepts metres with a comma and height in centimetres consistently', () => {
   assert.deepEqual(recommendSize({ ...tall, altura: '1,94' }, SIZE_CHART), recommendSize(tall, SIZE_CHART));
 });
-test('weight estimates missing circumferences while measured circumferences take precedence', () => {
+test('weight estimates missing circumferences, and measured circumferences refine the estimate', () => {
   const estimated = { ...EMPTY_PROFILE, altura: '180', peso: '60' };
   assert.equal(recommendSize(estimated, SIZE_CHART).size, 'P');
   assert.equal(recommendSize({ ...estimated, peso: '79' }, SIZE_CHART).size, 'M');
-  assert.equal(recommendSize({ ...original, peso: '89' }, SIZE_CHART).size, 'M');
+  // 180 cm / 89 kg alone would be G; a 96 cm tape-measured chest is averaged in and still lands on G, not the M it
+  // gives on its own.
+  assert.equal(recommendSize({ ...EMPTY_PROFILE, altura: '180', peso: '89' }, SIZE_CHART).size, 'G');
+  assert.equal(recommendSize({ ...original, peso: '89' }, SIZE_CHART).size, 'G');
+  assert.equal(recommendSize(original, SIZE_CHART).size, 'M');
 });
 test('waist and hips can each require a larger size independently', () => {
   for (const field of ['cintura', 'quadril']) {

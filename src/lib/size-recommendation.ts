@@ -1,4 +1,4 @@
-import { measure, type BodyProfile } from "./body-measure";
+import { EMPTY_PROFILE, measure, type BodyProfile } from "./body-measure";
 import { bodyModel, wearTee } from "./body-model";
 import type { SizeRow } from "./products";
 
@@ -18,25 +18,35 @@ type Dimension = {
 // Circumference margins are total fabric ease; length margins are relative to the estimated crotch.
 const EASE = { chest: { minimum: 4, comfortable: 6 }, waist: { minimum: 4, comfortable: 6 }, hip: { minimum: 4, comfortable: 6 } };
 const LENGTH = { minimum: -2, comfortable: 0, maximum: 11 };
+// A tape measure this far (cm) under the height-and-weight estimate is taken as a mistake.
+const MEASURE_GAP = 20;
 
 export function recommendSize(profile: BodyProfile, chart: SizeRow[]): SizeRecommendation | null {
   if (!chart.length) return null;
   const altura = measure(profile, "altura");
   const peso = measure(profile, "peso");
-  const body = bodyModel(profile);
+  // The fine measurements (shoulder, torso, arm, inseam) left the Fit page (2026-12-05): values saved before then are
+  // not used for the size.
+  const body = bodyModel({ ...profile, ombro: "", braco: "", tronco: "", entrepernas: "" });
   const canEstimate = !!altura && !!peso;
-  const chest = measure(profile, "busto") ?? (canEstimate ? body.busto : null);
-  const waist = measure(profile, "cintura") ?? (canEstimate ? body.cintura : null);
-  const hip = measure(profile, "quadril") ?? (canEstimate ? body.quadril : null);
-  const shoulder = measure(profile, "ombro");
+  // From height and weight alone (calibrated on the owners, 2026-12-05). A tape measure taken at home refines it rather
+  // than replacing it: the two are averaged, and one far below the estimate (half the way around, a tight tape) is
+  // left out. On the owners' own tape measures this gives each the size he wears; either alone did not.
+  const estimated = canEstimate ? bodyModel({ ...EMPTY_PROFILE, altura: profile.altura, peso: profile.peso }) : null;
+  const combine = (field: "busto" | "cintura" | "quadril") => {
+    const measured = measure(profile, field);
+    if (!estimated) return measured;
+    if (measured == null || measured < estimated[field] - MEASURE_GAP) return estimated[field];
+    return (measured + estimated[field]) / 2;
+  };
+  const chest = combine("busto");
+  const waist = combine("cintura");
+  const hip = combine("quadril");
   const hemCircumference = (row: SizeRow) => (row.barra ?? row.largura) * 2;
   const dimensions: Dimension[] = [];
   if (chest) dimensions.push({ kind: "width", gap: row => row.largura * 2 - chest, ...EASE.chest, scale: 6 });
   if (waist) dimensions.push({ kind: "width", gap: row => hemCircumference(row) - waist, ...EASE.waist, scale: 6 });
   if (hip) dimensions.push({ kind: "width", gap: row => hemCircumference(row) - hip, ...EASE.hip, scale: 6 });
-  if (shoulder && chart.every(row => row.ombro != null)) {
-    dimensions.push({ kind: "width", gap: row => row.ombro! - shoulder, minimum: 0, comfortable: 1, scale: 2 });
-  }
   // Height or weight alone cannot establish how much room a body needs inside the garment.
   if (!dimensions.length) return null;
   if (altura) dimensions.push({ kind: "length", gap: row => -wearTee(body, row).hemOverCrotch, ...LENGTH, scale: 3 });
