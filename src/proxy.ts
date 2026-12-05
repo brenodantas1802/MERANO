@@ -19,7 +19,8 @@ export async function proxy(request: NextRequest) {
   if (siteFechado() && !rotaLivre(path) && !(await acessoValido(request.cookies.get(COOKIE_ACESSO)?.value))) {
     if (api) return Response.json({ error: "O site está fechado." }, { status: 403, headers: { "Cache-Control": "private, no-store, max-age=0" } });
     const trancado = NextResponse.rewrite(new URL("/em-breve", request.url));
-    trancado.headers.set("x-robots-tag", "noindex");
+    // The home stays visible to Google while closed ("Meranno" still finds the brand); every other address does not.
+    if (path !== "/") trancado.headers.set("x-robots-tag", "noindex");
     trancado.headers.set("Cache-Control", "private, no-store, max-age=0");
     return trancado;
   }

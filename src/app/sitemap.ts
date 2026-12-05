@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/empresa";
 import { products } from "@/lib/products";
+import { siteFechado } from "@/lib/site-fechado";
 
 // Every public page, for search engines: the home, the shop, each tee (with its photos) and the help pages.
 const PAGINAS: [string, number][] = [
@@ -19,7 +20,10 @@ const PAGINAS: [string, number][] = [
   ["/privacidade", 0.2],
 ];
 
+// While the site is closed (PRE_VENDA=1, read when the site is built) only the home is listed: every other page shows
+// "Coming soon" with a noindex header.
 export default function sitemap(): MetadataRoute.Sitemap {
+  if (siteFechado()) return [{ url: SITE_URL, priority: 1 }];
   return [
     ...PAGINAS.map(([caminho, priority]) => ({ url: `${SITE_URL}${caminho}`, priority })),
     ...products.map((product) => ({ url: `${SITE_URL}/produto/${product.id}`, priority: 0.9, images: product.gallery.map((foto) => `${SITE_URL}${foto}`) })),

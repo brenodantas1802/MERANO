@@ -11,6 +11,22 @@ const NOMES = ["Meranno", "Meranno Clothing", "MERANNO Clothing", "merannoclothi
 const INSTAGRAM = "https://www.instagram.com/merannoclothing/";
 const MARCA = { "@type": "Brand", name: "MERANNO" } as const;
 
+// While the site is closed (PRE_VENDA=1) the home shows "Coming soon" and stays visible to Google with these words.
+export const TITULO_FECHADO = "MERANNO Clothing | Loja oficial | Em breve";
+export const DESCRICAO_FECHADO = "MERANNO Clothing: camisetas brasileiras para quem entende de exclusividade. A loja oficial abre em breve; acompanhe no Instagram @merannoclothing.";
+
+// The /trocas page in data form, for Google Merchant Center: no exchanges, but 7 days to give up the purchase after
+// receiving it (CDC art. 49), sent back by mail, with the amount paid refunded.
+const DEVOLUCAO = {
+  "@type": "MerchantReturnPolicy",
+  applicableCountry: "BR",
+  returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+  merchantReturnDays: 7,
+  returnMethod: "https://schema.org/ReturnByMail",
+  refundType: "https://schema.org/FullRefund",
+  merchantReturnLink: `${SITE_URL}/trocas`,
+};
+
 // The home: the site's name (shown above the result) and the shop behind it, with its logo, Instagram and contacts.
 export const DADOS_DA_MARCA = {
   "@context": "https://schema.org",
@@ -26,6 +42,7 @@ export const DADOS_DA_MARCA = {
       image: `${SITE_URL}/opengraph-image.png`,
       description: DESCRICAO_SITE,
       sameAs: [INSTAGRAM],
+      hasMerchantReturnPolicy: DEVOLUCAO,
       email: EMPRESA.email,
       telephone: "+55-11-98646-4056",
       taxID: EMPRESA.cnpj,
@@ -46,7 +63,11 @@ export function dadosDoProduto(product: Product, preco: number) {
     sku: product.id,
     brand: MARCA,
     category: "Camisetas",
+    color: product.colors[0],
+    material: "100% algodão",
+    size: product.fits,
+    audience: { "@type": "PeopleAudience", suggestedGender: "unisex" },
     url,
-    offers: { "@type": "Offer", url, price: preco.toFixed(2), priceCurrency: "BRL", availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${SITE_URL}/#loja` } },
+    offers: { "@type": "Offer", url, price: preco.toFixed(2), priceCurrency: "BRL", availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${SITE_URL}/#loja` }, hasMerchantReturnPolicy: DEVOLUCAO },
   };
 }

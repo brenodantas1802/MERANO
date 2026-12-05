@@ -4,8 +4,13 @@ import { redirect } from "next/navigation";
 import { Cadeado } from "@/components/cadeado";
 import Link from "next/link";
 import { COOKIE_ACESSO, acessoValido, siteFechado } from "@/lib/site-fechado";
+import { JsonLd } from "@/components/json-ld";
+import { DADOS_DA_MARCA, DESCRICAO_FECHADO, OG_BASE, TITULO_FECHADO } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "MERANNO | Coming soon", robots: { index: false, follow: false } };
+// The proxy serves this page at every address while the site is closed. At "/" Google may keep it (owners, 2026-12-05:
+// searching "Meranno" should still find the brand while the shop is closed); at every other address the proxy adds a
+// noindex header, and /em-breve itself is closed in robots.txt.
+export const metadata: Metadata = { title: TITULO_FECHADO, description: DESCRICAO_FECHADO, alternates: { canonical: "/" }, openGraph: { ...OG_BASE, title: TITULO_FECHADO, description: DESCRICAO_FECHADO, url: "/" } };
 // The phone's browser bars in the same wine as the page (.feltro).
 export const viewport: Viewport = { themeColor: "#39000F" };
 
@@ -21,6 +26,7 @@ export default async function EmBreve({ searchParams }: { searchParams: Promise<
 
   return <main className="feltro fixed inset-0 z-[1000] flex flex-col items-center justify-between overflow-y-auto px-6 pb-8 pt-10 text-center text-[var(--creme)]">
     <style>{"html,body{overflow:hidden}"}</style>
+    <JsonLd dados={DADOS_DA_MARCA} />
     <p className="label text-[13px] tracking-[.55em] text-[var(--latao)]">Meranno</p>
 
     <div className="flex flex-col items-center py-10">
