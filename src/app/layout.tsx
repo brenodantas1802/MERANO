@@ -28,6 +28,9 @@ export const metadata: Metadata = {
   applicationName: "MERANNO",
   openGraph: { ...OG_BASE, title: TITULO_SITE, description: DESCRICAO_SITE },
   twitter: { card: "summary_large_image" },
+  // Google Search Console, "Prefixo do URL" property, HTML tag method (owners, 2026-12-05). Keep it: removing it
+  // un-verifies the site there.
+  verification: { google: "cyUUzMzQZ-r0dsjEKUjfDk4q39LHLWk7sfAVKZsICfM" },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
