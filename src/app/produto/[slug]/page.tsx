@@ -3,10 +3,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import { getCollection, getProduct, getPrecoCheio, getSizeChart, products, formatPrice, getProductPrice, parcelado, percentualDesconto, similarProducts, TOLERANCIA_CM, type Product } from "@/lib/products";
+import { getCollection, getProduct, getPrecoCheio, getSizeChart, products, formatPrice, getProductPrice, medidasDoModelo, parcelado, percentualDesconto, similarProducts, TOLERANCIA_CM, type Product } from "@/lib/products";
 import { usarPrecos } from "@/lib/precos-servidor";
 import { SiteHeader } from "@/components/site-header";
-import { avisoPostagem } from "@/lib/entrega";
 import { ProductGallery3D } from "@/components/product-gallery-3d";
 import { ProductBuy, type Colorway } from "@/components/product-buy";
 import { ShareButton } from "@/components/share-button";
@@ -76,7 +75,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         <Detail title="Detalhes do produto">
           <p>{product.description}</p>
           <p className="mt-2">Modelagem regular, de corte clássico, de {product.fits[0]} a {product.fits[product.fits.length - 1]}. Escolha o tamanho que você costuma usar.</p>
-          <p className="mt-2">{avisoPostagem()} Ela aparece no carrinho e no pagamento.</p>
+          {/* Who wears it in the photos, here too (owners, 2026-12-05); the posting time left the details that day. */}
+          {product.modelo && <p className="mt-2">Modelo da foto: {medidasDoModelo(product.modelo)} · veste {product.modelo.veste}.</p>}
         </Detail>
         <Detail title="Composição e cuidados">
           <p>{product.material}.</p>

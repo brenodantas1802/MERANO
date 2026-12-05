@@ -117,7 +117,7 @@ export function ProductBuy({ product, colorways }: { product: Product; colorways
         ? <Link href="/meu-fit" className="flex min-h-11 items-center gap-1.5 whitespace-nowrap text-[var(--ink)] hover:opacity-70"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--sol-1)]" />Seu tamanho: {recommended}</Link>
         : <Link href="/meu-fit" className="inline-flex min-h-11 items-center whitespace-nowrap text-[var(--ink)] underline underline-offset-4 hover:opacity-70">Descubra seu tamanho</Link>}
     </div>
-    {/* Who wears it in the photos, to compare with one's own body (owners, 2026-12-05): no name, just height, chest and
+    {/* Who wears it in the photos, to compare with one's own body (owners, 2026-12-05): no name, just height, weight and
         the size he wears, right above the size buttons. */}
     {product.modelo && <p className="sans -mt-1 text-[12px] leading-snug text-[var(--muted)]">
       Modelo da foto: {medidasDoModelo(product.modelo)} · <span className="whitespace-nowrap font-medium text-[var(--ink)]">veste {product.modelo.veste}</span>

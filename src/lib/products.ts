@@ -47,9 +47,10 @@ const MODELOS = {
   yuri: { altura: 180, peso: 65, torax: 80, veste: "P" },
 } satisfies Record<string, Modelo>;
 
-// "1,80 m · tórax 80 cm", for the line under the size buttons ("Modelo da foto: … · veste P").
+// "1,83 m · 75 kg", the same two numbers for every model (owners, 2026-12-05: height and weight only, no chest), for
+// the line under the size buttons and the product details ("Modelo da foto: … · veste M").
 export function medidasDoModelo(modelo: Modelo) {
-  return [`${(modelo.altura / 100).toFixed(2).replace(".", ",")} m`, modelo.torax ? `tórax ${modelo.torax} cm` : null].filter(Boolean).join(" · ");
+  return `${(modelo.altura / 100).toFixed(2).replace(".", ",")} m · ${modelo.peso} kg`;
 }
 
 export type Collection = { id: string; name: string; tagline: string; image: string };

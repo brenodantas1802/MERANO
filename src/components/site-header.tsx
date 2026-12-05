@@ -18,13 +18,14 @@ const MENU_PRINCIPAL = [
   { href: "/shop", label: "Shop" },
   { href: "/personalizar-estampa", label: "Personalizar estampa" },
   { href: "/provador", label: "Provador virtual" },
+  // Among the big links since 2026-12-05 (owners: it needed more weight), right under the try-on.
+  { href: "/meu-fit", label: "Meranno Fit" },
 ];
 
-// The quieter list under them, in the owners' order (2026-11-23): Coleções, Meranno Fit, then the rest. "Meus pedidos"
-// lives in the account button (owners, 2026-11-24).
+// The quieter list under them, in the owners' order (2026-11-23). "Meus pedidos" lives in the account button (owners,
+// 2026-11-24).
 const NAV_LINKS = [
   { href: "/colecoes", label: "Coleções" },
-  { href: "/meu-fit", label: "Meranno Fit" },
   { href: "/sobre-nos", label: "Sobre nós" },
 ];
 
