@@ -55,8 +55,9 @@ function Slide({ frame, alt, order, count, position, magnified }: { frame: Frame
     // The multiply blend sits on the sliding layer itself: on the <img> inside it, the browser dropped the blend while the
     // layer moved and put it back when it stopped, so the tile flashed lighter on every swipe (owners, 2026-12-05).
     <motion.div style={{ x }} className="foto-mistura absolute inset-0">
-      {/* The first photo is what the page is waiting for: it goes first. */}
-      <Image src={frame.src} alt={alt} fill quality={95} draggable={false} loading="eager" fetchPriority={order === 0 ? "high" : "low"} sizes={magnified ? "(min-width: 768px) 110vw, 200vw" : "(min-width: 768px) 55vw, 100vw"} className="object-cover" />
+      {/* The first photo is what the page is waiting for: it goes first. Photos on the model are shown whole, head to
+          sneakers (owners, 2026-12-05: the outfit sells the tee); their studio white melts into the tile's grey. */}
+      <Image src={frame.src} alt={alt} fill quality={95} draggable={false} loading="eager" fetchPriority={order === 0 ? "high" : "low"} sizes={magnified ? "(min-width: 768px) 110vw, 200vw" : "(min-width: 768px) 55vw, 100vw"} className={frame.src.includes("-modelo-") ? "object-contain" : "object-cover"} />
     </motion.div>
   );
 }
