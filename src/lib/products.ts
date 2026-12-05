@@ -104,7 +104,10 @@ let tabelaPrecos: TabelaPrecos = {};
 export function definirPrecos(tabela: TabelaPrecos) {
   tabelaPrecos = tabela;
 }
-const padraoPersonalizada: PrecoDefinido = { preco: PRECO_LANCAMENTO, cheio: null };
+// The Personalizador tee costs R$ 215 since 2026-12-05 (owners: "coloca a camiseta do personalizador por 215 reais"),
+// set in the table too.
+export const PRECO_PERSONALIZADA = 215;
+const padraoPersonalizada: PrecoDefinido = { preco: PRECO_PERSONALIZADA, cheio: null };
 const cheioValido = (definido: PrecoDefinido) => (definido.cheio && definido.cheio > definido.preco ? definido.cheio : null);
 export const precoPersonalizada = () => (tabelaPrecos[ID_PERSONALIZADA] ?? padraoPersonalizada).preco;
 export const cheioPersonalizada = () => cheioValido(tabelaPrecos[ID_PERSONALIZADA] ?? padraoPersonalizada);
@@ -130,6 +133,8 @@ const TROCADAS: Record<string, string> = {
   "amore-black-modelo-costas-1.jpg": "amore-black-modelo-costas-1-corpo.jpg",
   "riviera-modelo-costas-2.jpg": "riviera-modelo-costas-2-corpo.jpg",
   "why-not-modelo-costas-2.jpg": "why-not-modelo-costas-2-corpo.jpg",
+  // Riviera front with the wordmark in black, as the tee is (Jun's photo in Drive, 2026-12-05; the old one was navy).
+  "riviera-frente.jpg": "riviera-frente-preta.jpg",
 };
 const galeria = (id: string) => {
   const foto = (nome: string) => `/imagens/merano-assets/produtos/${TROCADAS[`${id}-${nome}`] ?? `${id}-${nome}`}`;
@@ -196,7 +201,7 @@ export const products: Product[] = [
     note: "Estampa Riviera · Va tutto bene",
     image: "/imagens/merano-assets/produtos/riviera-verso.jpg",
     gallery: galeria("riviera"),
-    views: { back: "/imagens/merano-assets/produtos/riviera-verso.jpg", front: "/imagens/merano-assets/produtos/riviera-frente.jpg" },
+    views: { back: "/imagens/merano-assets/produtos/riviera-verso.jpg", front: "/imagens/merano-assets/produtos/riviera-frente-preta.jpg" },
     printScale: { back: estampaCostas(82, 17, 77) },
     tags: ["riviera", "mar", "limao", "cafe", "verao", "italia", "branco"],
     category: "Camisetas",

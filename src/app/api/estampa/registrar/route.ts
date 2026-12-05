@@ -1,6 +1,7 @@
 import { bloqueioAcesso } from "@/lib/personalizador-acesso-servidor";
 import { checkContent, ContentProblem } from "@/lib/personalizador/worker/content-policy.js";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { avisarEquipeNovaEstampa, fotoDaCriacao } from "@/lib/email";
 import { z } from "zod";
 import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { createSecretClient } from "@/lib/supabase/publico";
@@ -89,6 +90,9 @@ export async function POST(request: Request) {
     console.error("registrar_criacao failed:", error?.message);
     return NextResponse.json({ error: error?.message?.includes("arte não encontrada") ? "A arte não chegou. Tente de novo." : "Não consegui registrar a peça agora. Tente de novo." }, { status: 502 });
   }
+  // The team gets an e-mail with the tee, to answer within the 48 hours promised (lib/email; skipped without Gmail set up).
+  const cliente = user.email;
+  after(async () => { await avisarEquipeNovaEstampa({ cliente, tamanho, modelagem: painel.fitName, foto: await fotoDaCriacao(admin, { painel, ficha: { arquivos } }) }); });
   await usarPrecos();
   return NextResponse.json({ id, preco: precoPersonalizada(), prazoHoras: 48 });
 }
