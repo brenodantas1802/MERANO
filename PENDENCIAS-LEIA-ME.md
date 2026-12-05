@@ -10,8 +10,8 @@ O site está no ar em https://merannoclothing.com.br, **aberto para todo mundo d
 
 ## Amanhã (6/12)
 
-- [x] **Medidas dos modelos em cada camiseta** (feito em 5/12): Arancia = Enzo Jun, Riviera e Why not = Zizal, Amore White = Yuri, Amore Black = Mateus. A frase fica embaixo dos tamanhos ("Yuri, o modelo das fotos, tem 1,80 m, 65 kg e 80 cm de tórax. Veste P."), em `MODELOS` no `src/lib/products.ts`.
-- [ ] **Tórax do Mateus**: anotado como 61 cm, quase certamente erro de digitação. Enquanto não confirmarem, a frase dele mostra só altura e peso.
+- [x] **Medidas dos modelos em cada camiseta** (feito em 5/12): Arancia = Enzo Jun, Riviera e Why not = Zizal, Amore White = Yuri, Amore Black = Mateus. A linha fica embaixo dos tamanhos, sem nome (pedido do Breno): "Modelo da foto: 1,80 m · tórax 80 cm · veste P", em `MODELOS` no `src/lib/products.ts`. O tórax é a volta inteira (o dobro do que mediram de um lado só, igual ao Meranno Fit).
+- [ ] **Tórax do Mateus**: veio 30,5 de um lado (61 cm de volta, menor que a cintura dele, 40/80): quase certamente erro de digitação. Enquanto não confirmarem, a Amore Black mostra só altura e tamanho.
 - [ ] **Pedidos já feitos em GG** (antes de o GG sair da loja): MR-AKF9AY (Arancia e Riviera), MR-X6SJPL (Amore Black), MR-67SGPZ (Riviera), MR-3MPBGE (Why not e Arancia), todos pagos, e MR-ZWZC2Z (Arancia, aguardando pagamento). Esses continuam em GG no painel: lembrar de pedir GG na Remix para eles.
 
 ## Esta semana (até 30/11)

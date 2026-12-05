@@ -131,7 +131,7 @@ export function ProductBuy({ product, colorways }: { product: Product; colorways
     {missing > 0 && !size && <p role="alert" className="mt-2 text-[12px] text-[#8a3a2c]">Escolha um tamanho.</p>}
     {/* Who wears it in the photos, to compare with one's own body (owners, 2026-12-05). */}
     {product.modelo && <p className="sans mt-3 text-[12px] leading-snug text-[var(--muted)]">
-      {product.modelo.nome}, o modelo das fotos, tem {medidasDoModelo(product.modelo)}. <span className="whitespace-nowrap font-medium text-[var(--ink)]">Veste {product.modelo.veste}.</span>
+      Modelo da foto: {medidasDoModelo(product.modelo)} · <span className="whitespace-nowrap font-medium text-[var(--ink)]">veste {product.modelo.veste}</span>
     </p>}
 
     <div ref={buyRef} className="mt-5 space-y-2.5">

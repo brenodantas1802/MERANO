@@ -35,22 +35,21 @@ export type Product = {
   modelo?: Modelo;
 };
 
-// The owners, measured on 2026-12-05 (the same people the size advice is calibrated on: tests/recomendacao-tamanho).
-// `torax` is the body's chest, the whole way around. Mateus's chest was noted as 61 cm, surely a typo: left out until
-// the owners confirm it.
-export type Modelo = { nome: string; altura: number; peso: number; torax?: number; veste: string };
+// The owners, measured on 2026-12-05 for the Meranno Fit (the same numbers as tests/recomendacao-tamanho). The site
+// shows no name (owners, 2026-12-05): only height, chest and the size worn. `torax` is the body's chest the whole way
+// around: they measured one side (Yuri 40 cm), the site shows the round (80 cm), as the Meranno Fit asks for it.
+// Mateus's chest was noted as 30,5 (61 round, under his own waist of 40/80): surely a typo, left out until confirmed.
+export type Modelo = { altura: number; peso: number; torax?: number; veste: string };
 const MODELOS = {
-  zizal: { nome: "Zizal", altura: 194, peso: 88, torax: 92, veste: "G" },
-  mateus: { nome: "Mateus", altura: 183, peso: 75, veste: "M" },
-  enzo: { nome: "Enzo Jun", altura: 181, peso: 80, torax: 94, veste: "M" },
-  yuri: { nome: "Yuri", altura: 180, peso: 65, torax: 80, veste: "P" },
+  zizal: { altura: 194, peso: 88, torax: 92, veste: "G" },
+  mateus: { altura: 183, peso: 75, veste: "M" },
+  enzo: { altura: 181, peso: 80, torax: 94, veste: "M" },
+  yuri: { altura: 180, peso: 65, torax: 80, veste: "P" },
 } satisfies Record<string, Modelo>;
 
-// "1,80 m, 65 kg e 80 cm de tórax", for the line under the size buttons.
+// "1,80 m · tórax 80 cm", for the line under the size buttons ("Modelo da foto: … · veste P").
 export function medidasDoModelo(modelo: Modelo) {
-  const partes = [`${(modelo.altura / 100).toFixed(2).replace(".", ",")} m`, `${modelo.peso} kg`];
-  if (modelo.torax) partes.push(`${modelo.torax} cm de tórax`);
-  return `${partes.slice(0, -1).join(", ")} e ${partes[partes.length - 1]}`;
+  return [`${(modelo.altura / 100).toFixed(2).replace(".", ",")} m`, modelo.torax ? `tórax ${modelo.torax} cm` : null].filter(Boolean).join(" · ");
 }
 
 export type Collection = { id: string; name: string; tagline: string; image: string };
