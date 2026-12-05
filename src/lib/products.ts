@@ -57,7 +57,7 @@ export type Collection = { id: string; name: string; tagline: string; image: str
 
 export const collections: Collection[] = [
   // Named by the owners on 2026-11-17. `image` is a shirt cutout (the old beach banner no longer fits the brand).
-  { id: "colecao-01", name: "Summer Collection 01", tagline: "A primeira coleção da Meranno", image: "/imagens/merano-assets/recortes/arancia-1200.webp" },
+  { id: "colecao-01", name: "Summer Collection 01", tagline: "A primeira coleção da Meranno", image: "/imagens/merano-assets/recortes/arancia-certa-1200.webp" },
 ];
 
 export function getCollection(id: string) {
@@ -117,8 +117,18 @@ const estampaCostas = (largura: number, de: number, ate: number) => `a arte ocup
 // Every tee's gallery in the order the owners set (2026-12-05): the catalog back (the main print), the two backs on a
 // model, the front on a model, and the catalog front last. The model shots were re-framed to the gallery's
 // shape, the studio grey carried out to the sides where a shot was too narrow.
+// Photos swapped later keep a new file name, so no image cache serves the old one: the owners' corrected ones from the
+// Drive folder "Meranno" (2026-12-05): Arancia with the right art (no "Verão brasileiro" / "Em boa companhia") and Jun's
+// full-body back, Yuri's full-body back, and Zizal's Riviera front with the right shirt.
+const TROCADAS: Record<string, string> = {
+  "arancia-verso.jpg": "arancia-verso-certa.jpg",
+  "arancia-modelo-costas-1.jpg": "arancia-modelo-costas-1-corpo.jpg",
+  "arancia-modelo-costas-2.jpg": "arancia-modelo-costas-2-certa.jpg",
+  "amore-white-modelo-costas-1.jpg": "amore-white-modelo-costas-1-corpo.jpg",
+  "riviera-modelo-frente.jpg": "riviera-modelo-frente-certa.jpg",
+};
 const galeria = (id: string) => {
-  const foto = (nome: string) => `/imagens/merano-assets/produtos/${id}-${nome}`;
+  const foto = (nome: string) => `/imagens/merano-assets/produtos/${TROCADAS[`${id}-${nome}`] ?? `${id}-${nome}`}`;
   return [foto("verso.jpg"), foto("modelo-costas-1.jpg"), foto("modelo-costas-2.jpg"), foto("modelo-frente.jpg"), foto("frente.jpg")];
 };
 
@@ -203,10 +213,11 @@ export const products: Product[] = [
     price: PRECO_LANCAMENTO,
     salePrice: PRECO_LANCAMENTO,
     note: "Estampa Arancia",
-    image: "/imagens/merano-assets/produtos/arancia-verso.jpg",
+    image: "/imagens/merano-assets/produtos/arancia-verso-certa.jpg",
     gallery: galeria("arancia"),
-    views: { back: "/imagens/merano-assets/produtos/arancia-verso.jpg", front: "/imagens/merano-assets/produtos/arancia-frente.jpg" },
-    printScale: { back: estampaCostas(67, 14, 85) },
+    views: { back: "/imagens/merano-assets/produtos/arancia-verso-certa.jpg", front: "/imagens/merano-assets/produtos/arancia-frente.jpg" },
+    // Re-measured on the right art (2026-12-05): without the two lines of text it ends higher on the back.
+    printScale: { back: estampaCostas(68, 14, 78) },
     category: "Camisetas",
     tags: ["arancia", "laranja", "fruta", "botanico", "verao", "natureza", "azul"],
     collection: "colecao-01",

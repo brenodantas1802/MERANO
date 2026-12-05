@@ -13,8 +13,9 @@ export const SHIRT_STORIES: ShirtStory[] = [
   { id: "amore-black", title: ["Amore", "Black."], print: "Um coração vermelho em aquarela, rabiscado com anotações à mão.", cutout: cutout("amore-black", 600, 1200, 1303) },
   { id: "amore-white", title: ["Amore", "White."], print: "O mesmo coração em aquarela, com as anotações em preto sobre o algodão branco.", cutout: cutout("amore-white", 600, 1200, 1273) },
   { id: "riviera", title: ["Riviera", "."], print: "Um terraço com limoeiros numa tarde sem pressa: tudo bem, um passo de cada vez.", cutout: cutout("riviera", 600, 1200, 1338) },
-  // Arancia is back to the official art with "Verão Brasileiro" and "Em boa companhia" (owners, 2026-12-05).
-  { id: "arancia", title: ["Arancia", "."], print: "Laranjas e flores sobre o azul-marinho. Um verão brasileiro.", cutout: cutout("arancia", 600, 1200, 1301) },
+  // Arancia: the right art is the one without "Verão brasileiro" and "Em boa companhia" (owners' corrected photo in the
+  // Drive folder "Meranno", 2026-12-05), cut out against its light grey studio at half the shirt's contrast.
+  { id: "arancia", title: ["Arancia", "."], print: "Laranjas e flores sobre o azul-marinho. Um verão brasileiro.", cutout: cutout("arancia-certa", 600, 1200, 1305) },
   { id: "why-not", title: ["Why", "not."], print: "Uma garrafa de vinho no meio das letras pintadas à mão.", cutout: cutout("why-not", 600, 1200, 1295) },
 ];
 
