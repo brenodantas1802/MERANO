@@ -2,7 +2,7 @@
 
 Atualizado em **26/11/2026, à noite**, no dia em que a pré-venda abriu. Só o que ainda falta. O que já foi feito (inclusive tudo de 26/11), as ferramentas e o passo a passo de como o site foi construído estão em [`docs/COMO-FIZEMOS-O-SITE.md`](docs/COMO-FIZEMOS-O-SITE.md).
 
-O site está no ar em https://merannoclothing.com.br, **aberto para todo mundo desde 5/12** (conta só para comprar; o Personalizador segue em "Coming soon" para quem não está em `PERSONALIZADOR_ACESSO`), com pagamento (Asaas), frete (SuperFrete) e e-mail de confirmação funcionando. Todas as camisetas custam **R$ 180**, de P a G (o GG saiu da loja em 5/12; só o Personalizador ainda vende GG). E-mail oficial de tudo da Meranno: `contato.meranno@gmail.com`. Senhas, tokens e chaves nunca vão por WhatsApp ou chat: vão direto no site onde são usados.
+O site está no ar em https://merannoclothing.com.br, mas **fechado de novo desde a noite de 5/12** (`PRE_VENDA=1` na Vercel): quem não é da equipe vê "Coming soon"; donos e administradores entram por https://merannoclothing.com.br/equipe com o Google. O **Personalizador está aberto para qualquer conta desde 5/12, 19h** (a lista `PERSONALIZADOR_ACESSO` saiu da Vercel). Pagamento (Asaas), frete (SuperFrete) e e-mail de confirmação funcionando. Todas as camisetas custam **R$ 180**, de P a G (o GG saiu da loja em 5/12; só o Personalizador ainda vende GG). E-mail oficial de tudo da Meranno: `contato.meranno@gmail.com`. Senhas, tokens e chaves nunca vão por WhatsApp ou chat: vão direto no site onde são usados.
 
 **Pré-venda no fim de 26/11:** 16 das 31 pessoas da lista já entraram, 3 pedidos pagos (R$ 881,40) e 1 esperando pagamento.
 
@@ -10,9 +10,18 @@ O site está no ar em https://merannoclothing.com.br, **aberto para todo mundo d
 
 ## Amanhã (6/12)
 
-- [x] **Medidas dos modelos em cada camiseta** (feito em 5/12): Arancia = Enzo Jun, Riviera e Why not = Zizal, Amore White = Yuri, Amore Black = Mateus. A linha fica embaixo dos tamanhos, sem nome (pedido do Breno): "Modelo da foto: 1,80 m · tórax 80 cm · veste P", em `MODELOS` no `src/lib/products.ts`. O tórax é a volta inteira (o dobro do que mediram de um lado só, igual ao Meranno Fit).
-- [ ] **Tórax do Mateus**: veio 30,5 de um lado (61 cm de volta, menor que a cintura dele, 40/80): quase certamente erro de digitação. Enquanto não confirmarem, a Amore Black mostra só altura e tamanho.
+- [x] **Medidas dos modelos em cada camiseta** (feito em 5/12): Arancia = Enzo Jun, Riviera e Why not = Zizal, Amore White = Yuri, Amore Black = Mateus. A linha fica embaixo dos tamanhos e nos detalhes do produto, sem nome e só com altura e peso (pedido do Breno): "Modelo da foto: 1,80 m · 65 kg · veste P", em `MODELOS` no `src/lib/products.ts`.
+- [x] **Tórax do Mateus**: não precisa mais (5/12: o site mostra só altura e peso de todos os modelos).
 - [ ] **Pedidos já feitos em GG** (antes de o GG sair da loja): MR-AKF9AY (Arancia e Riviera), MR-X6SJPL (Amore Black), MR-67SGPZ (Riviera), MR-3MPBGE (Why not e Arancia), todos pagos, e MR-ZWZC2Z (Arancia, aguardando pagamento). Esses continuam em GG no painel: lembrar de pedir GG na Remix para eles.
+
+## Fotos dos modelos (5/12)
+
+Lista para ir marcando, com as fotos que estão hoje no site separadas por modelo: [Pendências das fotos](https://claude.ai/artifact/59JgLGdyV4J8JGSAqVwSe7). As marcações ficam salvas na própria página.
+
+- [ ] **Fotos originais de corpo inteiro, com o tênis aparecendo** · Breno manda os arquivos sem cortar; o Claude troca as `-modelo-` no site.
+- [ ] **Trocar a camiseta da "Ant"** · Breno manda as fotos certas (confirmar qual camiseta é).
+- [ ] **Foto de costas de corpo inteiro em todas**: Amore Black (Mateus), Amore White (Yuri), Riviera e Why not (Zizal), Arancia (Enzo Jun).
+- [ ] **Riviera: refazer a foto de frente do Zizal** (está com a camiseta errada).
 
 ## Esta semana (até 30/11)
 
