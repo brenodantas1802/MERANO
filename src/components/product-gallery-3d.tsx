@@ -25,7 +25,8 @@ function framesFor(images: string[], views?: ShirtViews): Frame[] {
       { src: views.right, label: "Lado direito" },
     ];
   }
-  return images.map((src, index) => ({ src, label: GALLERY_LABELS[index] ?? `Vista ${index + 1}` }));
+  // Past the catalog's back and front come the photos on a model (2026-12-05).
+  return images.map((src, index) => ({ src, label: index < 2 ? GALLERY_LABELS[index] : `No modelo ${index - 1}` }));
 }
 
 // While the page is pinched in, one finger pans around the photo instead of turning it.

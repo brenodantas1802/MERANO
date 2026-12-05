@@ -37,7 +37,7 @@ export type Collection = { id: string; name: string; tagline: string; image: str
 
 export const collections: Collection[] = [
   // Named by the owners on 2026-11-17. `image` is a shirt cutout (the old beach banner no longer fits the brand).
-  { id: "colecao-01", name: "Summer Collection 01", tagline: "A primeira coleção da Meranno", image: "/imagens/merano-assets/recortes/arancia-v2-recorte-1000.webp" },
+  { id: "colecao-01", name: "Summer Collection 01", tagline: "A primeira coleção da Meranno", image: "/imagens/merano-assets/recortes/arancia-1200.webp" },
 ];
 
 export function getCollection(id: string) {
@@ -92,6 +92,10 @@ export const cheioPersonalizada = () => cheioValido(tabelaPrecos[ID_PERSONALIZAD
 // and place on any body (measured on the results: the Amore heart came out at 0.60-0.74 of the back, photo 0.66).
 const estampaCostas = (largura: number, de: number, ate: number) => `a arte ocupa cerca de ${largura}% da largura das costas da camiseta e vai de ${de}% a ${ate}% do comprimento dela, contando da gola para a barra, centralizada, exatamente como na foto de referência. É uma estampa GRANDE: não a diminua, não a afaste da gola e não deixe sobrar mais tecido liso em volta do que na foto.`;
 
+// The owners' photos of each tee on a model (2026-12-05), after the catalog shots: two of the back, then the front.
+// Re-framed to the gallery's shape, the studio grey carried out to the sides where the shot was too narrow.
+const fotosModelo = (id: string) => [1, 2, 3].map((n) => `/imagens/merano-assets/produtos/${id}-modelo-${n}.jpg`);
+
 // Photos: the owners' official ones of 2026-11-23 (regular cut, studio white), re-framed so every shirt sits at the same
 // size and place (Amore White's back came later the same day).
 export const products: Product[] = [
@@ -103,7 +107,7 @@ export const products: Product[] = [
     salePrice: PRECO_LANCAMENTO,
     note: "Estampa Amore",
     image: "/imagens/merano-assets/produtos/amore-black-verso.jpg",
-    gallery: ["/imagens/merano-assets/produtos/amore-black-verso.jpg", "/imagens/merano-assets/produtos/amore-black-frente.jpg"],
+    gallery: ["/imagens/merano-assets/produtos/amore-black-verso.jpg", "/imagens/merano-assets/produtos/amore-black-frente.jpg", ...fotosModelo("amore-black")],
     views: { back: "/imagens/merano-assets/produtos/amore-black-verso.jpg", front: "/imagens/merano-assets/produtos/amore-black-frente.jpg" },
     printScale: { back: estampaCostas(80, 20, 66) },
     tags: ["amore", "amor", "coracao", "aquarela", "manuscrito", "preto", "black"],
@@ -126,7 +130,7 @@ export const products: Product[] = [
     salePrice: PRECO_LANCAMENTO,
     note: "Estampa Amore",
     image: "/imagens/merano-assets/produtos/amore-white-verso.jpg",
-    gallery: ["/imagens/merano-assets/produtos/amore-white-verso.jpg", "/imagens/merano-assets/produtos/amore-white-frente.jpg"],
+    gallery: ["/imagens/merano-assets/produtos/amore-white-verso.jpg", "/imagens/merano-assets/produtos/amore-white-frente.jpg", ...fotosModelo("amore-white")],
     views: { back: "/imagens/merano-assets/produtos/amore-white-verso.jpg", front: "/imagens/merano-assets/produtos/amore-white-frente.jpg" },
     printScale: { back: estampaCostas(73, 19, 62) },
     tags: ["amore", "amor", "coracao", "aquarela", "manuscrito", "branco", "white"],
@@ -149,7 +153,7 @@ export const products: Product[] = [
     salePrice: PRECO_LANCAMENTO,
     note: "Estampa Riviera · Va tutto bene",
     image: "/imagens/merano-assets/produtos/riviera-verso.jpg",
-    gallery: ["/imagens/merano-assets/produtos/riviera-verso.jpg", "/imagens/merano-assets/produtos/riviera-frente.jpg"],
+    gallery: ["/imagens/merano-assets/produtos/riviera-verso.jpg", "/imagens/merano-assets/produtos/riviera-frente.jpg", ...fotosModelo("riviera")],
     views: { back: "/imagens/merano-assets/produtos/riviera-verso.jpg", front: "/imagens/merano-assets/produtos/riviera-frente.jpg" },
     printScale: { back: estampaCostas(82, 17, 77) },
     tags: ["riviera", "mar", "limao", "cafe", "verao", "italia", "branco"],
@@ -170,10 +174,10 @@ export const products: Product[] = [
     price: PRECO_LANCAMENTO,
     salePrice: PRECO_LANCAMENTO,
     note: "Estampa Arancia",
-    image: "/imagens/merano-assets/produtos/arancia-verso-v2-branco.png",
-    gallery: ["/imagens/merano-assets/produtos/arancia-verso-v2-branco.png", "/imagens/merano-assets/produtos/arancia-frente.jpg"],
-    views: { back: "/imagens/merano-assets/produtos/arancia-verso-v2-branco.png", front: "/imagens/merano-assets/produtos/arancia-frente.jpg" },
-    printScale: { back: estampaCostas(67, 14, 76) },
+    image: "/imagens/merano-assets/produtos/arancia-verso.jpg",
+    gallery: ["/imagens/merano-assets/produtos/arancia-verso.jpg", "/imagens/merano-assets/produtos/arancia-frente.jpg", ...fotosModelo("arancia")],
+    views: { back: "/imagens/merano-assets/produtos/arancia-verso.jpg", front: "/imagens/merano-assets/produtos/arancia-frente.jpg" },
+    printScale: { back: estampaCostas(67, 14, 85) },
     category: "Camisetas",
     tags: ["arancia", "laranja", "fruta", "botanico", "verao", "natureza", "azul"],
     collection: "colecao-01",
@@ -193,7 +197,7 @@ export const products: Product[] = [
     salePrice: PRECO_LANCAMENTO,
     note: "Estampa Why not",
     image: "/imagens/merano-assets/produtos/why-not-verso.jpg",
-    gallery: ["/imagens/merano-assets/produtos/why-not-verso.jpg", "/imagens/merano-assets/produtos/why-not-frente.jpg"],
+    gallery: ["/imagens/merano-assets/produtos/why-not-verso.jpg", "/imagens/merano-assets/produtos/why-not-frente.jpg", ...fotosModelo("why-not")],
     views: { back: "/imagens/merano-assets/produtos/why-not-verso.jpg", front: "/imagens/merano-assets/produtos/why-not-frente.jpg" },
     printScale: { back: estampaCostas(68, 19, 58) },
     category: "Camisetas",
