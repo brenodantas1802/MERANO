@@ -52,7 +52,9 @@ function Slide({ frame, alt, order, count, position, magnified }: { frame: Frame
     return `${slot * 100}%`;
   });
   return (
-    <motion.div style={{ x }} className="absolute inset-0">
+    // The multiply blend sits on the sliding layer itself: on the <img> inside it, the browser dropped the blend while the
+    // layer moved and put it back when it stopped, so the tile flashed lighter on every swipe (owners, 2026-12-05).
+    <motion.div style={{ x }} className="foto-mistura absolute inset-0">
       {/* The first photo is what the page is waiting for: it goes first. */}
       <Image src={frame.src} alt={alt} fill quality={95} draggable={false} loading="eager" fetchPriority={order === 0 ? "high" : "low"} sizes={magnified ? "(min-width: 768px) 110vw, 200vw" : "(min-width: 768px) 55vw, 100vw"} className="object-cover" />
     </motion.div>

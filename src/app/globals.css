@@ -258,6 +258,9 @@ html.entrada .veu-entrada { display: flex; }
    shirt sits on the same off-white as on the Saint Tropez site. In the dark theme the photos keep their own white. */
 .foto-gelo { background: var(--gelo); }
 :root:not([data-tema="escuro"]) .foto-gelo img { mix-blend-mode: multiply; }
+/* The product gallery's slides blend as a whole (see product-gallery-3d), so the photo inside doesn't blend twice. */
+:root:not([data-tema="escuro"]) .foto-gelo .foto-mistura { mix-blend-mode: multiply; }
+:root:not([data-tema="escuro"]) .foto-gelo .foto-mistura img { mix-blend-mode: normal; }
 
 /* The bag (2026-11-24, after the Ermos cart): a grey frosted panel that lets the page show through, with white cards. */
 .vidro-carrinho {

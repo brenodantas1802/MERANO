@@ -42,8 +42,8 @@ function BannerPersonalizador() {
       <div className="relative order-2 p-8 pt-2 md:order-1 md:p-16">
         <div className="rule-latao mb-5 w-16" />
         <p className="label text-[12px] text-[var(--latao)]">Novo · Personalizador</p>
-        <h2 className="display mt-2 text-[clamp(2.6rem,7vw,5.5rem)]">A sua estampa.</h2>
-        <Link href="/personalizar-estampa" className="btn-ouro press mt-6 inline-flex h-11 items-center rounded-full px-6 text-[13px] font-medium text-[#551E2B]">Crie a sua</Link>
+        <h2 className="display mt-2 text-[clamp(2.6rem,7vw,5.5rem)]">Crie a sua estampa.</h2>
+        <Link href="/personalizar-estampa" className="btn-ouro press mt-6 inline-flex h-11 items-center rounded-full px-6 text-[13px] font-medium text-[#551E2B]">Crie aqui</Link>
       </div>
       <div className="relative order-1 mx-auto aspect-[3/4] w-[78%] md:order-2 md:w-[70%]">
         {/* eslint-disable-next-line @next/next/no-img-element -- small pre-sized cutout on black */}
