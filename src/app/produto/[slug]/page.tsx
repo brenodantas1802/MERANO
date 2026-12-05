@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/site-header";
 import { avisoPostagem } from "@/lib/entrega";
 import { ProductGallery3D } from "@/components/product-gallery-3d";
 import { ProductBuy, type Colorway } from "@/components/product-buy";
+import { ShareButton } from "@/components/share-button";
 import { RelatedRow } from "@/components/related-row";
 import { Avaliacoes } from "@/components/avaliacoes";
 
@@ -56,12 +57,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         <ProductGallery3D id={product.id} name={product.name} images={product.gallery} views={product.views} />
       </div>
 
-      <div className="[grid-area:head]">
-        {product.lancamento && <p className="secao mb-1 text-[11px]">{getCollection(product.collection)?.name ?? "Lançamento"}</p>}
-        <h1 className="text-[15px] font-medium">{product.name}</h1>
-        <p className="mt-1 text-[15px]">{cheio && <del className="mr-2 text-[var(--muted)]">{formatPrice(cheio)}</del>}{formatPrice(price)}</p>
-        <p className="sans mt-0.5 text-[13px] text-[var(--muted)]">{parcelado(price)}</p>
-        {cheio && <p className="sans mt-2 text-[13px] leading-snug text-[var(--vinho)]">{percentualDesconto(cheio, price)}% de desconto.</p>}
+      {/* Sharing sits beside the name (2026-12-05), where "Ver em você" used to share a row with it. */}
+      <div className="flex items-start justify-between gap-4 [grid-area:head]">
+        <div className="min-w-0">
+          {product.lancamento && <p className="secao mb-1 text-[11px]">{getCollection(product.collection)?.name ?? "Lançamento"}</p>}
+          <h1 className="text-[15px] font-medium">{product.name}</h1>
+          <p className="mt-1 text-[15px]">{cheio && <del className="mr-2 text-[var(--muted)]">{formatPrice(cheio)}</del>}{formatPrice(price)}</p>
+          <p className="sans mt-0.5 text-[13px] text-[var(--muted)]">{parcelado(price)}</p>
+          {cheio && <p className="sans mt-2 text-[13px] leading-snug text-[var(--vinho)]">{percentualDesconto(cheio, price)}% de desconto.</p>}
+        </div>
+        <ShareButton title={product.name} iconOnly className="toque mt-2 shrink-0 text-[var(--ink)]" />
       </div>
 
       <div className="[grid-area:details] md:mt-6 md:border-t-0">

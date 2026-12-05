@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { AVISO_CEP_RECUSADO, CepRecusado, cotarFrete, freteConfigurado, freteExemplo, type OpcaoFrete } from "@/lib/frete";
-import { formatPrice, getProduct, getProductPrice, TAMANHOS_LOJA, precoPersonalizada } from "@/lib/products";
+import { formatPrice, getProduct, getProductPrice, precoPersonalizada } from "@/lib/products";
 import type { StatusPedido } from "@/lib/pedido-status";
 
 // Orders from the payment page (table `pedidos`, server only through the secret key). Everything that costs money is
@@ -11,8 +11,8 @@ import type { StatusPedido } from "@/lib/pedido-status";
 // No Pix discount (owners, 2026-11-22): Pix and card cost the same. Kept as a number so it can come back.
 export const PIX_DESCONTO = 0;
 
-// The Personalizador sells the same sizes as the shop.
-export const TAMANHOS_PERSONALIZADA = TAMANHOS_LOJA;
+// The Personalizador still sells GG; the shop no longer does (owners, 2026-12-05).
+export { TAMANHOS_PERSONALIZADA } from "@/lib/products";
 export { STATUS_PEDIDO, type StatusPedido } from "@/lib/pedido-status";
 export type Metodo = "pix" | "cartao" | "whatsapp";
 

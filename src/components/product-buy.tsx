@@ -5,9 +5,8 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { Check } from "lucide-react";
 import { useCart } from "./cart-provider";
-import { ShareButton } from "./share-button";
 import { useSizeRecommendation } from "@/lib/use-size-recommendation";
-import { formatPrice, getProductPrice, type Product } from "@/lib/products";
+import { formatPrice, getProductPrice, medidasDoModelo, type Product } from "@/lib/products";
 
 // Swatch colours for the colour names used in the catalog.
 const SWATCH: Record<string, string> = { Preto: "#1c1c1a", "Azul marinho": "#1f2b45", Natural: "#e9e2d4", Branco: "#f4f3ee" };
@@ -18,7 +17,7 @@ export type Colorway = { id: string; color: string };
 type State = "idle" | "adding" | "added";
 
 function SizePills({ fits, size, recommended, onPick, small = false }: { fits: string[]; size: string | null; recommended: string | null; onPick: (value: string) => void; small?: boolean }) {
-  // gap-1.5: the four sizes (P to GG) stay on one line in the narrow buy column of a 1024 px screen.
+  // gap-1.5: the sizes stay on one line in the narrow buy column of a 1024 px screen.
   return <div role="radiogroup" aria-label="Tamanho" className={`flex gap-1.5 ${small ? "flex-nowrap" : "flex-wrap"}`}>
     {fits.map((value) => {
       const active = size === value;
@@ -28,6 +27,13 @@ function SizePills({ fits, size, recommended, onPick, small = false }: { fits: s
       </button>;
     })}
   </div>;
+}
+
+// The try-on, in solid black so it is seen (owners, 2026-12-05: the old underlined link was too faint). On phones it
+// sits between "Tamanho" and "Seu tamanho", above the size buttons; the buy column on a computer is too narrow for that
+// row, so there it goes under "Adicionar ao carrinho".
+function VerEmVoce({ id, className }: { id: string; className: string }) {
+  return <Link href={`/provador?produto=${id}`} className={`press label toque h-9 shrink-0 items-center rounded-full bg-[var(--ink)] px-4 text-[12px] tracking-[.1em] text-[var(--paper)] hover:opacity-85 ${className}`}>Ver em você</Link>;
 }
 
 // The buying column of the product page: colour (other colourways are their own pages), size pills and the buttons.
@@ -111,16 +117,22 @@ export function ProductBuy({ product, colorways }: { product: Product; colorways
       })}
     </div>
 
-    <div className="mt-6 flex items-baseline justify-between text-[13px]">
-      <span>Tamanho{size ? <span className="text-[var(--muted)]"> · {size}</span> : null}</span>
+    {/* Under 360 px (the smallest phones) the row shrinks a little so the three items stay on one line. */}
+    <div className="mt-6 flex items-center justify-between gap-1.5 text-[13px] max-[359px]:text-[12px]">
+      <span className="whitespace-nowrap">Tamanho{size ? <span className="text-[var(--muted)]"> · {size}</span> : null}</span>
+      <VerEmVoce id={product.id} className="inline-flex max-[359px]:px-3 max-[359px]:text-[11px] md:hidden" />
       {recommended
-        ? <Link href="/meu-fit" className="flex min-h-11 items-center gap-1.5 text-[var(--muted)] hover:text-[var(--ink)]"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--sol-1)]" />Seu tamanho: {recommended}</Link>
-        : <Link href="/meu-fit" className="inline-flex min-h-11 items-center text-[var(--muted)] underline underline-offset-4 hover:text-[var(--ink)]">Descubra seu tamanho</Link>}
+        ? <Link href="/meu-fit" className="flex min-h-11 items-center gap-1.5 whitespace-nowrap text-[var(--muted)] hover:text-[var(--ink)]"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--sol-1)]" />Seu tamanho: {recommended}</Link>
+        : <Link href="/meu-fit" className="inline-flex min-h-11 items-center whitespace-nowrap text-[var(--muted)] underline underline-offset-4 hover:text-[var(--ink)]">Descubra seu tamanho</Link>}
     </div>
     <motion.div key={missing} animate={missing ? { x: [0, -8, 8, -5, 5, 0] } : undefined} transition={{ duration: 0.35 }} className="mt-3">
       <SizePills fits={product.fits} size={size} recommended={recommended} onPick={pick} />
     </motion.div>
     {missing > 0 && !size && <p role="alert" className="mt-2 text-[12px] text-[#8a3a2c]">Escolha um tamanho.</p>}
+    {/* Who wears it in the photos, to compare with one's own body (owners, 2026-12-05). */}
+    {product.modelo && <p className="sans mt-3 text-[12px] leading-snug text-[var(--muted)]">
+      {product.modelo.nome}, o modelo das fotos, tem {medidasDoModelo(product.modelo)}. <span className="whitespace-nowrap font-medium text-[var(--ink)]">Veste {product.modelo.veste}.</span>
+    </p>}
 
     <div ref={buyRef} className="mt-5 space-y-2.5">
       <button type="button" onClick={addToBag} aria-live="polite" className={`press label flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[12px] text-[var(--creme)] ${state === "adding" ? "bg-[var(--vinho)]/75" : "bg-[var(--vinho)]"}`}>
@@ -128,10 +140,7 @@ export function ProductBuy({ product, colorways }: { product: Product; colorways
       </button>
     </div>
 
-    <div className="mt-4 flex items-center justify-between text-[13px] text-[var(--muted)]">
-      <Link href={`/provador?produto=${product.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-[var(--ink)]">Ver em você</Link>
-      <ShareButton title={product.name} iconOnly className="toque -m-2.5 p-2.5 text-[var(--ink)]" />
-    </div>
+    <VerEmVoce id={product.id} className="mt-4 hidden md:inline-flex" />
 
     {/* Phones: the floating buy bar */}
     <div aria-hidden={!barOn} className={`fixed inset-x-2 bottom-[calc(.5rem+env(safe-area-inset-bottom,0px))] z-[70] space-y-2 transition-[transform,opacity] duration-[280ms] ease-[cubic-bezier(.2,.8,.2,1)] md:hidden ${barOn ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-[130%] opacity-0"}`}>

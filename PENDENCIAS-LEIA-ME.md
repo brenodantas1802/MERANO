@@ -2,7 +2,7 @@
 
 Atualizado em **26/11/2026, à noite**, no dia em que a pré-venda abriu. Só o que ainda falta. O que já foi feito (inclusive tudo de 26/11), as ferramentas e o passo a passo de como o site foi construído estão em [`docs/COMO-FIZEMOS-O-SITE.md`](docs/COMO-FIZEMOS-O-SITE.md).
 
-O site está no ar em https://merannoclothing.com.br, **aberto para todo mundo desde 5/12** (conta só para comprar; o Personalizador segue em "Coming soon" para quem não está em `PERSONALIZADOR_ACESSO`), com pagamento (Asaas), frete (SuperFrete) e e-mail de confirmação funcionando. Todas as camisetas custam **R$ 180**, de P a GG. E-mail oficial de tudo da Meranno: `contato.meranno@gmail.com`. Senhas, tokens e chaves nunca vão por WhatsApp ou chat: vão direto no site onde são usados.
+O site está no ar em https://merannoclothing.com.br, **aberto para todo mundo desde 5/12** (conta só para comprar; o Personalizador segue em "Coming soon" para quem não está em `PERSONALIZADOR_ACESSO`), com pagamento (Asaas), frete (SuperFrete) e e-mail de confirmação funcionando. Todas as camisetas custam **R$ 180**, de P a G (o GG saiu da loja em 5/12; só o Personalizador ainda vende GG). E-mail oficial de tudo da Meranno: `contato.meranno@gmail.com`. Senhas, tokens e chaves nunca vão por WhatsApp ou chat: vão direto no site onde são usados.
 
 **Pré-venda no fim de 26/11:** 16 das 31 pessoas da lista já entraram, 3 pedidos pagos (R$ 881,40) e 1 esperando pagamento.
 
@@ -10,8 +10,9 @@ O site está no ar em https://merannoclothing.com.br, **aberto para todo mundo d
 
 ## Amanhã (6/12)
 
-- [ ] **Colocar as medidas dos modelos em cada camiseta** · Claude, com os sócios
-  - Em cada produto, dizer quem está na foto, a altura, o peso e o tamanho que veste (ex.: "Zizal, 1,94 m, 88 kg, veste G"). Medidas tiradas em 5/12: Zizal 194 cm / 88 kg / G; Matheus 183 / 75 / M; Jun 181 / 80 / M; Yuri 180 / 65 / P. Falta saber **qual modelo aparece em cada foto** de cada camiseta, e se todos topam aparecer com nome.
+- [x] **Medidas dos modelos em cada camiseta** (feito em 5/12): Arancia = Enzo Jun, Riviera e Why not = Zizal, Amore White = Yuri, Amore Black = Mateus. A frase fica embaixo dos tamanhos ("Yuri, o modelo das fotos, tem 1,80 m, 65 kg e 80 cm de tórax. Veste P."), em `MODELOS` no `src/lib/products.ts`.
+- [ ] **Tórax do Mateus**: anotado como 61 cm, quase certamente erro de digitação. Enquanto não confirmarem, a frase dele mostra só altura e peso.
+- [ ] **Pedidos já feitos em GG** (antes de o GG sair da loja): MR-AKF9AY (Arancia e Riviera), MR-X6SJPL (Amore Black), MR-67SGPZ (Riviera), MR-3MPBGE (Why not e Arancia), todos pagos, e MR-ZWZC2Z (Arancia, aguardando pagamento). Esses continuam em GG no painel: lembrar de pedir GG na Remix para eles.
 
 ## Esta semana (até 30/11)
 
@@ -62,7 +63,7 @@ O site está no ar em https://merannoclothing.com.br, **aberto para todo mundo d
 | Mapa de calor | Microsoft Clarity (grátis): `NEXT_PUBLIC_CLARITY_ID` na Vercel | Breno + Claude |
 | Conteúdo | Estampa nova, número de contato (Yuri), detalhes do produto, nome da cor branca (Off White?) | Sócios mandam |
 | Provador em duas etapas | Vestir uma camiseta regular lisa antes da estampa (cada prova custa o dobro) | Claude |
-| XXG e estoque visível | `TAMANHOS_LOJA` em `src/lib/products.ts` (a Remix tem XXG) | Claude, quando decidirem |
+| GG/XXG de volta e estoque visível | `TAMANHOS_LOJA` em `src/lib/products.ts` (a Remix tem GG e XXG; o Personalizador usa `TAMANHOS_PERSONALIZADA`) | Claude, quando decidirem |
 | Revisão jurídica dos Termos e da Privacidade | Seguem o CDC, o Decreto 7.962/2013 e a LGPD, mas sem revisão de advogado | Sócios, se quiserem |
 | Confirmar o WhatsApp | Hoje quem digita primeiro um número da lista fica com a vaga (o `/admin` mostra qual conta usou). Dá para confirmar por código | Claude, se virar problema |
 

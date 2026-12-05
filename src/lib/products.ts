@@ -31,7 +31,27 @@ export type Product = {
   colors: string[];
   // Part of the launch the owners are featuring (home "Lançamento" shelf, badge on the card).
   lancamento?: boolean;
+  // Who wears it in the photos, so a customer can compare with his own body (owners, 2026-12-05).
+  modelo?: Modelo;
 };
+
+// The owners, measured on 2026-12-05 (the same people the size advice is calibrated on: tests/recomendacao-tamanho).
+// `torax` is the body's chest, the whole way around. Mateus's chest was noted as 61 cm, surely a typo: left out until
+// the owners confirm it.
+export type Modelo = { nome: string; altura: number; peso: number; torax?: number; veste: string };
+const MODELOS = {
+  zizal: { nome: "Zizal", altura: 194, peso: 88, torax: 92, veste: "G" },
+  mateus: { nome: "Mateus", altura: 183, peso: 75, veste: "M" },
+  enzo: { nome: "Enzo Jun", altura: 181, peso: 80, torax: 94, veste: "M" },
+  yuri: { nome: "Yuri", altura: 180, peso: 65, torax: 80, veste: "P" },
+} satisfies Record<string, Modelo>;
+
+// "1,80 m, 65 kg e 80 cm de tórax", for the line under the size buttons.
+export function medidasDoModelo(modelo: Modelo) {
+  const partes = [`${(modelo.altura / 100).toFixed(2).replace(".", ",")} m`, `${modelo.peso} kg`];
+  if (modelo.torax) partes.push(`${modelo.torax} cm de tórax`);
+  return `${partes.slice(0, -1).join(", ")} e ${partes[partes.length - 1]}`;
+}
 
 export type Collection = { id: string; name: string; tagline: string; image: string };
 
@@ -58,9 +78,11 @@ export const REMIX_REGULAR: SizeRow[] = [
   { size: "GG", largura: 59, barra: 60, comprimento: 79 },
   { size: "XXG", largura: 62, barra: 63, comprimento: 82 },
 ];
-// What the shop sells: P, M and G since 2026-11-22, plus GG on every tee since 2026-11-26 (owners). The chart, the
-// Meranno Fit, the try-on and the Personalizador show just these.
-export const TAMANHOS_LOJA = ["P", "M", "G", "GG"] as const;
+// What the shop sells: P, M and G. GG was sold from 2026-11-26 and left the shop on 2026-12-05 (owners: no GG in
+// stock); the orders already placed in GG keep it. The chart, the Meranno Fit and the try-on show just these.
+export const TAMANHOS_LOJA = ["P", "M", "G"] as const;
+// The Personalizador is made to order, so it still offers GG (owners, 2026-12-05).
+export const TAMANHOS_PERSONALIZADA = ["P", "M", "G", "GG"] as const;
 export const SIZE_CHART: SizeRow[] = REMIX_REGULAR.filter((row) => (TAMANHOS_LOJA as readonly string[]).includes(row.size));
 export const TOLERANCIA_CM = 2;
 
@@ -125,6 +147,7 @@ export const products: Product[] = [
     lancamento: true,
     familia: "amore",
     colors: ["Preto"],
+    modelo: MODELOS.mateus,
   },
   {
     id: "amore-white",
@@ -148,6 +171,7 @@ export const products: Product[] = [
     lancamento: true,
     familia: "amore",
     colors: ["Branco"],
+    modelo: MODELOS.yuri,
   },
   {
     id: "riviera",
@@ -170,6 +194,7 @@ export const products: Product[] = [
     fits: [...TAMANHOS_LOJA],
     lancamento: true,
     colors: ["Branco"],
+    modelo: MODELOS.zizal,
   },
   {
     id: "arancia",
@@ -192,6 +217,7 @@ export const products: Product[] = [
     fits: [...TAMANHOS_LOJA],
     lancamento: true,
     colors: ["Azul marinho"],
+    modelo: MODELOS.enzo,
   },
   {
     id: "why-not",
@@ -214,6 +240,7 @@ export const products: Product[] = [
     fits: [...TAMANHOS_LOJA],
     lancamento: true,
     colors: ["Preto"],
+    modelo: MODELOS.zizal,
   },
 ];
 

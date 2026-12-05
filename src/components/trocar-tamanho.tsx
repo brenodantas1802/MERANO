@@ -5,7 +5,7 @@ import { produtoDoItem } from "@/lib/products";
 
 // The size of a piece, changed right in the cart, the cart page and the payment summary (a customer, 2026-11-26: to
 // change it he had to remove the tee and choose it again). Personalised tees keep the size picked in the Personalizador.
-// `compacto`: smaller buttons where the column is narrow (the payment summary on a phone), so P to GG stay on one line.
+// `compacto`: smaller buttons where the column is narrow (the payment summary on a phone), so all the sizes stay on one line.
 export function TrocarTamanho({ item, className = "", compacto = false }: { item: CartItem; className?: string; compacto?: boolean }) {
   const { trocarTamanho } = useCart();
   const produto = item.criacaoId ? undefined : produtoDoItem(item);

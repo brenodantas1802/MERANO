@@ -22,20 +22,20 @@ const original = { ...EMPTY_PROFILE, altura: '180', busto: '96', cintura: '93', 
 const tall = { ...original, altura: '194', busto: '98', cintura: '95', quadril: '95' };
 const labels = result => result.fits.map(({ size, label }) => [size, label]);
 
-test('uses the supplied garment chart and sells P, M, G and GG', () => {
+test('uses the supplied garment chart and sells P, M and G (GG left the shop on 2026-12-05)', () => {
   assert.deepEqual(SIZE_CHART.map(({ size, largura, barra, comprimento }) => [size, largura, barra, comprimento]), [
-    ['P', 50, 51, 70], ['M', 53, 54, 73], ['G', 56, 57, 76], ['GG', 59, 60, 79],
+    ['P', 50, 51, 70], ['M', 53, 54, 73], ['G', 56, 57, 76],
   ]);
 });
 test('180 cm / 79 kg: P closer, M ideal, G too large', () => {
   const result = recommendSize(original, SIZE_CHART);
   assert.equal(result.size, 'M');
-  assert.deepEqual(labels(result), [['P', 'Justo'], ['M', 'Ideal'], ['G', 'Não indicado'], ['GG', 'Não indicado']]);
+  assert.deepEqual(labels(result), [['P', 'Justo'], ['M', 'Ideal'], ['G', 'Não indicado']]);
 });
 test('194 cm / 89 kg with circumferences increased 2 cm: P short, M closer, G ideal', () => {
   const result = recommendSize(tall, SIZE_CHART);
   assert.equal(result.size, 'G');
-  assert.deepEqual(labels(result), [['P', 'Não indicado'], ['M', 'Justo'], ['G', 'Ideal'], ['GG', 'Não indicado']]);
+  assert.deepEqual(labels(result), [['P', 'Não indicado'], ['M', 'Justo'], ['G', 'Ideal']]);
   assert.match(result.fits[0].description, /curta/);
   assert.match(result.reason, /194 cm/);
   assert.match(result.reason, /comprimento/);
@@ -68,18 +68,19 @@ test('length follows each product chart rather than a fixed height-to-size looku
   assert.equal(result.comfortLimited, true);
   assert.equal(result.fits.some(fit => fit.label === 'Ideal'), false);
 });
-test('does not invent XXG or an ideal size beyond the available chart', () => {
+test('does not invent GG or an ideal size beyond the available chart', () => {
   for (const profile of [{ ...original, busto: '115' }, { ...tall, altura: '230' }, { ...original, busto: '150' }]) {
     const result = recommendSize(profile, SIZE_CHART);
-    assert.equal(result.size, 'GG');
+    assert.equal(result.size, 'G');
     assert.equal(result.comfortLimited, true);
     assert.equal(result.fits.some(fit => fit.label === 'Ideal'), false);
   }
 });
-test('a 107 cm chest gets the GG as ideal instead of a tight G', () => {
+test('a 107 cm chest gets the G, flagged as short of room (the biggest size sold)', () => {
   const result = recommendSize({ ...original, busto: '107' }, SIZE_CHART);
-  assert.equal(result.size, 'GG');
-  assert.equal(result.fits.find(fit => fit.size === 'GG').label, 'Ideal');
+  assert.equal(result.size, 'G');
+  assert.equal(result.comfortLimited, true);
+  assert.equal(result.fits.find(fit => fit.size === 'G').label, 'Justo');
 });
 test('does not recommend from empty measurements, height alone or an empty chart', () => {
   assert.equal(recommendSize(EMPTY_PROFILE, SIZE_CHART), null);

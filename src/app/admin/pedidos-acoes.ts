@@ -181,7 +181,8 @@ export async function editarPedido(id: string, _anterior: Resposta, form: FormDa
   if (!data) return { tipo: "erro", texto: "Pedido não encontrado." };
   const itens = (data.itens as Pedido["itens"]).map((item, indice) => {
     const tamanho = texto(`tamanho_${indice}`, 4).toUpperCase();
-    const validos: readonly string[] = item.criacaoId ? TAMANHOS_PERSONALIZADA : (item.productId ? getProduct(item.productId)?.fits : undefined) ?? [item.tamanho];
+    // The order's own size stays valid (orders placed in GG before it left the shop on 2026-12-05).
+    const validos: readonly string[] = [...(item.criacaoId ? TAMANHOS_PERSONALIZADA : (item.productId ? getProduct(item.productId)?.fits : undefined) ?? []), item.tamanho];
     return validos.includes(tamanho) ? { ...item, tamanho } : item;
   });
   const { error } = await sessao.admin.from("pedidos").update({ cliente, email: cliente.email, endereco, itens, atualizado_em: new Date().toISOString() }).eq("id", id);

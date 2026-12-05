@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, Copy, Download, Package, Search } from "lucide-react";
 import { STATUS_PEDIDO, type StatusPedido } from "@/lib/pedido-status";
 import type { Pedido } from "@/lib/pedidos";
-import { formatPrice, getProduct, TAMANHOS_LOJA } from "@/lib/products";
+import { formatPrice, getProduct, TAMANHOS_LOJA, TAMANHOS_PERSONALIZADA } from "@/lib/products";
 import { dataChegada, dataPostagem, formatarDia } from "@/lib/entrega";
 import { ABERTURA_VENDA } from "@/lib/financeiro";
 import { cancelarPedidoEquipe, editarPedido, excluirPedido, mudarStatusPedido, salvarRastreio, type Resposta } from "./pedidos-acoes";
@@ -130,7 +130,12 @@ function EditarPedido({ pedido, fechar }: { pedido: Pedido; fechar: (resposta: R
   }, null);
   const c = pedido.cliente;
   const e = pedido.endereco;
-  const tamanhos = (item: Pedido["itens"][number]) => (item.productId ? getProduct(item.productId)?.fits : undefined) ?? [...TAMANHOS_LOJA];
+  // The sizes on sale, plus the one already in the order: GG left the shop on 2026-12-05, and an order placed in GG must
+  // not turn into a P just because the list no longer has it.
+  const tamanhos = (item: Pedido["itens"][number]) => {
+    const lista: string[] = item.criacaoId ? [...TAMANHOS_PERSONALIZADA] : (item.productId ? getProduct(item.productId)?.fits : undefined) ?? [...TAMANHOS_LOJA];
+    return lista.includes(item.tamanho) ? lista : [...lista, item.tamanho];
+  };
   return <form action={salvar} className="sans mt-2 grid gap-3 rounded-[18px] bg-[var(--cartao)] p-4 md:grid-cols-6">
     <label className={`${rotulo} md:col-span-3`}>Nome<input name="nome" defaultValue={c.nome} required className={campo} /></label>
     <label className={`${rotulo} md:col-span-3`}>E-mail<input name="email" type="email" defaultValue={pedido.email} required className={campo} /></label>
