@@ -18,7 +18,7 @@ type Frame = { src: string; label: string };
 // Named by the photo's file: catalog back and front, and the shots on a model (2026-12-05).
 function rotuloDaFoto(src: string, index: number) {
   if (src.includes("-modelo-frente")) return "Frente no modelo";
-  if (src.includes("-modelo-costas")) return src.includes("costas-2") ? "Costas no modelo, outra foto" : "Costas no modelo";
+  if (src.includes("-modelo-costas")) return src.includes("costas-2") ? "Costas no modelo 2" : "Costas no modelo";
   if (src.includes("frente")) return "Frente";
   if (src.includes("verso")) return "Verso";
   return GALLERY_LABELS[index] ?? `Vista ${index + 1}`;

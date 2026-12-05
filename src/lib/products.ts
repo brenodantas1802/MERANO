@@ -92,12 +92,12 @@ export const cheioPersonalizada = () => cheioValido(tabelaPrecos[ID_PERSONALIZAD
 // and place on any body (measured on the results: the Amore heart came out at 0.60-0.74 of the back, photo 0.66).
 const estampaCostas = (largura: number, de: number, ate: number) => `a arte ocupa cerca de ${largura}% da largura das costas da camiseta e vai de ${de}% a ${ate}% do comprimento dela, contando da gola para a barra, centralizada, exatamente como na foto de referência. É uma estampa GRANDE: não a diminua, não a afaste da gola e não deixe sobrar mais tecido liso em volta do que na foto.`;
 
-// Every tee's gallery in the order the owners set (2026-12-05): the catalog back (the main print), the back on a model,
-// the front on a model, the catalog front, and then any other photo. The model shots were re-framed to the gallery's
+// Every tee's gallery in the order the owners set (2026-12-05): the catalog back (the main print), the two backs on a
+// model, the front on a model, and the catalog front last. The model shots were re-framed to the gallery's
 // shape, the studio grey carried out to the sides where a shot was too narrow.
 const galeria = (id: string) => {
   const foto = (nome: string) => `/imagens/merano-assets/produtos/${id}-${nome}`;
-  return [foto("verso.jpg"), foto("modelo-costas-1.jpg"), foto("modelo-frente.jpg"), foto("frente.jpg"), foto("modelo-costas-2.jpg")];
+  return [foto("verso.jpg"), foto("modelo-costas-1.jpg"), foto("modelo-costas-2.jpg"), foto("modelo-frente.jpg"), foto("frente.jpg")];
 };
 
 // Photos: the owners' official ones of 2026-11-23 (regular cut, studio white), re-framed so every shirt sits at the same
