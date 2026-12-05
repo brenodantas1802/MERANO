@@ -58,6 +58,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </> : <>
             <div className="mt-10 rounded-[2rem] bg-[var(--superficie)] p-6 text-center shadow-[0px_2px_24px_-6px_rgba(17,17,17,0.18)] md:p-8">
               <p className="display text-3xl">Entrar</p>
+              {next === "/pagamento" && <p className="sans mt-3 text-[14px] text-[var(--muted)]">Para finalizar a compra, entre ou crie sua conta. Seu carrinho continua salvo.</p>}
               {erro && ERRORS[erro] && <p role="alert" className="sans mt-5 rounded-xl bg-[#8a3a2c]/10 px-4 py-3 text-left text-[13px] text-[#8a3a2c]">{ERRORS[erro]}</p>}
               <div className="mt-6"><SignInForm next={next} /></div>
               <div className="my-5 flex items-center gap-3 text-[12px] text-[var(--muted)]"><span className="h-px flex-1 bg-[var(--line)]" />ou<span className="h-px flex-1 bg-[var(--line)]" /></div>

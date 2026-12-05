@@ -19,6 +19,9 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Corpo da requisição inválido." }, { status: 400 });
   }
+  // Only signed-in customers can order (owners, 2026-12-05).
+  const { data: { user } } = await (await createClient()).auth.getUser().catch(() => ({ data: { user: null } }));
+  if (!user) return NextResponse.json({ error: "Entre na sua conta (ou crie uma) para finalizar a compra." }, { status: 401 });
   const parsed = pedidoSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Confira os dados." }, { status: 400 });
   const entrada = parsed.data;
@@ -46,7 +49,6 @@ export async function POST(request: Request) {
 
   const online = pagamentoOnline();
   const valores = totais(precificado.itens, escolhido.frete, cupom, entrada.metodo);
-  const { data: { user } } = await (await createClient()).auth.getUser().catch(() => ({ data: { user: null } }));
 
   let criado: Pedido | null = null;
   for (let tentativa = 0; tentativa < 3 && !criado; tentativa++) {
