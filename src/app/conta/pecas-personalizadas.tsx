@@ -37,7 +37,7 @@ export async function PecasPersonalizadas({ usuarioId }: { usuarioId: string }) 
   const caminhos = pecas.map(mockup).filter((caminho): caminho is string => !!caminho);
   const links = caminhos.length ? await supabase.storage.from("estampas").createSignedUrls(caminhos, 60 * 60) : { data: [] };
   const porCaminho = new Map((links.data ?? []).map((link) => [link.path, link.signedUrl]));
-  return <ListaPecas pecas={pecas} fotos={Object.fromEntries(pecas.map((peca) => [peca.id, porCaminho.get(mockup(peca) ?? "")]))} />;
+  return <ListaPecas pecas={pecas} fotos={Object.fromEntries(pecas.map((peca) => [peca.id, porCaminho.get(mockup(peca) ?? "") ?? undefined]))} />;
 }
 
 export function ListaPecas({ pecas, fotos }: { pecas: Peca[]; fotos: Record<string, string | undefined> }) {
