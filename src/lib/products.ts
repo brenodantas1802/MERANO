@@ -119,13 +119,17 @@ const estampaCostas = (largura: number, de: number, ate: number) => `a arte ocup
 // shape, the studio grey carried out to the sides where a shot was too narrow.
 // Photos swapped later keep a new file name, so no image cache serves the old one: the owners' corrected ones from the
 // Drive folder "Meranno" (2026-12-05): Arancia with the right art (no "Verão brasileiro" / "Em boa companhia") and Jun's
-// full-body back, Yuri's full-body back, and Zizal's Riviera front with the right shirt.
+// full-body back, Yuri's, Mateus's and Zizal's full-body backs, and Zizal's Riviera front with the right shirt.
 const TROCADAS: Record<string, string> = {
   "arancia-verso.jpg": "arancia-verso-certa.jpg",
   "arancia-modelo-costas-1.jpg": "arancia-modelo-costas-1-corpo.jpg",
   "arancia-modelo-costas-2.jpg": "arancia-modelo-costas-2-certa.jpg",
-  "amore-white-modelo-costas-1.jpg": "amore-white-modelo-costas-1-corpo.jpg",
+  "amore-white-modelo-costas-1.jpg": "amore-white-modelo-costas-1-inteira.jpg",
   "riviera-modelo-frente.jpg": "riviera-modelo-frente-certa.jpg",
+  // Full-body backs with the shoes, same pose as the cropped ones they replace (Mateus, Zizal).
+  "amore-black-modelo-costas-1.jpg": "amore-black-modelo-costas-1-corpo.jpg",
+  "riviera-modelo-costas-2.jpg": "riviera-modelo-costas-2-corpo.jpg",
+  "why-not-modelo-costas-2.jpg": "why-not-modelo-costas-2-corpo.jpg",
 };
 const galeria = (id: string) => {
   const foto = (nome: string) => `/imagens/merano-assets/produtos/${TROCADAS[`${id}-${nome}`] ?? `${id}-${nome}`}`;
