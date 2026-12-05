@@ -29,13 +29,6 @@ function SizePills({ fits, size, recommended, onPick, small = false }: { fits: s
   </div>;
 }
 
-// The try-on, in solid black so it is seen (owners, 2026-12-05: the old underlined link was too faint). On phones it
-// sits between "Tamanho" and "Seu tamanho", above the size buttons; the buy column on a computer is too narrow for that
-// row, so there it goes under "Adicionar ao carrinho".
-function VerEmVoce({ id, className }: { id: string; className: string }) {
-  return <Link href={`/provador?produto=${id}`} className={`press label toque h-9 shrink-0 items-center rounded-full bg-[var(--ink)] px-4 text-[12px] tracking-[.1em] text-[var(--paper)] hover:opacity-85 ${className}`}>Ver em você</Link>;
-}
-
 // The buying column of the product page: colour (other colourways are their own pages), size pills and the buttons.
 // On phones a frosted bar with size and "Adicionar ao carrinho" floats at the bottom whenever the main button is off screen.
 export function ProductBuy({ product, colorways }: { product: Product; colorways: Colorway[] }) {
@@ -117,30 +110,32 @@ export function ProductBuy({ product, colorways }: { product: Product; colorways
       })}
     </div>
 
-    {/* Under 360 px (the smallest phones) the row shrinks a little so the three items stay on one line. */}
-    <div className="mt-6 flex items-center justify-between gap-1.5 text-[13px] max-[359px]:text-[12px]">
+    {/* The Meranno Fit link in the ink colour, not grey (owners, 2026-12-05: the grey was too light to see). */}
+    <div className="mt-6 flex items-center justify-between gap-3 text-[13px]">
       <span className="whitespace-nowrap">Tamanho{size ? <span className="text-[var(--muted)]"> · {size}</span> : null}</span>
-      <VerEmVoce id={product.id} className="inline-flex max-[359px]:px-3 max-[359px]:text-[11px] md:hidden" />
       {recommended
-        ? <Link href="/meu-fit" className="flex min-h-11 items-center gap-1.5 whitespace-nowrap text-[var(--muted)] hover:text-[var(--ink)]"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--sol-1)]" />Seu tamanho: {recommended}</Link>
-        : <Link href="/meu-fit" className="inline-flex min-h-11 items-center whitespace-nowrap text-[var(--muted)] underline underline-offset-4 hover:text-[var(--ink)]">Descubra seu tamanho</Link>}
+        ? <Link href="/meu-fit" className="flex min-h-11 items-center gap-1.5 whitespace-nowrap text-[var(--ink)] hover:opacity-70"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--sol-1)]" />Seu tamanho: {recommended}</Link>
+        : <Link href="/meu-fit" className="inline-flex min-h-11 items-center whitespace-nowrap text-[var(--ink)] underline underline-offset-4 hover:opacity-70">Descubra seu tamanho</Link>}
     </div>
+    {/* Who wears it in the photos, to compare with one's own body (owners, 2026-12-05): no name, just height, chest and
+        the size he wears, right above the size buttons. */}
+    {product.modelo && <p className="sans -mt-1 text-[12px] leading-snug text-[var(--muted)]">
+      Modelo da foto: {medidasDoModelo(product.modelo)} · <span className="whitespace-nowrap font-medium text-[var(--ink)]">veste {product.modelo.veste}</span>
+    </p>}
     <motion.div key={missing} animate={missing ? { x: [0, -8, 8, -5, 5, 0] } : undefined} transition={{ duration: 0.35 }} className="mt-3">
       <SizePills fits={product.fits} size={size} recommended={recommended} onPick={pick} />
     </motion.div>
     {missing > 0 && !size && <p role="alert" className="mt-2 text-[12px] text-[#8a3a2c]">Escolha um tamanho.</p>}
-    {/* Who wears it in the photos, to compare with one's own body (owners, 2026-12-05). */}
-    {product.modelo && <p className="sans mt-3 text-[12px] leading-snug text-[var(--muted)]">
-      Modelo da foto: {medidasDoModelo(product.modelo)} · <span className="whitespace-nowrap font-medium text-[var(--ink)]">veste {product.modelo.veste}</span>
-    </p>}
 
-    <div ref={buyRef} className="mt-5 space-y-2.5">
+    {/* The try-on: plain underlined words, in bold ink, right above the bag button where it is seen (owners,
+        2026-12-05: not a pill, not grey). */}
+    <Link href={`/provador?produto=${product.id}`} className="mt-2 inline-flex min-h-11 items-center text-[14px] font-semibold text-[var(--ink)] underline decoration-[1.5px] underline-offset-[5px] hover:opacity-70">Ver em você</Link>
+
+    <div ref={buyRef} className="mt-1.5 space-y-2.5">
       <button type="button" onClick={addToBag} aria-live="polite" className={`press label flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[12px] text-[var(--creme)] ${state === "adding" ? "bg-[var(--vinho)]/75" : "bg-[var(--vinho)]"}`}>
         {state === "added" && <Check size={15} />}{label}
       </button>
     </div>
-
-    <VerEmVoce id={product.id} className="mt-4 hidden md:inline-flex" />
 
     {/* Phones: the floating buy bar */}
     <div aria-hidden={!barOn} className={`fixed inset-x-2 bottom-[calc(.5rem+env(safe-area-inset-bottom,0px))] z-[70] space-y-2 transition-[transform,opacity] duration-[280ms] ease-[cubic-bezier(.2,.8,.2,1)] md:hidden ${barOn ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-[130%] opacity-0"}`}>
