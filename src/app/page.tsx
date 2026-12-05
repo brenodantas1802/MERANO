@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getProduct, type Product } from "@/lib/products";
 import { SiteHeader } from "@/components/site-header";
@@ -6,6 +7,11 @@ import { SeasonShirtTile } from "@/components/season-shirt-tile";
 import { ProductShelf } from "@/components/product-shelf";
 import { BeforeAfter, MODELO_VESTIDO } from "@/components/try-on-visuals";
 import { FOTOS_VIDA, VidaReal } from "@/components/vida-real";
+import { JsonLd } from "@/components/json-ld";
+import { DADOS_DA_MARCA } from "@/lib/seo";
+
+// The home is the one address for the brand: Google gets its names, logo and Instagram from here (lib/seo).
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // The home showcase (owners, 2026-12-05): every tee. The first row as before (Amore Black, Arancia, Riviera); under it
 // Amore White and Why not, and in the last space the custom tee: the Personalizador's house prints on a 3D shirt.
@@ -56,6 +62,7 @@ function BannerPersonalizador() {
 export default function Home() {
   const vitrine = VITRINE.map((id) => getProduct(id)).filter((product): product is Product => !!product);
   return <main>
+    <JsonLd dados={DADOS_DA_MARCA} />
     <SiteHeader overlay />
 
     <HeroTopo />

@@ -12,6 +12,8 @@ import { ProductBuy, type Colorway } from "@/components/product-buy";
 import { ShareButton } from "@/components/share-button";
 import { RelatedRow } from "@/components/related-row";
 import { Avaliacoes } from "@/components/avaliacoes";
+import { JsonLd } from "@/components/json-ld";
+import { dadosDoProduto, OG_BASE } from "@/lib/seo";
 
 export function generateStaticParams() { return products.map((product) => ({ slug: product.id })); }
 
@@ -19,7 +21,8 @@ export function generateStaticParams() { return products.map((product) => ({ slu
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const product = getProduct((await params).slug);
   if (!product) return { title: "Página não encontrada | MERANNO" };
-  return { title: `${product.name} | MERANNO`, description: product.description, openGraph: { title: `${product.name} | MERANNO`, description: product.description, images: [product.image] } };
+  // Old addresses (IDS_ANTIGOS) open the same tee: the canonical address tells Google which one counts.
+  return { title: `${product.name} | MERANNO`, description: product.description, alternates: { canonical: `/produto/${product.id}` }, openGraph: { ...OG_BASE, title: `${product.name} | MERANNO`, description: product.description, url: `/produto/${product.id}`, images: [product.image] } };
 }
 
 // The same tee in other colours is its own product, tied by `familia` (Amore Black and Amore White): each colour is a
@@ -51,7 +54,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const chart = getSizeChart(product);
   const related = similarProducts([product.id], 8);
 
-  return <><SiteHeader /><main className="mx-auto max-w-360 px-6 md:px-12">
+  return <><JsonLd dados={dadosDoProduto(product, price)} /><SiteHeader /><main className="mx-auto max-w-360 px-6 md:px-12">
     <div className="product-layout pt-2 md:pt-4">
       <div className="[grid-area:gallery] md:mx-auto md:w-full md:max-w-[calc(max(20rem,_100svh_-_19rem)_*_0.9)]">
         <ProductGallery3D id={product.id} name={product.name} images={product.gallery} views={product.views} />

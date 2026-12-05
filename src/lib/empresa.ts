@@ -14,5 +14,8 @@ export const EMPRESA = {
   site: "merannoclothing.com.br",
 };
 
+// The site's address, for search engines (sitemap, robots.txt, the brand and product data on the pages).
+export const SITE_URL = "https://merannoclothing.com.br";
+
 // The date the Terms and the Privacy page were last rewritten, shown at the end of both.
 export const TERMOS_ATUALIZADOS_EM = "30 de novembro de 2026";

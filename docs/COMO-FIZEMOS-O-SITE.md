@@ -192,6 +192,7 @@ Depois de cadastrar ou mudar qualquer variável, é preciso publicar de novo.
 - **Personalizador**: ver `docs/PERSONALIZADOR.md` (compra em `public/personalizador/js/meranno-compra.js`, rotas `/api/estampa/envio` e `/api/estampa/registrar`).
 - **Pré-venda**: `src/proxy.ts`, `src/lib/pre-venda.ts`, `src/lib/pre-venda-lista.ts` (lista e pedidos de acesso, tabela `pre_venda_pedidos`), `src/app/pre-venda/`, `src/components/entrada-pre-venda.tsx`. A `/em-breve` e a `/pre-venda` precisam continuar dinâmicas.
 - **Sem uso**: a tabela `convites_pre_venda` e a função `usar_convite_pre_venda` (primeiro modelo da pré-venda) e `src/lib/estampa-schema.ts` (Personalizador anterior). Podem ser apagadas.
+- **Google (5/12)**: `src/lib/seo.ts` tem o título da home, a descrição e os dados da marca para o Google (nomes "Meranno", "Meranno Clothing", logo, Instagram, CNPJ) e de cada camiseta (preço em R$). `src/app/robots.ts` e `src/app/sitemap.ts` geram `/robots.txt` e `/sitemap.xml`. O ícone da aba (`src/app/favicon.ico`, `icon.svg`, `apple-icon.png`) e a imagem de compartilhamento (`opengraph-image.png`) saem do símbolo da logo. O código de verificação do Google Search Console vai em `metadata.verification` no `src/app/layout.tsx`.
 - **Recortes das camisetas e cartas do topo**: `public/imagens/merano-assets/recortes/` (as cartas são os `*-carta.webp`). A vitrine lê `src/lib/shirt-stories.ts`; o topo, `src/components/hero-topo.tsx`.
 
 

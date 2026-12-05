@@ -9,7 +9,7 @@ export function HeroTopo() {
     <CapaVideo />
     {/* Darker at the top (under the white logo) and at the bottom (under the buttons). */}
     <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,5,5,.72)_0%,rgba(8,5,5,.18)_32%,rgba(8,5,5,.25)_60%,rgba(30,8,14,.88)_100%)]" />
-    <h1 className="sr-only">MERANNO, feito para quem entende de exclusividade.</h1>
+    <h1 className="sr-only">MERANNO Clothing: camisetas feitas para quem entende de exclusividade.</h1>
     <div className="relative z-10 flex w-full flex-wrap justify-center gap-3 px-6 pb-7 md:pb-16">
       <PillLink href="#lancamento" variant="glass">Ver lançamento</PillLink>
       <PillLink href="/personalizar-estampa" variant="glass">Criar a minha</PillLink>

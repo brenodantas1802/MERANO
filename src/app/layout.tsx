@@ -11,6 +11,8 @@ import { ConsentimentoAnalise } from "@/components/consentimento-analise";
 import { EntradaEquipe } from "@/components/entrada-equipe";
 import { SCRIPT_ENTRADA } from "@/lib/site-fechado";
 import { SCRIPT_TEMA, TEMA_PADRAO } from "@/lib/tema";
+import { SITE_URL } from "@/lib/empresa";
+import { DESCRICAO_SITE, OG_BASE, TITULO_SITE } from "@/lib/seo";
 
 // Barlow Condensed is the closest open font to the DIN Condensed look the owners picked; its regular-width sibling
 // carries the running text so long lines stay easy to read.
@@ -18,9 +20,14 @@ import { SCRIPT_TEMA, TEMA_PADRAO } from "@/lib/tema";
 const display = Barlow_Condensed({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-display", display: "swap" });
 const sans = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-sans", display: "swap" });
 
+// What Google shows for the home (lib/seo). Pages with their own title keep it; the share image is app/opengraph-image.png.
 export const metadata: Metadata = {
-  title: "MERANNO | Feito para quem entende de exclusividade.",
-  description: "Moda brasileira para quem entende de exclusividade.",
+  metadataBase: new URL(SITE_URL),
+  title: TITULO_SITE,
+  description: DESCRICAO_SITE,
+  applicationName: "MERANNO",
+  openGraph: { ...OG_BASE, title: TITULO_SITE, description: DESCRICAO_SITE },
+  twitter: { card: "summary_large_image" },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
