@@ -16,7 +16,7 @@ type Dimension = {
 
 // Fit preferences in centimetres, applied to actual garment/body differences, never to named sizes or profiles.
 // Circumference margins are total fabric ease; length margins are relative to the estimated crotch.
-const EASE = { chest: { minimum: 6, comfortable: 12 }, waist: { minimum: 6, comfortable: 8 }, hip: { minimum: 4, comfortable: 8 } };
+const EASE = { chest: { minimum: 4, comfortable: 6 }, waist: { minimum: 4, comfortable: 6 }, hip: { minimum: 4, comfortable: 6 } };
 const LENGTH = { minimum: -2, comfortable: 0, maximum: 11 };
 
 export function recommendSize(profile: BodyProfile, chart: SizeRow[]): SizeRecommendation | null {

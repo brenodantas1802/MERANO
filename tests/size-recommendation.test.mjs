@@ -15,8 +15,10 @@ require.extensions['.ts'] = (module, filename) => {
 const { recommendSize } = require('../src/lib/size-recommendation.ts');
 const { EMPTY_PROFILE } = require('../src/lib/body-measure.ts');
 const { SIZE_CHART } = require('../src/lib/products.ts');
-const original = { ...EMPTY_PROFILE, altura: '180', peso: '79', busto: '91', cintura: '90', quadril: '88' };
-const tall = { ...original, altura: '194', peso: '89', busto: '93', cintura: '92', quadril: '90' };
+// Calibrated on 2026-12-05 against the owners in the sizes they wear (tests/recomendacao-tamanho.test.mjs): about 6 cm
+// of ease over the chest.
+const original = { ...EMPTY_PROFILE, altura: '180', peso: '79', busto: '96', cintura: '93', quadril: '93' };
+const tall = { ...original, altura: '194', peso: '89', busto: '98', cintura: '95', quadril: '95' };
 const labels = result => result.fits.map(({ size, label }) => [size, label]);
 
 test('uses the supplied garment chart and sells P, M, G and GG', () => {
@@ -46,8 +48,8 @@ test('accepts metres with a comma and height in centimetres consistently', () =>
 });
 test('weight estimates missing circumferences while measured circumferences take precedence', () => {
   const estimated = { ...EMPTY_PROFILE, altura: '180', peso: '60' };
-  assert.equal(recommendSize(estimated, SIZE_CHART).size, 'M');
-  assert.equal(recommendSize({ ...estimated, peso: '79' }, SIZE_CHART).size, 'G');
+  assert.equal(recommendSize(estimated, SIZE_CHART).size, 'P');
+  assert.equal(recommendSize({ ...estimated, peso: '79' }, SIZE_CHART).size, 'M');
   assert.equal(recommendSize({ ...original, peso: '89' }, SIZE_CHART).size, 'M');
 });
 test('waist and hips can each require a larger size independently', () => {
@@ -69,8 +71,8 @@ test('does not invent XXG or an ideal size beyond the available chart', () => {
     assert.equal(result.fits.some(fit => fit.label === 'Ideal'), false);
   }
 });
-test('a 103 cm chest gets the GG as ideal instead of a tight G', () => {
-  const result = recommendSize({ ...original, busto: '103' }, SIZE_CHART);
+test('a 107 cm chest gets the GG as ideal instead of a tight G', () => {
+  const result = recommendSize({ ...original, busto: '107' }, SIZE_CHART);
   assert.equal(result.size, 'GG');
   assert.equal(result.fits.find(fit => fit.size === 'GG').label, 'Ideal');
 });
@@ -82,7 +84,7 @@ test('does not recommend from empty measurements, height alone or an empty chart
 
 test('same height and weight can have different ideal sizes from measured circumferences', () => {
   const small = { ...original, busto: '84', cintura: '82', quadril: '82' };
-  const large = { ...original, busto: '100', cintura: '98', quadril: '100' };
+  const large = { ...original, busto: '102', cintura: '100', quadril: '100' };
   assert.equal(recommendSize(small, SIZE_CHART).size, 'P');
   assert.equal(recommendSize(original, SIZE_CHART).size, 'M');
   assert.equal(recommendSize(large, SIZE_CHART).size, 'G');

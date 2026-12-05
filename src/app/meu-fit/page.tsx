@@ -48,6 +48,11 @@ function MeasureCard({ spec, value, onChange }: { spec: FieldSpec; value: string
   // Read the same way the recommendation reads it (a height of "1,75" counts as 175 cm).
   const filled = value !== "" && measure({ ...EMPTY_PROFILE, [spec.field]: value }, spec.field) !== null;
   const outOfRange = value !== "" && !filled;
+  // Bust, waist and hip are the full way around the body. A number that only fits when doubled is most likely half of it
+  // (the tape across the front, or the tee measured flat): say so, as the recommendation leaves it out (2026-12-05).
+  const numero = Number(value.replace(",", "."));
+  const volta = ["busto", "cintura", "quadril"].includes(spec.field) && numero > 0 && numero < min && numero * 2 >= min;
+  const aviso = volta ? `Parece a metade da volta. Passe a fita por toda a volta do corpo (deve dar entre ${min} e ${max} ${spec.unit}). Até lá, usamos altura e peso.` : `Confere? Esperávamos entre ${min} e ${max} ${spec.unit}.`;
   return <label className={`group relative block cursor-text rounded-[1.5rem] p-4 md:rounded-[1.75rem] md:p-5 transition-all duration-300 focus-within:bg-[var(--superficie)] focus-within:shadow-[0_24px_50px_-34px_rgba(32,28,23,.6)] focus-within:ring-2 focus-within:ring-[var(--ink)] ${filled && !outOfRange ? "bg-white/85 shadow-[0_18px_40px_-34px_rgba(32,28,23,.55)]" : "bg-white/45 ring-1 ring-[var(--ink)]/10"}`}>
     <span className="flex items-center justify-between gap-3">
       <span className="text-[15px] leading-tight md:text-lg">{spec.label}</span>
@@ -57,7 +62,7 @@ function MeasureCard({ spec, value, onChange }: { spec: FieldSpec; value: string
       <input inputMode="decimal" value={value} onChange={(event) => onChange(event.target.value.replace(/[^\d.,]/g, "").slice(0, 5))} placeholder="—" aria-label={`${spec.label} em ${spec.unit}`} className="display min-h-11 w-full min-w-0 bg-transparent text-4xl outline-none placeholder:text-[var(--ink)]/20 md:text-5xl" />
       <span className="sans shrink-0 text-sm text-[var(--muted)]">{spec.unit}</span>
     </span>
-    <span className={`sans mt-2 block text-[11px] leading-snug md:text-[12px] ${outOfRange ? "text-[#8a3a2c]" : "text-[var(--muted)]"}`}>{outOfRange ? `Confere? Esperávamos entre ${min} e ${max} ${spec.unit}.` : spec.hint}</span>
+    <span className={`sans mt-2 block text-[11px] leading-snug md:text-[12px] ${outOfRange ? "text-[#8a3a2c]" : "text-[var(--muted)]"}`}>{outOfRange ? aviso : spec.hint}</span>
   </label>;
 }
 
