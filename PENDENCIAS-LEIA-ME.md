@@ -2,11 +2,16 @@
 
 Atualizado em **26/11/2026, à noite**, no dia em que a pré-venda abriu. Só o que ainda falta. O que já foi feito (inclusive tudo de 26/11), as ferramentas e o passo a passo de como o site foi construído estão em [`docs/COMO-FIZEMOS-O-SITE.md`](docs/COMO-FIZEMOS-O-SITE.md).
 
-O site está no ar em https://merannoclothing.com.br, trancado para a lista da pré-venda, com pagamento (Asaas), frete (SuperFrete) e e-mail de confirmação funcionando. Todas as camisetas custam **R$ 180**, de P a GG. E-mail oficial de tudo da Meranno: `contato.meranno@gmail.com`. Senhas, tokens e chaves nunca vão por WhatsApp ou chat: vão direto no site onde são usados.
+O site está no ar em https://merannoclothing.com.br, **aberto para todo mundo desde 5/12** (conta só para comprar; o Personalizador segue em "Coming soon" para quem não está em `PERSONALIZADOR_ACESSO`), com pagamento (Asaas), frete (SuperFrete) e e-mail de confirmação funcionando. Todas as camisetas custam **R$ 180**, de P a GG. E-mail oficial de tudo da Meranno: `contato.meranno@gmail.com`. Senhas, tokens e chaves nunca vão por WhatsApp ou chat: vão direto no site onde são usados.
 
 **Pré-venda no fim de 26/11:** 16 das 31 pessoas da lista já entraram, 3 pedidos pagos (R$ 881,40) e 1 esperando pagamento.
 
 **Segurança:** nota 86/100 na revisão de 26/11. O detalhe, com o que cada sócio faz, está no documento [Segurança do site Meranno](https://claude.ai/artifact/ThxoFbNNAT8fGGZHao59hv) (o Breno compartilha com os sócios).
+
+## Amanhã (6/12)
+
+- [ ] **Colocar as medidas dos modelos em cada camiseta** · Claude, com os sócios
+  - Em cada produto, dizer quem está na foto, a altura, o peso e o tamanho que veste (ex.: "Zizal, 1,94 m, 88 kg, veste G"). Medidas tiradas em 5/12: Zizal 194 cm / 88 kg / G; Matheus 183 / 75 / M; Jun 181 / 80 / M; Yuri 180 / 65 / P. Falta saber **qual modelo aparece em cada foto** de cada camiseta, e se todos topam aparecer com nome.
 
 ## Esta semana (até 30/11)
 
