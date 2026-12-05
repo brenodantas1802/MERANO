@@ -5,6 +5,7 @@ import { HeroTopo } from "@/components/hero-topo";
 import { SeasonShirt } from "@/components/season-shirt";
 import { ProductShelf } from "@/components/product-shelf";
 import { BeforeAfter, MODELO_VESTIDO } from "@/components/try-on-visuals";
+import { FOTOS_VIDA, VidaReal } from "@/components/vida-real";
 
 // The home showcase (owners, 2026-11-24): Amore Black first, the orange one (Arancia) in the middle, Riviera on the
 // right (phones show the first two). Why not swapped places with it: it opens the big 3D carousel below.
@@ -63,6 +64,9 @@ export default function Home() {
     <HeroTopo />
 
     <ProductShelf id="lancamento" numero="01" titulo="Summer Collection" verTudo="/shop?colecao=colecao-01" products={vitrine} />
+
+    {/* The tees out in the world (owners' Instagram photos, 2026-12-05), between the showcase and the try-on. */}
+    <VidaReal numero="02" titulo="Pelo mundo" fotos={[FOTOS_VIDA.praia, FOTOS_VIDA.paris, FOTOS_VIDA.rio]} />
 
     <BannerProvador />
 

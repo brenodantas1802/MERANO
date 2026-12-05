@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { PillLink } from "@/components/ui/pill-link";
+import { FOTOS_VIDA, FotoVidaCard } from "@/components/vida-real";
 
 export const metadata: Metadata = { title: "Sobre nós | MERANNO" };
 
@@ -38,10 +39,19 @@ export default function BrandPage() {
 
       <ScrollReveal><p className="serif-note text-2xl text-[var(--sol-1)] md:text-3xl">quem a gente é</p><h1 className="display mt-3 max-w-4xl text-7xl md:text-9xl">Sobre <i>nós.</i></h1></ScrollReveal>
 
-      <div className="mt-12 max-w-2xl md:mt-16">
-        <p className="text-2xl leading-snug md:text-3xl">{ABERTURA}</p>
-        {HISTORIA.map((paragrafo) => <p key={paragrafo} className="mt-6 text-lg leading-relaxed text-[var(--muted)] md:text-xl">{paragrafo}</p>)}
-        <p className="display mt-12 text-4xl leading-tight md:text-5xl">Meranno. <i>Vista suas ideias.</i></p>
+      {/* The owners' Instagram photos (2026-12-05): one beside the text on computers (under it on phones), two more after. */}
+      <div className="mt-12 grid gap-12 md:mt-16 md:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] md:gap-16 lg:gap-24">
+        <div>
+          <p className="text-2xl leading-snug md:text-3xl">{ABERTURA}</p>
+          {HISTORIA.map((paragrafo) => <p key={paragrafo} className="mt-6 text-lg leading-relaxed text-[var(--muted)] md:text-xl">{paragrafo}</p>)}
+          <p className="display mt-12 text-4xl leading-tight md:text-5xl">Meranno. <i>Vista suas ideias.</i></p>
+        </div>
+        <FotoVidaCard foto={FOTOS_VIDA.rua} sizes="(min-width: 768px) 40vw, 100vw" className="w-full max-w-md md:self-start md:justify-self-end" />
+      </div>
+
+      <div className="mt-16 grid grid-cols-2 gap-1 md:mt-24">
+        <FotoVidaCard foto={FOTOS_VIDA.noite} sizes="50vw" />
+        <FotoVidaCard foto={FOTOS_VIDA.rio} sizes="50vw" />
       </div>
     </article>
 
