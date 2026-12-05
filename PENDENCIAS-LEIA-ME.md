@@ -18,10 +18,10 @@ O site está no ar em https://merannoclothing.com.br, mas **fechado de novo desd
 
 Lista para ir marcando, com as fotos que estão hoje no site separadas por modelo: [Pendências das fotos](https://claude.ai/artifact/59JgLGdyV4J8JGSAqVwSe7). As marcações ficam salvas na própria página.
 
-- [ ] **Fotos originais de corpo inteiro, com o tênis aparecendo** · Breno manda os arquivos sem cortar; o Claude troca as `-modelo-` no site.
-- [ ] **Trocar a camiseta da "Ant"** · Breno manda as fotos certas (confirmar qual camiseta é).
-- [ ] **Foto de costas de corpo inteiro em todas**: Amore Black (Mateus), Amore White (Yuri), Riviera e Why not (Zizal), Arancia (Enzo Jun).
-- [ ] **Riviera: refazer a foto de frente do Zizal** (está com a camiseta errada).
+- [x] **Arancia com a estampa certa** (a "Ant"; fotos do Drive "Meranno", 5/12): catálogo, costas no modelo e recortes da página inicial, sem "Verão brasileiro" e "Em boa companhia". A Arancia saiu do antes/depois do Provador até ter uma imagem nova com a estampa certa.
+- [x] **Costas de corpo inteiro**: Arancia (Jun) e Amore White (Yuri).
+- [x] **Riviera: frente do Zizal com a camiseta certa.**
+- [ ] **Costas de corpo inteiro que faltam**: Amore Black (Mateus), Riviera e Why not (Zizal). Pôr na pasta "Meranno" do Drive com o nome do que é, como as outras.
 
 ## Esta semana (até 30/11)
 
