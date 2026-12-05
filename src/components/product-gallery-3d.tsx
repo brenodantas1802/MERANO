@@ -15,6 +15,15 @@ const SLIDE = { duration: 0.35, ease: [0.32, 0.72, 0, 1] } as const;
 
 type Frame = { src: string; label: string };
 
+// Named by the photo's file: catalog back and front, and the shots on a model (2026-12-05).
+function rotuloDaFoto(src: string, index: number) {
+  if (src.includes("-modelo-frente")) return "Frente no modelo";
+  if (src.includes("-modelo-costas")) return src.includes("costas-2") ? "Costas no modelo, outra foto" : "Costas no modelo";
+  if (src.includes("frente")) return "Frente";
+  if (src.includes("verso")) return "Verso";
+  return GALLERY_LABELS[index] ?? `Vista ${index + 1}`;
+}
+
 // With every angle on file the frames form a turntable (back → side → front → side); otherwise they follow the gallery.
 function framesFor(images: string[], views?: ShirtViews): Frame[] {
   if (views?.front && views.left && views.right) {
@@ -25,8 +34,7 @@ function framesFor(images: string[], views?: ShirtViews): Frame[] {
       { src: views.right, label: "Lado direito" },
     ];
   }
-  // Past the catalog's back and front come the photos on a model (2026-12-05).
-  return images.map((src, index) => ({ src, label: index < 2 ? GALLERY_LABELS[index] : `No modelo ${index - 1}` }));
+  return images.map((src, index) => ({ src, label: rotuloDaFoto(src, index) }));
 }
 
 // While the page is pinched in, one finger pans around the photo instead of turning it.
