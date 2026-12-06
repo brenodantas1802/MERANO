@@ -9,6 +9,8 @@ import { precoPersonalizada } from "@/lib/products";
 import { usarPrecos } from "@/lib/precos-servidor";
 import { TAMANHOS_PERSONALIZADA } from "@/lib/pedidos";
 import { createClient } from "@/lib/supabase/server";
+import { assinaturaArte, mesmaArte } from "@/lib/personalizador/assinatura-arte.mjs";
+import { SITE_URL } from "@/lib/empresa";
 
 // "Enviar para validação" in the Personalizador, step 2: records the creation (choices, size and where each production
 // file is) once its files are in Storage, for the signed-in account. It waits for the team (owners, 2026-12-05: every
@@ -39,7 +41,27 @@ async function imagemParaVerificar(bytes: ArrayBuffer, fundo: string) {
   }
 }
 
+// The house prints (public/personalizador/js/house-prints.js), by id. One of them, only moved or resized on the tee,
+// is bought straight away (owners, 2026-12-06: "não tem nada para validar, porque é só estampa da casa"): the server
+// compares the art it receives with the house file (lib/personalizador/assinatura-arte) and, when it is the same,
+// records the piece already approved. Anything else, a word written over it included, goes to the team as before.
+const ESTAMPAS_DA_CASA: Record<string, string> = { "lirio-azul": "Lírio azul", "match-point": "Match Point", "vodka-friends": "Vodka & Friends", surf: "Surf", verano: "Verano", "already-late": "Already Late" };
+const assinaturasDaCasa = new Map<string, ReturnType<typeof assinaturaArte>>();
+function assinaturaDaCasa(id: string, origem: string) {
+  if (!assinaturasDaCasa.has(id)) {
+    const pronta = (async () => {
+      const resposta = await fetch(`${origem}/personalizador/assets/house/${id}.png`, { signal: AbortSignal.timeout(10000) });
+      if (!resposta.ok) throw new Error(`house art ${id}: ${resposta.status}`);
+      return assinaturaArte(Buffer.from(await resposta.arrayBuffer()));
+    })();
+    pronta.catch(() => assinaturasDaCasa.delete(id));
+    assinaturasDaCasa.set(id, pronta);
+  }
+  return assinaturasDaCasa.get(id)!;
+}
+
 const registroSchema = z.object({
+  casa: z.enum(Object.keys(ESTAMPAS_DA_CASA) as [string, ...string[]]).optional(),
   arte: z.string().regex(/^[0-9a-f-]{36}\.png$/, "Arte inválida."),
   arquivos: z.object({ mockupFrente: arquivo("jpg"), mockupCostas: arquivo("jpg"), marca: arquivo("png").optional(), arteFrente: arquivo("png").optional() }),
   tamanho: z.enum(TAMANHOS_PERSONALIZADA),
@@ -78,30 +100,41 @@ export async function POST(request: Request) {
   const admin = createSecretClient();
   if (!admin) return NextResponse.json({ error: "A compra do Personalizador não está disponível agora." }, { status: 503 });
 
-  const { arte, arquivos, tamanho, prompt, painel, producao } = corpo.data;
+  const { arte, arquivos, tamanho, prompt, painel, producao, casa } = corpo.data;
   if(painel.posicao==="both"&&!arquivos.arteFrente)return NextResponse.json({error:"Envie o arquivo de estampa da frente também."},{status:400});
   if(painel.marca&&!arquivos.marca)return NextResponse.json({error:"Envie o arquivo da marca frontal."},{status:400});
   const ideia = painel.colecao || prompt.slice(0, 280);
   const key=process.env.PERSONALIZADOR_OPENROUTER_API_KEY||process.env.OPENROUTER_API_KEY;
   if(!key)return NextResponse.json({error:"A verificação de conteúdo está indisponível. Tente novamente mais tarde."},{status:503});
+  let daCasa=false;
   try {
     // Inspect actual uploaded files, not a browser-supplied approval flag or a substitute thumbnail. All at once, to stay
     // well inside the browser's 30-second wait.
     const caminhos=[arte,arquivos.arteFrente,arquivos.marca].filter((value):value is string=>!!value);
-    const imagens=await Promise.all(caminhos.map(async(caminho)=>{
+    const baixados=await Promise.all(caminhos.map(async(caminho)=>{
       const {data,error}=await admin.storage.from("estampas").download(caminho);
-      if(error||!data)return null;
-      return imagemParaVerificar(await data.arrayBuffer(),painel.fabric);
+      return error||!data?null:data.arrayBuffer();
     }));
-    if(imagens.some((imagem)=>!imagem))return NextResponse.json({error:"Não foi possível conferir a arte enviada. Tente de novo."},{status:422});
-    await Promise.all(caminhos.map((caminho,indice)=>checkContent({text:prompt+(caminho===arquivos.marca?" Marca própria MERANNO.":""),images:[imagens[indice]!],artworkOnly:true},key)));
+    if(baixados.some((bytes)=>!bytes))return NextResponse.json({error:"Não foi possível conferir a arte enviada. Tente de novo."},{status:422});
+    // A house print on the back only, with the brand's own mark on the front, and the very house art.
+    if(casa&&painel.posicao==="back"&&!arquivos.arteFrente){
+      try{daCasa=mesmaArte(await assinaturaDaCasa(casa,process.env.VERCEL?SITE_URL:new URL(request.url).origin),await assinaturaArte(Buffer.from(baixados[0]!)));}
+      catch(erro){console.error("Comparing with the house print failed:",erro instanceof Error?erro.message:erro);}
+    }
+    // Our own art needs no content check; anything else is checked as before.
+    if(!daCasa){
+      const imagens=await Promise.all(baixados.map((bytes)=>imagemParaVerificar(bytes!,painel.fabric)));
+      if(imagens.some((imagem)=>!imagem))return NextResponse.json({error:"Não foi possível conferir a arte enviada. Tente de novo."},{status:422});
+      await Promise.all(caminhos.map((caminho,indice)=>checkContent({text:prompt+(caminho===arquivos.marca?" Marca própria MERANNO.":""),images:[imagens[indice]!],artworkOnly:true},key)));
+    }
   } catch(error) {
     return NextResponse.json({error:error instanceof ContentProblem?error.message:"Não foi possível verificar o conteúdo. A peça não foi liberada."},{status:error instanceof ContentProblem?error.status:503});
   }
   // painel.modelagem / paleta / fonte keep the panel's older fields working; fitName / fabricName name the order line.
+  const verificadaEm = new Date().toISOString();
   const { data: id, error } = await admin.rpc("registrar_criacao", {
-    p_painel: { ...painel, modelagem: painel.fitName },
-    p_ficha: { ideia, arquivos, producao, revisao: { automatica: "aprovada", humana: "pendente", politica:"meranno-v1", verificadaEm:new Date().toISOString() } },
+    p_painel: { ...painel, modelagem: painel.fitName, ...(daCasa ? { colecao: ESTAMPAS_DA_CASA[casa!], estampaDaCasa: casa } : {}) },
+    p_ficha: { ideia, arquivos, producao, revisao: daCasa ? { automatica: "aprovada", humana: "aprovada", responsavel: "estampa da casa", data: verificadaEm, politica: "meranno-v1", verificadaEm } : { automatica: "aprovada", humana: "pendente", politica:"meranno-v1", verificadaEm } },
     p_prompt: prompt,
     p_arte_path: arte,
     p_tamanho: tamanho,
@@ -111,6 +144,15 @@ export async function POST(request: Request) {
   if (error || typeof id !== "string") {
     console.error("registrar_criacao failed:", error?.message);
     return NextResponse.json({ error: error?.message?.includes("arte não encontrada") ? "A arte não chegou. Tente de novo." : "Não consegui registrar a peça agora. Tente de novo." }, { status: 502 });
+  }
+  // A house print is ready to buy at once; the team sees it when it is ordered.
+  if (daCasa) {
+    const aprovada = await admin.from("criacoes_estampa").update({ status: "aprovada" }).eq("id", id).eq("status", "em_validacao").select("id");
+    if (!aprovada.error && aprovada.data?.length) {
+      await usarPrecos();
+      return NextResponse.json({ id, preco: precoPersonalizada(), aprovada: true });
+    }
+    console.error("Approving the house print failed:", aprovada.error?.message);
   }
   // The team gets an e-mail with the tee, to answer within the 48 hours promised (lib/email; skipped without Gmail set up).
   const cliente = user.email;

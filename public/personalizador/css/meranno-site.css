@@ -122,7 +122,9 @@
 .compra-tamanhos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 18px 0 6px; padding: 0; border: 0; }
 .compra-tamanhos legend { margin-bottom: 8px; font: 600 12px/1.4 var(--sans); }
 .compra-dialog .compra-tamanhos label { margin: 0; }
-.compra-tamanhos input { position: absolute; opacity: 0; pointer-events: none; }
+/* The radio sits hidden inside its own size, so it never widens the dialog (a sideways scrollbar showed under it). */
+.compra-tamanhos label { position: relative; }
+.compra-tamanhos input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .compra-tamanhos span { display: flex; align-items: center; justify-content: center; height: 48px; border: 1px solid var(--pz-borda); border-radius: 12px; background: #fff; font: 600 14px/1 var(--sans); cursor: pointer; }
 .compra-tamanhos input:checked + span { border-color: var(--pz-vinho); background: var(--pz-vinho); color: var(--pz-creme); }
 .compra-tamanhos input:focus-visible + span { outline: 2px solid var(--pz-vinho); outline-offset: 2px; }

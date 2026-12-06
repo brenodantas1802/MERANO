@@ -2,17 +2,24 @@
    Builds the production files with his MerannoProduction.build (300 DPI art, mockups, chest mark), sends them straight
    to Supabase Storage through one-time links from /api/estampa/envio and records the creation (/api/estampa/registrar).
    It does not go to the cart (owners, 2026-12-05): the team checks every print by hand within 24 to 48 hours, and an
-   approved one is bought from Minha conta → Peças personalizadas. */
+   approved one is bought from Minha conta → Peças personalizadas.
+   A house print only moved or resized on the tee is the exception (owners, 2026-12-06): "Adicionar ao carrinho". The
+   server checks the art really is the house one, records it approved and it goes to the cart at once (the page around
+   this frame adds it, personalizar-estampa/personalizador-frame.tsx). A word written over it makes it a creation of the
+   customer's own, which the team validates. */
 (() => {
   'use strict';
   const S = window.MerannoStudio, P = window.MerannoProduction, M = window.MERANNO;
   if (!S || !P || !M) return;
   const FIT_NAMES = { regular: 'Regular', oversized: 'Oversized', boxy: 'Boxy' };
-  const SIZES = ['P', 'M', 'G', 'GG'];
+  // Every size the supplier makes, PP to GG (owners, 2026-12-06).
+  const SIZES = ['PP', 'P', 'M', 'G', 'GG'];
   const MAX_UPLOAD = 25 * 1024 * 1024 - 64 * 1024; // the bucket's limit, with some room
   const price = Number(window.frameElement?.dataset.preco) || 215;
   const money = (value) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const $ = (selector, root = document) => root.querySelector(selector);
+  // The house print as it came, on the back: only moved, resized or on another tee colour. Layers drop the house id.
+  const houseOf = (design) => (design?.houseId && !design.manualLayers && design.placement === 'back' ? design.houseId : null);
   const el = (tag, attrs = {}, text) => { const node = document.createElement(tag); for (const [key, value] of Object.entries(attrs)) { if (key === 'class') node.className = value; else node.setAttribute(key, value); } if (text !== undefined) node.textContent = text; return node; };
 
   // ---------- dialog ----------
@@ -21,7 +28,7 @@
     <h2 id="compra-title">Enviar para validação</h2>
     <p id="compra-resumo"></p>
     <fieldset class="compra-tamanhos"><legend>Tamanho</legend>${SIZES.map((size) => `<label><input type="radio" name="size" value="${size}" required><span>${size}</span></label>`).join('')}</fieldset>
-    <p class="compra-nota">Antes da compra, a equipe de supervisão da MERANNO confere cada estampa à mão. A resposta sai em até 24 a 48 horas. Aprovada, a peça vai para a confecção do jeito que está na prévia: posição, tamanho e cores (a cor impressa pode variar um pouco da tela).</p>
+    <p class="compra-nota" id="compra-nota"></p>
     <p id="compra-status" role="status" aria-live="polite"></p>
     <div class="compra-acoes"><button type="button" class="btn btn--ghost" id="compra-cancelar">Voltar</button><button type="submit" class="btn btn--solid" id="compra-confirmar">Enviar para validação</button></div>
   </form>
@@ -29,11 +36,22 @@
     <h2>Estampa enviada.</h2>
     <p>A equipe de supervisão da MERANNO vai verificar e validar a sua estampa em até 24 a 48 horas.</p>
     <p class="compra-nota">Quando ela for aprovada, aparece em Minha conta, em Peças personalizadas, pronta para comprar.</p>
-    <div class="compra-acoes"><button type="button" class="btn btn--ghost" id="compra-continuar">Continuar criando</button><a class="btn btn--solid" href="/conta#pecas" target="_top">Ver em Minha conta</a></div>
+    <div class="compra-acoes"><button type="button" class="btn btn--ghost compra-voltar">Continuar criando</button><a class="btn btn--solid" href="/conta#pecas" target="_top">Ver em Minha conta</a></div>
+  </div>
+  <div id="compra-carrinho" class="compra-ok" hidden>
+    <h2>Está no carrinho.</h2>
+    <p>Estampa da casa, sem validação: a peça vai para a confecção do jeito que está na prévia.</p>
+    <p class="compra-nota">Ela também fica em Minha conta, em Peças personalizadas.</p>
+    <div class="compra-acoes"><button type="button" class="btn btn--ghost compra-voltar">Continuar criando</button><a class="btn btn--solid" href="/carrinho" target="_top">Ver o carrinho</a></div>
   </div>`;
   document.body.append(dialog);
-  const form = $('#compra-form', dialog), status = $('#compra-status', dialog), confirm = $('#compra-confirmar', dialog), cancel = $('#compra-cancelar', dialog), done = $('#compra-ok', dialog);
-  $('#compra-continuar', dialog).addEventListener('click', () => dialog.close());
+  const form = $('#compra-form', dialog), status = $('#compra-status', dialog), confirm = $('#compra-confirmar', dialog), cancel = $('#compra-cancelar', dialog), done = $('#compra-ok', dialog), inCart = $('#compra-carrinho', dialog);
+  dialog.querySelectorAll('.compra-voltar').forEach((button) => button.addEventListener('click', () => dialog.close()));
+  const NOTES = {
+    validation: 'Antes da compra, a equipe de supervisão da MERANNO confere cada estampa à mão. A resposta sai em até 24 a 48 horas. Aprovada, a peça vai para a confecção do jeito que está na prévia: posição, tamanho e cores (a cor impressa pode variar um pouco da tela).',
+    house: 'Estampa da casa: não precisa de validação. A peça vai para a confecção do jeito que está na prévia: posição, tamanho e cores (a cor impressa pode variar um pouco da tela).',
+  };
+  let house = null;
   let working = false;
   cancel.addEventListener('click', () => { if (!working) dialog.close(); });
   dialog.addEventListener('cancel', (event) => { if (working) event.preventDefault(); });
@@ -47,15 +65,29 @@
     if (!snap) return S.toast('Não consegui ler a sua criação. Tente de novo.');
     const fabric = M.colorById(snap.palette[0]);
     const where = { back: 'estampa nas costas', front: 'estampa na frente', both: 'estampa na frente e nas costas' }[snap.design.placement] || 'estampa nas costas';
-    $('#compra-resumo', dialog).textContent = `Camiseta ${FIT_NAMES[snap.fit]} ${fabric.name.toLowerCase()}, ${where}${snap.brandVisible ? ' e MERANNO no peito' : ''}. ${money(price)}.`;
+    house = houseOf(snap.design);
+    const label = house ? 'Adicionar ao carrinho' : 'Enviar para validação';
+    $('#compra-title', dialog).textContent = label; confirm.textContent = label;
+    $('#compra-nota', dialog).textContent = house ? NOTES.house : NOTES.validation;
+    $('#compra-resumo', dialog).textContent = `Camiseta ${FIT_NAMES[snap.fit]} ${fabric.name.toLowerCase()}, ${house ? `${snap.design.houseName} nas costas` : where}${snap.brandVisible ? ' e MERANNO no peito' : ''}. ${money(price)}.`;
     say('');
     form.reset();
-    form.hidden = false; done.hidden = true;
+    form.hidden = false; done.hidden = true; inCart.hidden = true;
     dialog.showModal();
   }
 
   // ---------- helpers ----------
   const loadImage = async (src) => { const image = new Image(); image.src = src; await image.decode(); return image; };
+  // The cart keeps a small copy of the back mockup, as Minha conta does (360 px).
+  async function thumbnail(bytes) {
+    try {
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }));
+      const scale = Math.min(1, 360 / Math.max(bitmap.width, bitmap.height)), canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
+      return canvas.toDataURL('image/jpeg', 0.82);
+    } catch { return ''; }
+  }
   async function api(path, body) {
     let response;
     try { response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) }); }
@@ -103,9 +135,10 @@
     const { envios } = await api('/api/estampa/envio', { tipos: types });
     await Promise.all([upload(envios[0].url, art, 'image/png'), upload(envios[1].url, front, 'image/jpeg'), upload(envios[2].url, back, 'image/jpeg'), ...(mark ? [upload(envios[3].url, mark, 'image/png')] : []),...(extraFront?[upload(envios[mark?4:3].url,extraFront,'image/png')]:[])]);
 
-    say('Verificando o conteúdo e enviando para a equipe…');
+    say(house ? 'Conferindo a estampa…' : 'Verificando o conteúdo e enviando para a equipe…');
     const meta = pack.meta;
-    await api('/api/estampa/registrar', {
+    const result = await api('/api/estampa/registrar', {
+      ...(house ? { casa: house } : {}),
       arte: envios[0].caminho,
       arquivos: { mockupFrente: envios[1].caminho, mockupCostas: envios[2].caminho, ...(mark ? { marca: envios[3].caminho } : {}),...(extraFront?{arteFrente:envios[mark?4:3].caminho}:{}) },
       tamanho: size,
@@ -113,6 +146,10 @@
       painel: { fit: snap.fit, fitName: FIT_NAMES[snap.fit], fabric: fabric.hex, fabricName: fabric.name, paleta: snap.palette.map((id) => M.colorById(id).hex), fonte: snap.font, marca: snap.brandVisible, tipoMarca:snap.brand.kind, posicao: design.houseId ? 'back' : design.placement || 'back', ...(design.houseName ? { colecao: String(design.houseName).slice(0, 100) } : {}) },
       producao: { id: meta.id, arteCm: { largura: +meta.art.widthCM.toFixed(2), altura: +meta.art.heightCM.toFixed(2) }, artePx: { largura: meta.art.width, altura: meta.art.height }, arteOriginal: original, marcaCm: snap.brandVisible ? meta.brand.widthCM : null, layouts:{...meta.applications,...(meta.brand?{brand:meta.brand.layout}:{})}, layout: meta.printLayout ? { offsetXCM: meta.printLayout.offsetXCM, offsetYCM: meta.printLayout.offsetYCM } : null },
     });
+    if (!result.aprovada) return false;
+    // Approved already: the page around this frame puts it in the cart and opens it.
+    window.parent.postMessage({ tipo: 'meranno:carrinho', criacaoId: result.id, tamanho: size, modelagem: FIT_NAMES[snap.fit], cor: fabric.name, imagem: await thumbnail(back) }, location.origin);
+    return true;
   }
 
   form.addEventListener('submit', async (event) => {
@@ -122,10 +159,13 @@
     if (!SIZES.includes(size)) return say('Escolha o tamanho.', true);
     working = true; confirm.disabled = true; cancel.disabled = true; form.querySelectorAll('input').forEach((input) => { input.disabled = true; });
     try {
-      await send(size);
+      const added = await send(size);
       say('');
-      form.hidden = true; done.hidden = false;
-      $('#compra-continuar', dialog).focus();
+      form.hidden = true;
+      // A house print the server didn't recognise as one went to the team instead, like any other.
+      const panel = added ? inCart : done;
+      panel.hidden = false;
+      $('.compra-voltar', panel).focus();
     } catch (error) {
       say(error?.message || 'Não deu certo agora. Tente de novo.', true);
     } finally {
@@ -140,7 +180,11 @@
   const main = el('button', { type: 'button', id: 'comprar-peca', class: 'comprar-peca' }, 'Enviar para validação');
   main.addEventListener('click', open);
   bar?.append(main);
-  const sync = () => { const edit = S.getEditState(); main.disabled = !edit.design?.aiImage; };
+  const sync = () => {
+    const edit = S.getEditState(), label = houseOf(edit.design) ? 'Adicionar ao carrinho' : 'Enviar para validação';
+    main.disabled = !edit.design?.aiImage;
+    for (const button of [main, ...document.querySelectorAll('.art-comprar')]) if (button.textContent !== label) button.textContent = label;
+  };
   document.addEventListener('meranno:change', sync);
   sync();
   setInterval(sync, 1500);
