@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { asaasConfigurado, cobrancasDoCheckout, criarCheckout, resumoDoCheckout } from "@/lib/asaas";
 import { registrarPagamento, type Pedido } from "@/lib/pedidos";
 
-// Online payment through Asaas (when ASAAS_API_KEY is set). Without it, the order is closed by hand on WhatsApp.
+// Online payment through Asaas (when ASAAS_API_KEY is set). Without it, the order is closed by hand by e-mail.
 // The Mercado Pago Checkout Pro integration that sat here as an alternative went on 2026-11-24 (Asaas is live).
 export type Provedor = "asaas";
 

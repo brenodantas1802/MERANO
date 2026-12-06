@@ -46,7 +46,7 @@ export async function avisarClientePedido(admin: SupabaseClient, id: string, eve
   if (evento === "entregue") {
     return enviarEmail({ ...base,
       assunto: `Pedido ${pedido.numero} entregue`,
-      paragrafos: [ola, `O pedido ${pedido.numero} foi entregue. Esperamos que goste.`, "Se precisar de qualquer coisa, inclusive devolver em até 7 dias, é só responder este e-mail ou chamar no WhatsApp."] });
+      paragrafos: [ola, `O pedido ${pedido.numero} foi entregue. Esperamos que goste.`, "Se precisar de qualquer coisa, inclusive devolver em até 7 dias, é só responder este e-mail."] });
   }
   const estorno = pedido.pagamento?.estorno;
   return enviarEmail({ ...base,

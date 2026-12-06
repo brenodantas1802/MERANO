@@ -3,12 +3,13 @@ import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { createSecretClient } from "@/lib/supabase/publico";
 import { createClient } from "@/lib/supabase/server";
 import { abrirPagamento, pagamentoOnline } from "@/lib/pagamento";
-import { escolherFrete, linkWhatsApp, mensagemWhatsApp, novoNumero, pedidoSchema, precificarItens, totais, validarCupom, type Pedido } from "@/lib/pedidos";
+import { escolherFrete, mensagemPedido, novoNumero, pedidoSchema, precificarItens, totais, validarCupom, type Pedido } from "@/lib/pedidos";
 import { origemDe } from "@/lib/origem";
 import { usarPrecos } from "@/lib/precos-servidor";
+import { EMPRESA, linkEmail } from "@/lib/empresa";
 
 // Creates an order from the payment page. Prices, coupon, shipping and total are worked out here. Then either the
-// Asaas payment link (lib/pagamento) or, without Asaas, a WhatsApp message to close the sale by hand.
+// Asaas payment link (lib/pagamento) or, without Asaas, an e-mail to the brand to close the sale by hand.
 const isRateLimited = createRateLimiter(12);
 
 export async function POST(request: Request) {
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
   const admin = createSecretClient();
   if (!admin) {
     console.error("Pedido sem SUPABASE_SECRET_KEY no servidor.");
-    return NextResponse.json({ error: "Não consegui registrar o pedido agora. Fale com a gente pelo WhatsApp." }, { status: 503 });
+    return NextResponse.json({ error: `Não consegui registrar o pedido agora. Escreva para ${EMPRESA.email}.` }, { status: 503 });
   }
 
   await usarPrecos();
@@ -77,7 +78,7 @@ export async function POST(request: Request) {
   const criacoes = precificado.itens.flatMap((item) => (item.criacaoId ? [item.criacaoId] : []));
   if (criacoes.length) await admin.from("criacoes_estampa").update({ status: "pedida", pedido: criado.numero, cliente: { nome: criado.cliente.nome, email, celular: criado.cliente.celular, cidade: `${criado.endereco.cidade}/${criado.endereco.uf}` }, pedida_em: new Date().toISOString() }).in("id", criacoes);
 
-  if (!online) return NextResponse.json({ id: criado.id, numero: criado.numero, whatsapp: linkWhatsApp(mensagemWhatsApp(criado, entrada.metodo)) }, { status: 201 });
+  if (!online) return NextResponse.json({ id: criado.id, numero: criado.numero, email: linkEmail(`Pedido ${criado.numero}`, mensagemPedido(criado, entrada.metodo)) }, { status: 201 });
 
   try {
     const { link, registro } = await abrirPagamento(criado, origemDe(request));

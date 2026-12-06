@@ -17,12 +17,13 @@ import { CEP_KEY, chegadaTexto, useFrete, type OpcaoFrete } from "@/lib/use-fret
 import { avisoPostagem } from "@/lib/entrega";
 import type { DadosSalvos } from "@/lib/dados-salvos";
 import { TrocarTamanho } from "@/components/trocar-tamanho";
+import { EMPRESA } from "@/lib/empresa";
 
 // Payment page (owners, 2026-11-24: laid out like the Saint Tropez checkout, with the Ermos payment list): the brand on
 // top, the form on a white column, the order on an ice column beside it with a big photo of each piece, a wine button.
 // The order is created on the server (/api/pedidos), which prices everything again. With online payment connected
 // (Asaas) the customer pays on the provider's secure page, so card numbers never reach this site; until then the order
-// goes out as a WhatsApp message.
+// goes out as an e-mail to the brand, with the order written (lib/empresa: no WhatsApp number yet).
 
 type Method = "pix" | "cartao";
 type Cupom = { codigo: string; percentual: number };
@@ -150,7 +151,7 @@ function Resumo({ items, totais, email, onCupom }: { items: CartItem[]; totais: 
   </div>;
 }
 
-type Feito = { id: string; numero: string; total: number; whatsapp: string };
+type Feito = { id: string; numero: string; total: number; email: string };
 
 // The details of the last purchase on this device, for customers who aren't signed in (no CPF: that one only comes from
 // the account, on the server). Signed-in customers get theirs from the account's last order (lib/dados-salvos).
@@ -270,9 +271,9 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
         window.location.assign(dados.pagar);
         return;
       }
-      if (dados.whatsapp) {
-        setFeito({ id: dados.id, numero: dados.numero, total, whatsapp: dados.whatsapp });
-        window.open(dados.whatsapp, "_blank", "noopener");
+      if (dados.email) {
+        setFeito({ id: dados.id, numero: dados.numero, total, email: dados.email });
+        window.location.assign(dados.email);
         setStatus("form");
         window.scrollTo({ top: 0 });
         return;
@@ -289,11 +290,11 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
     <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 220, damping: 16 }} className="mb-10 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--vinho)] text-[var(--creme)] ring-1 ring-[var(--latao)]/60 ring-offset-4 ring-offset-[var(--paper)]"><Check size={30} /></motion.div>
     <p className="sans mb-5 text-[11px] uppercase tracking-[.2em] text-[var(--muted)]">Pedido {feito.numero} · {formatPrice(feito.total)}</p>
     <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between"><h1 className="display text-6xl md:text-8xl">Pedido registrado.<br /><i>Falta o pagamento.</i></h1><Illustration name="laranjeira" className="w-36 shrink-0 md:w-52" /></div>
-    <p className="mt-8 max-w-xl text-2xl leading-snug">Abrimos o WhatsApp com o pedido escrito. Envie a mensagem e a equipe Meranno manda o Pix ou o link do cartão para você pagar.</p>
-    <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3"><a href={feito.whatsapp} target="_blank" rel="noopener noreferrer" className="press label inline-flex min-h-12 items-center gap-2 rounded-full bg-[#1f9e55] px-7 text-[12px] text-white">Abrir o WhatsApp de novo <ArrowRight size={14} /></a><Link href={`/pedido/${feito.id}`} className="sans text-[12px] uppercase tracking-[.14em] text-[var(--muted)] underline underline-offset-4 hover:text-[var(--ink)]">Acompanhar o pedido</Link></div>
+    <p className="mt-8 max-w-xl text-2xl leading-snug">Abrimos o seu e-mail com o pedido escrito. Envie para {EMPRESA.email} e a equipe Meranno responde com o Pix ou o link do cartão para você pagar.</p>
+    <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3"><a href={feito.email} className="press label inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--ink)] px-7 text-[12px] text-[var(--paper)]">Abrir o e-mail de novo <ArrowRight size={14} /></a><Link href={`/pedido/${feito.id}`} className="sans text-[12px] uppercase tracking-[.14em] text-[var(--muted)] underline underline-offset-4 hover:text-[var(--ink)]">Acompanhar o pedido</Link></div>
     <div className="sans mt-12 grid gap-6 border-y border-[var(--line)] py-8 text-[11px] uppercase tracking-[.12em] md:grid-cols-3">
-      <div><span className="text-[var(--latao)]">01 · Agora</span><p className="mt-2 normal-case tracking-normal text-[var(--muted)]">Envie a mensagem no WhatsApp</p></div>
-      <div><span className="text-[var(--muted)]">02 · Pagamento</span><p className="mt-2 normal-case tracking-normal text-[var(--muted)]">Pix ou cartão, combinado na conversa</p></div>
+      <div><span className="text-[var(--latao)]">01 · Agora</span><p className="mt-2 normal-case tracking-normal text-[var(--muted)]">Envie o e-mail com o pedido</p></div>
+      <div><span className="text-[var(--muted)]">02 · Pagamento</span><p className="mt-2 normal-case tracking-normal text-[var(--muted)]">Pix ou cartão, combinado por e-mail</p></div>
       <div><span className="text-[var(--muted)]">03 · Envio</span><p className="mt-2 normal-case tracking-normal text-[var(--muted)]">Rastreio no seu e-mail</p></div>
     </div>
     <Link href={`/pedido/${feito.id}`} className="sans mt-8 inline-flex min-h-11 items-center gap-2 border-b border-[var(--ink)] text-[11px] uppercase tracking-[.15em]">Ver o pedido <ArrowRight size={14} /></Link>
@@ -301,10 +302,10 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
 
   if (items.length === 0) return <main><SiteHeader /><div className="mx-auto max-w-3xl px-6 py-24 md:px-12"><h1 className="display text-6xl md:text-8xl">Pagamento.</h1><p className="mt-8 text-2xl">Seu carrinho está vazio.</p><Link href="/shop" className="sans mt-8 inline-flex min-h-11 items-center gap-2 border-b border-[var(--ink)] text-[11px] uppercase tracking-[.15em]">Ver coleção <ArrowRight size={14} /></Link></div></main>;
 
-  const botao = status === "redirecting" ? "Abrindo o pagamento…" : status === "processing" ? "Registrando o pedido…" : online ? "Pagar agora" : "Enviar pedido pelo WhatsApp";
+  const botao = status === "redirecting" ? "Abrindo o pagamento…" : status === "processing" ? "Registrando o pedido…" : online ? "Pagar agora" : "Enviar pedido por e-mail";
   const formas: { id: Method; nome: string; selos: string[]; texto: string }[] = [
-    { id: "pix", nome: "Pix", selos: ["Pix"], texto: online ? `O QR Code e o Pix copia e cola aparecem na página segura do ${provedor}. A confirmação chega na hora.` : "O pedido vai para o nosso WhatsApp já escrito, e a equipe manda o Pix para você pagar." },
-    { id: "cartao", nome: "Cartão de crédito", selos: ["Visa", "Master", "Elo", "+3"], texto: online ? `Você digita o cartão na página segura do ${provedor}, à vista ou em ${parcelado(total)}. Os dados do cartão não passam pelo site da Meranno.` : "O pedido vai para o nosso WhatsApp já escrito, e a equipe manda o link do cartão para você pagar." },
+    { id: "pix", nome: "Pix", selos: ["Pix"], texto: online ? `O QR Code e o Pix copia e cola aparecem na página segura do ${provedor}. A confirmação chega na hora.` : "O pedido vai para o nosso e-mail já escrito, e a equipe responde com o Pix para você pagar." },
+    { id: "cartao", nome: "Cartão de crédito", selos: ["Visa", "Master", "Elo", "+3"], texto: online ? `Você digita o cartão na página segura do ${provedor}, à vista ou em ${parcelado(total)}. Os dados do cartão não passam pelo site da Meranno.` : "O pedido vai para o nosso e-mail já escrito, e a equipe responde com o link do cartão para você pagar." },
   ];
   const freteSelecionado = (option: OpcaoFrete) => shipping?.id === option.id;
 
@@ -407,7 +408,7 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
               <button type="submit" disabled={status !== "form"} className="press flex h-[58px] w-full items-center justify-center gap-3 rounded-[10px] bg-[var(--vinho)] text-[17px] font-semibold text-[var(--creme)] shadow-[0_14px_30px_-16px_rgba(85,30,43,.8)] transition-opacity hover:opacity-95 disabled:cursor-wait disabled:opacity-75">
                 {status !== "form" && <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--creme)] border-t-transparent" />}{botao}
               </button>
-              <p className="mt-3 text-center text-[12px] text-[var(--muted)]">{online ? `Pagamento processado pelo ${provedor}` : "Sem cobrança automática: o pagamento é combinado no WhatsApp"}</p>
+              <p className="mt-3 text-center text-[12px] text-[var(--muted)]">{online ? `Pagamento processado pelo ${provedor}` : "Sem cobrança automática: o pagamento é combinado por e-mail"}</p>
             </div>
 
             <nav aria-label="Políticas" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[var(--line)] pt-5 text-[13px]">

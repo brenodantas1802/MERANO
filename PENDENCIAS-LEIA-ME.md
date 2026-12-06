@@ -75,6 +75,8 @@ Lista para ir marcando, com as fotos que estão hoje no site separadas por model
 
 ## Feito em 6/12 (fim da noite)
 
+- **Sem WhatsApp no site** (a Meranno ainda não tem número próprio): a bolinha verde saiu (fica só a do Instagram), e todo contato do cliente vai para o e-mail contato.meranno@gmail.com: página Contato, página do pedido ("Falar por e-mail"), Trocas, Termos, mensagens de erro e o e-mail de pedido entregue. O botão de WhatsApp do /admin, para a equipe chamar o cliente, continua. Quando tiver número, é só pedir para voltar.
+- **Status do pedido**: "Pago" muda sozinho (o Asaas avisa o site; os 15 pedidos pagos mudaram assim). "Em preparo", "Enviado" e "Entregue" a equipe muda no /admin → Pedidos; ao salvar o código de rastreio, o pedido já vira "Enviado" e o cliente recebe o e-mail.
 - **Provador: 5 provas por pessoa por dia**, contadas pela conta (sem conta, pela conexão). Quem passa vê "Você atingiu o limite de 5 provas por dia. Tente novamente amanhã." Uma prova que não gerou imagem não conta. O número muda em /admin → Limites.
 - **Meus pedidos**: cada pedido tem o botão "Acompanhar pedido", que abre a página do pedido com as etapas e o código de rastreio.
 - **Site fechado até 7/12 às 17h**, abrindo sozinho (veja o topo).

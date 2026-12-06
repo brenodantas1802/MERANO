@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { NOME_PROVEDOR, pagamentoOnline, type Provedor } from "@/lib/pagamento";
-import { linkWhatsApp, mensagemWhatsApp, type Pedido, type StatusPedido } from "@/lib/pedidos";
+import { mensagemPedido, type Pedido, type StatusPedido } from "@/lib/pedidos";
+import { EMPRESA, linkEmail } from "@/lib/empresa";
 import { dataChegada, esperaProducao, formatarDia } from "@/lib/entrega";
 import { cheioPersonalizada, formatPrice, getPrecoCheio, getProduct } from "@/lib/products";
 import { usarPrecos } from "@/lib/precos-servidor";
@@ -13,7 +14,7 @@ import { transportadoraDoPedido } from "@/lib/rastreio";
 import { Rastreio } from "./rastreio";
 
 // What the order's page (/pedido/[id]) shows, given the order: its steps, the tracking code once it ships, the
-// summary and what the customer can do (pay, talk on WhatsApp, cancel).
+// summary and what the customer can do (pay, write to the brand by e-mail, cancel).
 const ETAPAS: StatusPedido[] = ["aguardando_pagamento", "pago", "em_separacao", "enviado", "entregue"];
 const ROTULO: Partial<Record<StatusPedido, string>> = { aguardando_pagamento: "Pedido feito", pago: "Pago", em_separacao: "Em preparo", enviado: "Enviado", entregue: "Entregue" };
 
@@ -34,9 +35,9 @@ export async function PedidoVista({ pedido }: { pedido: Pedido }) {
   const [linha1, linha2] = TITULO[status];
   const etapa = ETAPAS.indexOf(status);
   const forma = pedido.metodo === "cartao" ? "cartao" : pedido.metodo === "pix" ? "pix" : pedido.pagamento?.metodo === "cartao" ? "cartao" : "pix";
-  const whatsapp = linkWhatsApp(status === "aguardando_pagamento" && pedido.metodo === "whatsapp"
-    ? mensagemWhatsApp(pedido, forma)
-    : `Olá, Meranno! Tenho uma dúvida sobre o pedido ${pedido.numero}.`);
+  // Orders closed by hand (metodo "whatsapp", when online payment is off) are sent by e-mail with the order written.
+  const porEmail = status === "aguardando_pagamento" && pedido.metodo === "whatsapp";
+  const contato = linkEmail(`Pedido ${pedido.numero}`, porEmail ? mensagemPedido(pedido, forma) : `Olá, Meranno! Tenho uma dúvida sobre o pedido ${pedido.numero}.`);
   const recusado = status === "aguardando_pagamento" && ["rejected", "cancelled"].includes(pedido.pagamento?.status ?? "");
   const emAnalise = status === "aguardando_pagamento" && ["in_process", "pending", "authorized", "AWAITING_RISK_ANALYSIS"].includes(pedido.pagamento?.status ?? "");
   const provedor = NOME_PROVEDOR[pedido.pagamento?.provedor as Provedor] ?? "pagamento";
@@ -76,16 +77,16 @@ export async function PedidoVista({ pedido }: { pedido: Pedido }) {
     </ol>}
 
     <div className="mt-10 max-w-2xl text-xl leading-snug md:text-2xl">
-      {status === "aguardando_pagamento" && pedido.metodo === "whatsapp" && <p>Envie o pedido pelo WhatsApp e a equipe Meranno manda {forma === "pix" ? "o Pix" : "o link do cartão"} para você pagar.</p>}
-      {status === "aguardando_pagamento" && pedido.metodo !== "whatsapp" && (recusado
+      {porEmail && <p>Envie o pedido por e-mail para {EMPRESA.email} e a equipe Meranno responde com {forma === "pix" ? "o Pix" : "o link do cartão"} para você pagar.</p>}
+      {status === "aguardando_pagamento" && !porEmail && (recusado
         ? <p>O pagamento não foi aprovado. Você pode tentar de novo, com outro cartão ou com Pix.</p>
         : emAnalise ? <p>O pagamento está em análise no {provedor}. Assim que for aprovado, esta página muda sozinha quando você voltar a ela.</p>
           : <p>{primeiroNome ? `${primeiroNome}, falta` : "Falta"} só o pagamento para garantir as suas peças.</p>)}
       {status === "pago" && <p>Recebemos o pagamento{primeiroNome ? `, ${primeiroNome}` : ""}. Seu pedido está na nossa lista{chegada ? `, com entrega ${estimada ? "estimada" : "prevista"} até ${formatarDia(chegada)}` : ""}.</p>}
       {status === "em_separacao" && <p>As peças estão sendo separadas e embaladas. O código de rastreio aparece aqui, e chega no seu e-mail, quando o pedido sair.</p>}
       {status === "enviado" && <p>O pedido saiu{pedido.frete?.nome ? ` por ${pedido.frete.nome}` : ""}.{pedido.rastreio ? ` Com o código abaixo você vê, no site ${transportadora.nome === "Correios" ? "dos Correios" : `da ${transportadora.nome}`}, onde ele está.` : " O código de rastreio aparece aqui em breve."}</p>}
-      {status === "entregue" && <p>Esperamos que goste. Qualquer coisa, é só chamar no WhatsApp.</p>}
-      {status === "cancelado" && <p>Este pedido foi cancelado.{estorno ? ` O valor de ${formatPrice(estorno.valor)} voltou para onde você pagou (no cartão, como crédito na fatura).` : ""} Se foi engano, fale com a gente pelo WhatsApp.</p>}
+      {status === "entregue" && <p>Esperamos que goste. Qualquer coisa, é só escrever para a gente.</p>}
+      {status === "cancelado" && <p>Este pedido foi cancelado.{estorno ? ` O valor de ${formatPrice(estorno.valor)} voltou para onde você pagou (no cartão, como crédito na fatura).` : ""} Se foi engano, escreva para a gente.</p>}
     </div>
 
     {comprou && <section className="mt-10 max-w-2xl rounded-[28px] bg-[var(--vinho)] px-7 py-8 text-[var(--creme)] shadow-[0_24px_50px_-30px_rgba(85,30,43,.8)] md:px-9">
@@ -98,9 +99,9 @@ export async function PedidoVista({ pedido }: { pedido: Pedido }) {
     {pedido.rastreio && <Rastreio codigo={pedido.rastreio} transportadora={transportadora.nome} link={transportadora.link} />}
 
     <div className="mt-10 flex flex-wrap gap-3">
-      {status === "aguardando_pagamento" && pedido.metodo !== "whatsapp" && pagamentoOnline() && !expirado && !emAnalise && <PagarAgora id={pedido.id} />}
-      <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={`press label inline-flex min-h-12 items-center gap-2 rounded-full px-7 text-[12px] ${status === "aguardando_pagamento" && pedido.metodo === "whatsapp" ? "bg-[#1f9e55] text-white" : "border border-[var(--line)] text-[var(--ink)]"}`}>
-        {status === "aguardando_pagamento" && pedido.metodo === "whatsapp" ? "Enviar pelo WhatsApp" : "Falar no WhatsApp"} <ArrowRight size={14} />
+      {status === "aguardando_pagamento" && !porEmail && pagamentoOnline() && !expirado && !emAnalise && <PagarAgora id={pedido.id} />}
+      <a href={contato} className={`press label inline-flex min-h-12 items-center gap-2 rounded-full px-7 text-[12px] ${porEmail ? "bg-[var(--ink)] text-[var(--paper)]" : "border border-[var(--line)] text-[var(--ink)]"}`}>
+        {porEmail ? "Enviar por e-mail" : "Falar por e-mail"} <ArrowRight size={14} />
       </a>
       {podeCancelar && <CancelarPedido id={pedido.id} pago={status !== "aguardando_pagamento"} prazo={prazoCancelar} />}
     </div>
@@ -123,6 +124,6 @@ export async function PedidoVista({ pedido }: { pedido: Pedido }) {
       {pedido.endereco && <p className="sans mt-6 flex items-start gap-2 text-[13px] text-[var(--muted)]"><Check size={14} className="mt-0.5 shrink-0" />Entrega em {pedido.endereco.cidade}/{pedido.endereco.uf}, CEP {pedido.endereco.cep}</p>}
     </section>
 
-    <p className="sans mt-8 text-[12px] text-[var(--muted)]">A cada etapa você recebe um e-mail com o link desta página. Com a conta, os pedidos também ficam em <Link href="/meus-pedidos" className="underline underline-offset-2">Meus pedidos</Link>.</p>
+    <p className="sans mt-8 text-[12px] text-[var(--muted)]">A cada etapa você recebe um e-mail com o link desta página. Com a conta, os pedidos também ficam em <Link href="/meus-pedidos" className="underline underline-offset-2">Meus pedidos</Link>. Dúvidas: <a href={contato} className="underline underline-offset-2">{EMPRESA.email}</a>.</p>
   </div></main>;
 }

@@ -155,8 +155,9 @@ export function novoNumero() {
   return `MR-${[...bytes].map((b) => letras[b % letras.length]).join("")}`;
 }
 
-// The message a WhatsApp order opens with, for when online payment isn't connected yet.
-export function mensagemWhatsApp(pedido: Pick<Pedido, "numero" | "itens" | "frete" | "cupom" | "desconto_cupom" | "desconto_pix" | "total" | "metodo" | "endereco" | "cliente">, forma: "pix" | "cartao") {
+// The e-mail an order is sent by when online payment isn't connected (metodo "whatsapp", the name kept from when these
+// orders went by WhatsApp: it is what the orders already stored say).
+export function mensagemPedido(pedido: Pick<Pedido, "numero" | "itens" | "frete" | "cupom" | "desconto_cupom" | "desconto_pix" | "total" | "metodo" | "endereco" | "cliente">, forma: "pix" | "cartao") {
   const linhas = [
     `Olá, Meranno! Quero fechar o pedido ${pedido.numero}:`,
     ...pedido.itens.map((item) => `• ${item.quantidade}× ${item.nome} (${item.tamanho}${item.cor ? ` · ${item.cor}` : ""}) — ${formatPrice(item.preco * item.quantidade)}`),
@@ -170,9 +171,6 @@ export function mensagemWhatsApp(pedido: Pick<Pedido, "numero" | "itens" | "fret
   ];
   return linhas.join("\n");
 }
-
-export const WHATSAPP_NUMERO = "5511986464056";
-export const linkWhatsApp = (mensagem: string) => `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensagem)}`;
 
 // Applies what the payment provider says (read straight from it, never from the browser) to its order. Only a paid
 // payment of the full amount marks the order as paid; anything else is just noted. `pago` is the provider's own
