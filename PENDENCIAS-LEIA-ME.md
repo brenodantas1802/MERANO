@@ -2,7 +2,7 @@
 
 Atualizado em **6/12/2026, noite**. Só o que ainda falta. O que já foi feito (inclusive tudo de 26/11), as ferramentas e o passo a passo de como o site foi construído estão em [`docs/COMO-FIZEMOS-O-SITE.md`](docs/COMO-FIZEMOS-O-SITE.md).
 
-O site está no ar em https://merannoclothing.com.br e **aberto para todo mundo desde 6/12, 14h19** (a variável `PRE_VENDA` foi mudada na Vercel "para o Jun gravar vídeo"). **A abertura oficial é 7/12** (`ABERTURA_VENDA` em `src/lib/financeiro.ts`: pedidos antes disso contam como pré-venda no Financeiro). Para fechar de novo: `PRE_VENDA=1` na Vercel e publicar; aí quem não é da equipe vê "Coming soon" e a equipe entra por https://merannoclothing.com.br/equipe com o Google. O **Personalizador está aberto para qualquer conta desde 5/12, 19h** (a lista `PERSONALIZADOR_ACESSO` saiu da Vercel). **Toda estampa do Personalizador passa pela equipe antes da compra** (desde 5/12): o cliente envia para validação, vê "a equipe de supervisão da MERANNO vai verificar e validar a sua estampa em até 24 a 48 horas" e acompanha em Minha conta → Peças personalizadas. A equipe aprova ou recusa (com motivo, se quiser) em /admin → Estampas, onde as que esperam aparecem primeiro com o prazo. Só a aprovada vai para o carrinho. O site já sabe mandar e-mail (do contato.meranno@gmail.com) ao cliente quando a estampa é aprovada ou recusada, e à equipe quando chega estampa nova, mas **só começa a mandar depois que a senha de app do Gmail estiver na Vercel** (primeiro item abaixo); até lá o cliente vê tudo em Minha conta. Pagamento (Asaas), frete (SuperFrete) e e-mail de confirmação funcionando. As camisetas do catálogo custam **R$ 180**, de P a G (o GG saiu da loja em 5/12); a do Personalizador custa **R$ 215** (desde 5/12) e ainda vende GG. E-mail oficial de tudo da Meranno: `contato.meranno@gmail.com`. Senhas, tokens e chaves nunca vão por WhatsApp ou chat: vão direto no site onde são usados.
+O site está no ar em https://merannoclothing.com.br e **fechado ("Coming soon") desde 6/12 às 18h. Ele abre sozinho para todo mundo em 7/12 às 17h**, Personalizador incluído, sem precisar publicar nada: na Vercel, `PRE_VENDA=1` fecha e `SITE_ABRE_EM=2026-12-07T17:00:00-03:00` diz quando abre (o /admin → Equipe e contas mostra a hora). Até lá a equipe entra por https://merannoclothing.com.br/equipe com o Google. Para mudar a hora, troque `SITE_ABRE_EM` na Vercel e publique de novo. Os pedidos feitos antes de 7/12 contam como pré-venda no Financeiro (`ABERTURA_VENDA` em `src/lib/financeiro.ts`). O **Personalizador está aberto para qualquer conta desde 5/12, 19h** (a lista `PERSONALIZADOR_ACESSO` saiu da Vercel). **Toda estampa do Personalizador passa pela equipe antes da compra** (desde 5/12): o cliente envia para validação, vê "a equipe de supervisão da MERANNO vai verificar e validar a sua estampa em até 24 a 48 horas" e acompanha em Minha conta → Peças personalizadas. A equipe aprova ou recusa (com motivo, se quiser) em /admin → Estampas, onde as que esperam aparecem primeiro com o prazo. Só a aprovada vai para o carrinho. O site já sabe mandar e-mail (do contato.meranno@gmail.com) ao cliente quando a estampa é aprovada ou recusada, e à equipe quando chega estampa nova, mas **só começa a mandar depois que a senha de app do Gmail estiver na Vercel** (primeiro item abaixo); até lá o cliente vê tudo em Minha conta. Pagamento (Asaas), frete (SuperFrete) e e-mail de confirmação funcionando. As camisetas do catálogo custam **R$ 180**, de P a G (o GG saiu da loja em 5/12); a do Personalizador custa **R$ 215** (desde 5/12) e ainda vende GG. E-mail oficial de tudo da Meranno: `contato.meranno@gmail.com`. Senhas, tokens e chaves nunca vão por WhatsApp ou chat: vão direto no site onde são usados.
 
 **Pré-venda no fim de 26/11:** 16 das 31 pessoas da lista já entraram, 3 pedidos pagos (R$ 881,40) e 1 esperando pagamento.
 
@@ -63,7 +63,7 @@ Lista para ir marcando, com as fotos que estão hoje no site separadas por model
 
 ## Antes da venda aberta
 
-- [x] **Data de abertura: 7/12** (`ABERTURA_VENDA`). O site já está aberto desde 6/12 à tarde (veja o topo).
+- [x] **Data de abertura: 7/12 às 17h**: o site abre sozinho (veja o topo).
 - [x] **Antecipação no Asaas**: feita (6/12).
 - [x] **Limite do Provador: 250 por dia** no site todo e 20 por pessoa (6/12), contado no banco. Os donos seguem sem limite. **Agora vocês mesmos mudam** no `/admin` → **Limites** (Provador por dia e por pessoa, Personalizador por dia), e vale em até 30 segundos.
 - [x] **E-mail quando algo chega perto do limite** (6/12), para o contato.meranno@gmail.com:
@@ -72,6 +72,13 @@ Lista para ir marcando, com as fotos que estão hoje no site separadas por model
   - Banco de dados e arquivos do Supabase: com 80% do plano Pro (8 GB e 100 GB; hoje 14 MB e 70 MB). Conferido todo dia às 9h.
   - Vercel não entra: o site não consegue ler o uso dela. A Vercel avisa sozinha o dono da conta por e-mail.
   - Só começa a mandar com a senha de app do Gmail (primeiro item).
+
+## Feito em 6/12 (fim da noite)
+
+- **Provador: 5 provas por pessoa por dia**, contadas pela conta (sem conta, pela conexão). Quem passa vê "Você atingiu o limite de 5 provas por dia. Tente novamente amanhã." Uma prova que não gerou imagem não conta. O número muda em /admin → Limites.
+- **Meus pedidos**: cada pedido tem o botão "Acompanhar pedido", que abre a página do pedido com as etapas e o código de rastreio.
+- **Site fechado até 7/12 às 17h**, abrindo sozinho (veja o topo).
+- **Gastos lançados na Trajetória pessoal (o Jarvis)**: R$ 514,80 até 6/12; para o reembolso do Breno, R$ 512,82 (ou R$ 462,26 se os US$ 10 de 19/10 foram no cartão do Jun).
 
 ## Feito em 6/12 (noite)
 
