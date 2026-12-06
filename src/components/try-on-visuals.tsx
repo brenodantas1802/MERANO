@@ -10,10 +10,11 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 // The lookbook model as photographed, and the same photo dressed in each of our shirts by the site's own try-on
 // (2026-11-23), each laid over the original's frame so the before/after split lines up to the pixel.
 const MODEL = "/imagens/merano-assets/provador/modelo.webp";
-// Arancia left the before/after on 2026-12-05: its try-on picture shows the old art ("Verão brasileiro"); it comes back
-// with a new picture made on the right art.
-export const MODELO_VESTIDO = ["amore-black", "amore-white", "riviera", "why-not"];
-const vestido = (id: string) => `/imagens/merano-assets/provador/modelo-${id}.webp`;
+// Arancia's picture was made again on the right art on 2026-12-06 (the first one still had "Verão brasileiro"); it has a
+// new file name so no cached copy of the old one is served.
+export const MODELO_VESTIDO = ["amore-black", "amore-white", "arancia", "riviera", "why-not"];
+const ARQUIVO_VESTIDO: Record<string, string> = { arancia: "arancia-certa" };
+const vestido = (id: string) => `/imagens/merano-assets/provador/modelo-${ARQUIVO_VESTIDO[id] ?? id}.webp`;
 const nome = (id: string) => products.find((product) => product.id === id)?.name ?? "";
 const FAN = ["amore-black", "arancia", "why-not"].map((id) => SHIRT_STORIES.find((story) => story.id === id)!);
 

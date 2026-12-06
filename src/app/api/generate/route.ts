@@ -8,21 +8,36 @@ import { describeFit } from "@/lib/fit-description";
 import { viaGoogle } from "@/lib/owners";
 import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { createSecretClient } from "@/lib/supabase/publico";
 import { planTryOn, type ViewKey } from "@/lib/tryon";
 
 const IMAGE_MODEL = "openai/gpt-image-2.5-flare";
 const isRateLimited = createRateLimiter(5);
 const DAILY_LIMIT = 100;
+// Try-ons one person (one IP) can make in a day, so nobody uses up the whole site's day alone.
+const LIMITE_PESSOA_DIA = 20;
 const MAX_PHOTO_CHARS = 8_000_000;
 let daily = { day: "", count: 0 };
 
-// In-memory, so per server instance: a safety net against runaway API spend, not a hard quota.
-function isOverDailyLimit() {
+// The day's try-ons are counted in the database (provador_uso, since 2026-12-06), the same count for every server
+// instance: the site's total (DAILY_LIMIT) and each person's, by a hash of the IP (the IP itself is never stored). The
+// day turns at midnight in Brasília. If the database can't be reached, the old in-memory count (per instance) holds.
+function isOverDailyLimitMemoria() {
   const today = new Date().toISOString().slice(0, 10);
   if (daily.day !== today) daily = { day: today, count: 0 };
   if (daily.count >= DAILY_LIMIT) return true;
   daily.count += 1;
   return false;
+}
+async function contarProva(request: Request): Promise<"ok" | "dia" | "pessoa"> {
+  const db = createSecretClient();
+  if (db) {
+    const chave = "ip:" + createHash("sha256").update(`provador:${clientKey(request)}`).digest("hex").slice(0, 32);
+    const { data, error } = await db.rpc("provador_contar", { p_chave: chave, p_limite_pessoa: LIMITE_PESSOA_DIA, p_limite_dia: DAILY_LIMIT });
+    if (!error && (data === "ok" || data === "dia" || data === "pessoa")) return data;
+    console.error("provador_contar failed:", error?.message);
+  }
+  return isOverDailyLimitMemoria() ? "dia" : "ok";
 }
 
 // Who tries on with no limits (owner's request, 2026-11-23, while the try-on is being tuned): the owner Breno, signed in
@@ -106,7 +121,11 @@ export async function POST(request: Request) {
   if (!product) {
     return NextResponse.json({ error: "Camisa não encontrada." }, { status: 404 });
   }
-  if (!livre && isOverDailyLimit()) {
+  const cota = livre ? "ok" : await contarProva(request);
+  if (cota === "pessoa") {
+    return NextResponse.json({ error: "Você já usou as provas de hoje. Amanhã tem mais." }, { status: 429 });
+  }
+  if (cota === "dia") {
     return NextResponse.json({ error: "O provador atingiu o limite de uso de hoje. Tente novamente amanhã." }, { status: 429 });
   }
 
