@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { HeroTopo } from "@/components/hero-topo";
 import { SeasonShirtTile } from "@/components/season-shirt-tile";
 import { ProductShelf } from "@/components/product-shelf";
-import { BeforeAfter, MODELO_VESTIDO } from "@/components/try-on-visuals";
+import { BeforeAfter, TelaProvador } from "@/components/try-on-visuals";
 import { FOTOS_VIDA, VidaReal } from "@/components/vida-real";
 import { JsonLd } from "@/components/json-ld";
 import { DADOS_DA_MARCA } from "@/lib/seo";
@@ -19,11 +19,21 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 // Amore White and Why not, and in the last space the custom tee: the Personalizador's house prints on a 3D shirt.
 const VITRINE = ["amore-black", "arancia", "riviera", "amore-white", "why-not"];
 
-// The two halves at the end of the home, Provador then Personalizador (owners, 2026-12-06, after the Parla site): a
-// full-height picture on one side and, on a beige half, the title, three small cards and a dark button. They replaced
-// two black banners the owners found heavy; what they liked stays: the model changing tees and the big tennis tee.
+// The two halves at the end of the home, Provador then Personalizador (owners, 2026-12-06, after the Parla site): on one
+// side the tool as it looks, small, and on a beige half the title, three small cards and a dark button. They replaced two
+// black banners the owners found heavy. Each has its numbered heading, like the sections above, so the two don't run
+// into one block; on phones the paddings are short, to scroll less.
 const BOTAO = "label press inline-flex h-12 items-center justify-center bg-[var(--ink)] px-9 text-[12px] text-[var(--paper)] transition-opacity hover:opacity-85";
 const CARTAO = "relative block aspect-[3/4] overflow-hidden bg-[var(--bege-fundo)]";
+const METADE_TELA = "flex items-center justify-center bg-[var(--bege-fundo)] px-5 py-8 md:px-12 md:py-14";
+const METADE_TEXTO = "flex flex-col justify-center bg-[var(--bege)] px-6 py-9 md:px-14 md:py-14 lg:px-20";
+
+function Cabecalho({ numero, titulo }: { numero: string; titulo: string }) {
+  return <>
+    <div className="mb-1 px-6 md:px-12"><h2 className="secao"><b>{numero} /</b>{titulo}</h2></div>
+    <div className="rule-latao mx-6 mb-4 w-16 md:mx-12" />
+  </>;
+}
 
 function BannerProvador() {
   const passos = [
@@ -31,24 +41,21 @@ function BannerProvador() {
     { titulo: "Envie sua foto", visual: <Image src="/imagens/merano-assets/provador/modelo.webp" alt="" fill sizes="(min-width: 768px) 14vw, 30vw" className="object-cover object-top" /> },
     { titulo: "Compare o antes e o depois", visual: <span className="absolute inset-0"><BeforeAfter className="h-full w-full" /></span> },
   ];
-  return <section className="mt-12 grid md:mt-16 md:grid-cols-2">
-    {/* The model as photographed on the left half and wearing our tees in turn on the right. */}
-    <div className="relative aspect-[4/5] md:order-2 md:aspect-auto md:min-h-[760px]">
-      <div className="absolute inset-0"><BeforeAfter vestidos={MODELO_VESTIDO} rotulo className="h-full w-full" /></div>
-      <span className="label absolute left-4 top-4 bg-[rgba(255,255,255,.9)] px-2.5 py-1 text-[10px] text-[#141110]">Antes</span>
-      <span className="label absolute right-4 top-4 bg-[rgba(255,255,255,.9)] px-2.5 py-1 text-[10px] text-[#141110]">Depois</span>
-    </div>
-    <div className="flex flex-col justify-center bg-[var(--bege)] px-6 py-12 md:order-1 md:px-14 md:py-16 lg:px-20">
-      <p className="label text-[12px] text-[var(--muted)]">Provador virtual</p>
-      <h2 className="display mt-2 text-[clamp(2.6rem,6vw,5rem)] leading-[.95]">Veja em você.</h2>
-      <p className="sans mt-4 max-w-sm text-[15px] text-[var(--muted)]">A sua foto vestindo a nossa camiseta, antes de comprar.</p>
-      <ol className="mt-8 grid grid-cols-3 gap-2 md:gap-3">
-        {passos.map((passo, indice) => <li key={passo.titulo}>
-          <span className={CARTAO} aria-hidden>{passo.visual}</span>
-          <p className="sans mt-2 text-[12px] leading-snug md:text-[13px]"><span className="text-[var(--muted)]">{indice + 1}.</span> {passo.titulo}</p>
-        </li>)}
-      </ol>
-      <Link href="/provador" className={`${BOTAO} mt-9 self-start`}>Experimentar</Link>
+  return <section className="pt-12 md:pt-16">
+    <Cabecalho numero="03" titulo="Provador virtual" />
+    <div className="grid px-1 md:grid-cols-2">
+      <div className={`${METADE_TELA} md:order-2`}><TelaProvador /></div>
+      <div className={`${METADE_TEXTO} md:order-1`}>
+        <h3 className="display text-[clamp(2.6rem,6vw,5rem)] leading-[.95]">Veja em você.</h3>
+        <p className="sans mt-4 max-w-sm text-[15px] text-[var(--muted)]">A sua foto vestindo a nossa camiseta, antes de comprar.</p>
+        <ol className="mt-6 grid grid-cols-3 gap-2 md:mt-8 md:gap-3">
+          {passos.map((passo, indice) => <li key={passo.titulo}>
+            <span className={CARTAO} aria-hidden>{passo.visual}</span>
+            <p className="sans mt-2 text-[12px] leading-snug md:text-[13px]"><span className="text-[var(--muted)]">{indice + 1}.</span> {passo.titulo}</p>
+          </li>)}
+        </ol>
+        <Link href="/provador" className={`${BOTAO} mt-7 self-start md:mt-9`}>Experimentar</Link>
+      </div>
     </div>
   </section>;
 }
@@ -57,13 +64,13 @@ function BannerProvador() {
 // the Costas/Frente switch and some of the fabric colours. Light like the editor, in both themes.
 const CORES_TECIDO = ["#F6F2E6", "#0A0A0A", "#31426B", "#4D5D55", "#5C3A29"];
 function TelaPersonalizador() {
-  return <div className="w-full max-w-[540px] overflow-hidden rounded-[12px] bg-white text-[#141110] shadow-[0_30px_60px_-30px_rgba(20,17,16,.35)]">
+  return <div className="w-full max-w-[300px] overflow-hidden rounded-[12px] bg-white md:max-w-[460px] text-[#141110] shadow-[0_30px_60px_-30px_rgba(20,17,16,.35)]">
     <div className="flex items-center justify-between gap-3 border-b border-[#ECE8E1] px-3 py-2.5 md:px-4 md:py-3">
       <span className="sans flex rounded-full bg-[#F3F0EA] p-1 text-[10px] uppercase tracking-[.12em] md:text-[11px]">
         <span className="rounded-full bg-white px-3 py-1 shadow-sm">Costas</span>
         <span className="px-3 py-1 text-[#6B6560]">Frente</span>
       </span>
-      <span className="sans text-[10px] uppercase tracking-[.12em] text-[#6B6560] md:text-[11px]">Oversized · Off White</span>
+      <span className="sans whitespace-nowrap text-[10px] uppercase tracking-[.12em] text-[#6B6560] md:text-[11px]"><span className="max-md:hidden">Oversized · </span>Off White</span>
     </div>
     <div className="relative mx-auto aspect-[1000/1088] w-[94%]">
       <Image src="/imagens/merano-assets/recortes/casa-match-point-1000.webp" alt="Camiseta oversized off white com a estampa Match Point nas costas, aberta no Personalizador" fill sizes="(min-width: 768px) 40vw, 90vw" className="object-contain" />
@@ -88,15 +95,16 @@ const ESTAMPAS_DA_CASA = [
 
 function BannerPersonalizador() {
   const preco = formatPrice(precoPersonalizada());
-  return <section className="grid md:grid-cols-2">
-    <div className="flex items-center justify-center bg-[var(--bege-fundo)] px-5 py-10 md:min-h-[760px] md:px-12 md:py-16">
+  return <section className="pt-14 md:pt-20">
+    <Cabecalho numero="04" titulo="Personalizador" />
+    <div className="grid px-1 md:grid-cols-2">
+    <div className={METADE_TELA}>
       <TelaPersonalizador />
     </div>
-    <div className="flex flex-col justify-center bg-[var(--bege)] px-6 py-12 md:px-14 md:py-16 lg:px-20">
-      <p className="label text-[12px] text-[var(--muted)]">Personalizador</p>
-      <h2 className="display mt-2 text-[clamp(2.6rem,6vw,5rem)] leading-[.95]">Crie a sua estampa.</h2>
+    <div className={METADE_TEXTO}>
+      <h3 className="display text-[clamp(2.6rem,6vw,5rem)] leading-[.95]">Crie a sua estampa.</h3>
       <p className="sans mt-4 max-w-sm text-[15px] text-[var(--muted)]">Descreva a ideia, envie uma imagem ou comece por uma estampa da casa.</p>
-      <p className="label mt-8 text-[11px] text-[var(--muted)]">Estampas da casa</p>
+      <p className="label mt-6 text-[11px] text-[var(--muted)] md:mt-8">Estampas da casa</p>
       <ul className="mt-3 grid grid-cols-3 gap-2 md:gap-3">
         {ESTAMPAS_DA_CASA.map((estampa) => <li key={estampa.id}>
           <Link href="/personalizar-estampa" className="group block">
@@ -108,7 +116,8 @@ function BannerPersonalizador() {
           </Link>
         </li>)}
       </ul>
-      <Link href="/personalizar-estampa" className={`${BOTAO} mt-9 self-start`}>Criar a minha</Link>
+      <Link href="/personalizar-estampa" className={`${BOTAO} mt-7 self-start md:mt-9`}>Criar a minha</Link>
+    </div>
     </div>
   </section>;
 }

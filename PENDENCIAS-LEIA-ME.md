@@ -18,6 +18,12 @@ O site está no ar em https://merannoclothing.com.br e **aberto para todo mundo 
   - Na Vercel: projeto merano → Settings → Environment Variables → nova variável `GMAIL_SENHA_APP` com essas 16 letras, em Production. Depois pedir ao Claude para publicar de novo; ele testa.
   - A senha vai direto na Vercel, nunca por WhatsApp ou chat.
   - Sem ela, nenhum e-mail do site sai: confirmação e andamento do pedido, estampa aprovada ou recusada, e os avisos de limite para a equipe.
+- [ ] **Pedir ao Google para ler a página inicial de novo** (para o logo aparecer no lugar do globo) · Breno · 2 min
+  - O ícone da Meranno já está no site (favicon desde 5/12); o Google só ainda não atualizou, porque o site ficou fechado até 6/12.
+  - Google Search Console (search.google.com/search-console) → propriedade merannoclothing.com.br → **Inspeção de URL** → colar `https://merannoclothing.com.br/` → **Solicitar indexação**.
+  - Pode levar de alguns dias a algumas semanas para o globo virar o logo na busca.
+- [ ] **Mandar as fotos dos modelos de costas** com Already Late, Verano e Lírio Azul (arquivo, não print) · Breno
+  - Entram nos cartões "Estampas da casa" da página inicial, no lugar das camisetas sozinhas. Colocar na pasta `entregas` do projeto ou no Drive.
 - [ ] **Testar um estorno com dinheiro de verdade** · Breno · 10 min
   - Cupom de 90% no `/admin` → compra no Pix → **Cancelar e estornar** no pedido → conferir se o Pix volta. Apagar o cupom depois.
   - 29/11 o Asaas recusou o estorno do MR-R7AK6J porque a conta ainda não estava aprovada. Se a antecipação já saiu, a conta deve estar aprovada: vale testar agora.
@@ -76,7 +82,7 @@ Lista para ir marcando, com as fotos que estão hoje no site separadas por model
 ## Feito em 6/12 (fim da noite)
 
 - **Site aberto** para todo mundo (6/12, ~20h).
-- **Home nova no fim da página, no estilo da Parla**: o Provador e o Personalizador viraram duas metades (foto inteira de um lado; do outro, fundo bege com título, três cartões e botão escuro). No Provador fica o modelo trocando de camiseta; no Personalizador, a tela do editor com a Match Point grande e três estampas da casa (Already Late, Verano, Lírio Azul) com o preço. **Falta**: as fotos dos modelos de costas com essas três camisetas, para entrar no lugar das camisetas sozinhas.
+- **Home nova no fim da página, no estilo da Parla**: "03 / Provador virtual" e "04 / Personalizador", cada um em duas metades (de um lado a tela da ferramenta, pequena; do outro, fundo bege com título, três cartões e botão escuro), com espaço entre os dois. No Provador, a tela mostra o modelo trocando de camiseta e, embaixo, as 5 camisetas para escolher (o modelo gigante ocupando meia tela saiu, a pedido do Breno). No Personalizador, a tela do editor com a Match Point grande e três estampas da casa com o preço. Falta: as fotos dos modelos (item lá em cima).
 - **Personalizador mais leve no computador**: mover e mudar o tamanho da estampa não trava nem pisca mais. No celular ainda falta melhorar.
 - **Enviar para validação** aceita a arte inteira de 300 DPI (antes falhava acima de 12 MB).
 - **Sem WhatsApp no site** (a Meranno ainda não tem número próprio): a bolinha verde saiu (fica só a do Instagram), e todo contato do cliente vai para o e-mail contato.meranno@gmail.com: página Contato, página do pedido ("Falar por e-mail"), Trocas, Termos, mensagens de erro e o e-mail de pedido entregue. O botão de WhatsApp do /admin, para a equipe chamar o cliente, continua. Quando tiver número, é só pedir para voltar.
