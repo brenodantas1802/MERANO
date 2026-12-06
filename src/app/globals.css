@@ -237,10 +237,12 @@ html.entrada .veu-entrada { display: flex; }
 .painel .painel-bloco h2.display { font-size: clamp(2.4rem, 7vw, 3.75rem); line-height: .95; }
 
 /* Home cover (components/hero-topo.tsx, capa-video.tsx): the darkened poker video over its own first frame (a still in
-   a <picture>). Computers: the whole screen. Phones: a 4:5 frame with its own crop of the video (owners, 2026-11-23:
+   a <picture>). Computers: the screen minus a strip, so the next section shows. Phones: a 4:5 frame with its own crop of the video (owners, 2026-11-23:
    a landscape video stretched over a tall screen showed only a blurred sleeve). Reduced motion: the still only. */
 .capa-midia { position: absolute; inset: 0; }
 .capa-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Computers: the cover is shorter than the screen, so the crop takes more of the top (dark wall) than of the table. */
+@media (min-width: 768px) { .capa-video { object-position: 50% 65%; } }
 @media (prefers-reduced-motion: reduce) {
 	video.capa-video { display: none; }
 }

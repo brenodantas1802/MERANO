@@ -13,18 +13,20 @@ import { usarPrecos } from "@/lib/precos-servidor";
 import { PagarAgora } from "./pagar-agora";
 import { CancelarPedido } from "./cancelar";
 import { clientePodeCancelar, PRAZO_CANCELAMENTO_HORAS } from "@/lib/pedido-status";
+import { transportadoraDoPedido } from "@/lib/rastreio";
+import { Rastreio } from "./rastreio";
 
 export const metadata: Metadata = { title: "Seu pedido | MERANNO", robots: { index: false, follow: false } };
 
 // An order's own page: where the payment provider sends the customer back, and the link to follow the order later.
 // The address is the order's random id, so only whoever got the link sees it.
 const ETAPAS: StatusPedido[] = ["aguardando_pagamento", "pago", "em_separacao", "enviado", "entregue"];
-const ROTULO: Partial<Record<StatusPedido, string>> = { aguardando_pagamento: "Pedido feito", pago: "Pago", em_separacao: "Separação", enviado: "Enviado", entregue: "Entregue" };
+const ROTULO: Partial<Record<StatusPedido, string>> = { aguardando_pagamento: "Pedido feito", pago: "Pago", em_separacao: "Em preparo", enviado: "Enviado", entregue: "Entregue" };
 
 const TITULO: Record<StatusPedido, [string, string]> = {
   aguardando_pagamento: ["Pedido registrado.", "Falta o pagamento."],
   pago: ["Pagamento confirmado.", "Obrigado."],
-  em_separacao: ["Seu pedido", "está sendo separado."],
+  em_separacao: ["Seu pedido", "está em preparo."],
   enviado: ["Seu pedido", "está a caminho."],
   entregue: ["Pedido entregue.", "Aproveite."],
   cancelado: ["Pedido cancelado.", ""],
@@ -63,6 +65,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedido/[id]">) 
   const podeCancelar = clientePodeCancelar(pedido);
   const prazoCancelar = new Date(Date.parse(pedido.criado_em) + PRAZO_CANCELAMENTO_HORAS * 3600e3).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(", ", " às ");
   const estorno = pedido.pagamento?.estorno;
+  const transportadora = transportadoraDoPedido(pedido.frete);
   await usarPrecos();
   // Pre-sale price under the launch price (personalised tees too), plus coupon and Pix discounts.
   const precoCheio = pedido.itens.reduce((total, item) => {
@@ -97,8 +100,8 @@ export default async function PedidoPage({ params }: PageProps<"/pedido/[id]">) 
         : emAnalise ? <p>O pagamento está em análise no {provedor}. Assim que for aprovado, esta página muda sozinha quando você voltar a ela.</p>
           : <p>{primeiroNome ? `${primeiroNome}, falta` : "Falta"} só o pagamento para garantir as suas peças.</p>)}
       {status === "pago" && <p>Recebemos o pagamento{primeiroNome ? `, ${primeiroNome}` : ""}. Seu pedido está na nossa lista{chegada ? `, com entrega ${estimada ? "estimada" : "prevista"} até ${formatarDia(chegada)}` : ""}.</p>}
-      {status === "em_separacao" && <p>As peças estão sendo separadas e embaladas. O código de rastreio aparece aqui quando o pedido sair.</p>}
-      {status === "enviado" && <p>O pedido saiu{pedido.frete?.nome ? ` por ${pedido.frete.nome}` : ""}.{pedido.rastreio ? "" : " O código de rastreio aparece aqui em breve."}</p>}
+      {status === "em_separacao" && <p>As peças estão sendo separadas e embaladas. O código de rastreio aparece aqui, e chega no seu e-mail, quando o pedido sair.</p>}
+      {status === "enviado" && <p>O pedido saiu{pedido.frete?.nome ? ` por ${pedido.frete.nome}` : ""}.{pedido.rastreio ? ` Com o código abaixo você vê, no site ${transportadora.nome === "Correios" ? "dos Correios" : `da ${transportadora.nome}`}, onde ele está.` : " O código de rastreio aparece aqui em breve."}</p>}
       {status === "entregue" && <p>Esperamos que goste. Qualquer coisa, é só chamar no WhatsApp.</p>}
       {status === "cancelado" && <p>Este pedido foi cancelado.{estorno ? ` O valor de ${formatPrice(estorno.valor)} voltou para onde você pagou (no cartão, como crédito na fatura).` : ""} Se foi engano, fale com a gente pelo WhatsApp.</p>}
     </div>
@@ -110,7 +113,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedido/[id]">) 
       {chegada && <p className="sans mt-6 inline-flex rounded-full border border-[var(--latao)]/60 px-4 py-2 text-[12px] uppercase tracking-[.14em]">{estimada ? "Estimativa de entrega" : "Entrega prevista"}: até {formatarDia(chegada, { semana: false })}</p>}
     </section>}
 
-    {pedido.rastreio && <p className="mt-6 rounded-[18px] border border-[var(--line)] bg-white/50 px-5 py-4"><span className="sans block text-[11px] uppercase tracking-[.14em] text-[var(--muted)]">Código de rastreio</span><b className="mt-1 block select-all text-lg tracking-[.06em]">{pedido.rastreio}</b></p>}
+    {pedido.rastreio && <Rastreio codigo={pedido.rastreio} transportadora={transportadora.nome} link={transportadora.link} />}
 
     <div className="mt-10 flex flex-wrap gap-3">
       {status === "aguardando_pagamento" && pedido.metodo !== "whatsapp" && pagamentoOnline() && !expirado && !emAnalise && <PagarAgora id={pedido.id} />}
@@ -138,6 +141,6 @@ export default async function PedidoPage({ params }: PageProps<"/pedido/[id]">) 
       {pedido.endereco && <p className="sans mt-6 flex items-start gap-2 text-[13px] text-[var(--muted)]"><Check size={14} className="mt-0.5 shrink-0" />Entrega em {pedido.endereco.cidade}/{pedido.endereco.uf}, CEP {pedido.endereco.cep}</p>}
     </section>
 
-    <p className="sans mt-8 text-[12px] text-[var(--muted)]">Guarde o link desta página para acompanhar o pedido.</p>
+    <p className="sans mt-8 text-[12px] text-[var(--muted)]">A cada etapa você recebe um e-mail com o link desta página. Com a conta, os pedidos também ficam em <Link href="/meus-pedidos" className="underline underline-offset-2">Meus pedidos</Link>.</p>
   </div></main>;
 }

@@ -3,6 +3,8 @@ import { z } from "zod";
 import { AVISO_CEP_RECUSADO, CepRecusado, cotarFrete, freteConfigurado, freteExemplo, type OpcaoFrete } from "@/lib/frete";
 import { formatPrice, getProduct, getProductPrice, precoPersonalizada } from "@/lib/products";
 import type { StatusPedido } from "@/lib/pedido-status";
+import { depois } from "@/lib/avisos";
+import { avisarClientePedido } from "@/lib/email-pedido";
 
 // Orders from the payment page (table `pedidos`, server only through the secret key). Everything that costs money is
 // worked out here from the catalogue, the coupon table and a fresh shipping quote: nothing the browser sends about
@@ -183,6 +185,13 @@ export async function registrarPagamento(admin: SupabaseClient, pagamento: { id:
   const agora = new Date().toISOString();
   const registro = { ...pedido.pagamento, id: pagamento.id, provedor: pagamento.provedor ?? pedido.pagamento?.provedor, status: pagamento.status, metodo: pagamento.metodo, atualizado: agora, ...(pagamento.detalhes ? { detalhes: pagamento.detalhes } : {}),
     ...(novoStatus === "pago" && pedido.status !== "pago" ? { pago_em: agora } : {}) };
-  await admin.from("pedidos").update({ status: novoStatus, pagamento: registro, atualizado_em: agora }).eq("id", pedido.id);
+  // Becoming paid only from "waiting" (the notification and the customer's return can both arrive): whichever does it
+  // first sends the confirmation e-mail, once.
+  const virouPago = novoStatus === "pago" && pedido.status === "aguardando_pagamento";
+  const mudanca = { status: novoStatus, pagamento: registro, atualizado_em: agora };
+  if (virouPago) {
+    const { data: mudou } = await admin.from("pedidos").update(mudanca).eq("id", pedido.id).eq("status", "aguardando_pagamento").select("id");
+    if (mudou?.length) depois(() => avisarClientePedido(admin, pedido.id, "pago"));
+  } else await admin.from("pedidos").update(mudanca).eq("id", pedido.id);
   return novoStatus as StatusPedido;
 }

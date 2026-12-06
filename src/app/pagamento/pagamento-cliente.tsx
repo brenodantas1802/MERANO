@@ -395,10 +395,10 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
               </div>
             </section>
 
-            {/* No exchanges (owners, 2026-11-22): said plainly before paying, and the customer confirms it. */}
+            {/* No exchanges (owners, 2026-11-22), but the 7-day return (CDC art. 49): said plainly before paying, and the customer confirms it. */}
             <label className="flex cursor-pointer items-start gap-3 text-[14px] leading-relaxed">
               <input type="checkbox" required name="sem-trocas" className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[var(--vinho)]" />
-              <span><b className="font-semibold">A Meranno não faz trocas</b> de tamanho, cor ou modelo. Confira o tamanho na tabela de medidas. Desistência em até 7 dias e peças com defeito: veja a <Link href="/trocas" target="_blank" className="underline underline-offset-2">página Trocas</Link>.</span>
+              <span><b className="font-semibold">A Meranno não faz troca</b> de tamanho, cor ou modelo: confira o tamanho na tabela de medidas. Você pode devolver em até 7 dias depois de receber, com o valor de volta. Veja <Link href="/trocas" target="_blank" className="underline underline-offset-2">Trocas e devoluções</Link>.</span>
             </label>
 
             {erro && <p role="alert" className="rounded-[10px] border border-[#8a3a2c]/30 bg-[#8a3a2c]/5 px-5 py-4 text-[14px] text-[#8a3a2c]">{erro}</p>}
@@ -411,7 +411,7 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
             </div>
 
             <nav aria-label="Políticas" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[var(--line)] pt-5 text-[13px]">
-              {[["/trocas", "Trocas"], ["/entrega", "Entrega"], ["/privacidade", "Privacidade"], ["/termos", "Termos"]].map(([href, nome]) => <Link key={href} href={href} target="_blank" className="underline underline-offset-2 hover:text-[var(--vinho)]">{nome}</Link>)}
+              {[["/trocas", "Trocas e devoluções"], ["/entrega", "Entrega"], ["/privacidade", "Privacidade"], ["/termos", "Termos"]].map(([href, nome]) => <Link key={href} href={href} target="_blank" className="underline underline-offset-2 hover:text-[var(--vinho)]">{nome}</Link>)}
             </nav>
           </form>
         </div>

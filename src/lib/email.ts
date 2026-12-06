@@ -8,10 +8,12 @@ import { EMPRESA, SITE_URL } from "@/lib/empresa";
 // Gmail sends. Without the password nothing is sent and everything else works as before: the customer still sees the
 // answer in Minha conta. Gmail sends up to 500 e-mails a day from one account.
 const remetente = () => process.env.GMAIL_USUARIO || EMPRESA.email;
+const senhaApp = () => process.env.GMAIL_SENHA_APP?.replace(/\s/g, "") ?? "";
+export const emailLigado = () => senhaApp() !== "";
 
 let transporte: Transporter | null = null;
 function conectar() {
-  const senha = process.env.GMAIL_SENHA_APP?.replace(/\s/g, "");
+  const senha = senhaApp();
   if (!senha) return null;
   transporte ??= nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: remetente(), pass: senha } });
   return transporte;
@@ -20,11 +22,11 @@ function conectar() {
 const escapar = (texto: string) => texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 type Anexo = { nome: string; conteudo: Buffer };
-type Mensagem = { para: string; assunto: string; paragrafos: string[]; botao?: { texto: string; link: string }; foto?: Anexo; responderPara?: string };
+type Mensagem = { para: string; assunto: string; paragrafos: string[]; botao?: { texto: string; link: string }; foto?: Anexo; responderPara?: string; destaque?: { rotulo: string; valor: string } };
 
 // One plain layout for every e-mail, like the site: the wordmark, the text, an optional picture of the tee and one
 // button. Each paragraph is plain text (escaped here).
-function montar({ paragrafos, botao, foto }: Mensagem) {
+function montar({ paragrafos, botao, foto, destaque }: Mensagem) {
   const fonte = "font-family:Helvetica,Arial,sans-serif";
   const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#f4f4f2;padding:32px 16px;${fonte};color:#141110">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
@@ -32,10 +34,11 @@ function montar({ paragrafos, botao, foto }: Mensagem) {
 <tr><td style="font-size:22px;letter-spacing:.28em;font-weight:700;padding-bottom:24px">MERANNO</td></tr>
 ${foto ? `<tr><td style="padding-bottom:24px"><img src="cid:foto" alt="" width="456" style="display:block;width:100%;max-width:456px;height:auto;border-radius:12px;background:#f4f4f2"></td></tr>` : ""}
 ${paragrafos.map((p) => `<tr><td style="font-size:15px;line-height:1.55;padding-bottom:14px">${escapar(p)}</td></tr>`).join("\n")}
+${destaque ? `<tr><td style="padding:4px 0 18px"><div style="border:1px solid #e6e4e0;border-radius:12px;padding:14px 18px"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6b6560">${escapar(destaque.rotulo)}</div><div style="font-size:20px;letter-spacing:.06em;font-weight:700;padding-top:4px">${escapar(destaque.valor)}</div></div></td></tr>` : ""}
 ${botao ? `<tr><td style="padding:10px 0 6px"><a href="${escapar(botao.link)}" style="display:inline-block;background:#141110;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:.14em;text-transform:uppercase;padding:14px 22px">${escapar(botao.texto)}</a></td></tr>` : ""}
 <tr><td style="font-size:12px;color:#6b6560;padding-top:26px;border-top:1px solid #e6e4e0">MERANNO · <a href="${SITE_URL}" style="color:#6b6560">${EMPRESA.site}</a> · ${EMPRESA.email}</td></tr>
 </table></td></tr></table></body></html>`;
-  const texto = [...paragrafos, ...(botao ? [`${botao.texto}: ${botao.link}`] : []), "", `MERANNO · ${EMPRESA.site}`].join("\n\n");
+  const texto = [...paragrafos, ...(destaque ? [`${destaque.rotulo}: ${destaque.valor}`] : []), ...(botao ? [`${botao.texto}: ${botao.link}`] : []), "", `MERANNO · ${EMPRESA.site}`].join("\n\n");
   return { html, texto };
 }
 

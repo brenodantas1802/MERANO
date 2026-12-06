@@ -18,4 +18,4 @@ export const EMPRESA = {
 export const SITE_URL = "https://merannoclothing.com.br";
 
 // The date the Terms and the Privacy page were last rewritten, shown at the end of both.
-export const TERMOS_ATUALIZADOS_EM = "30 de novembro de 2026";
+export const TERMOS_ATUALIZADOS_EM = "6 de dezembro de 2026";

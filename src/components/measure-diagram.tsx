@@ -15,7 +15,11 @@ const LINES = {
   comprimento: { d: "M236 22V888", ticks: "M221 22h30M221 888h30", label: { x: 236, y: 610 }, name: "Comprimento" },
 } as const;
 
-const draw = (delay: number) => ({ initial: { pathLength: 0, opacity: 0 }, whileInView: { pathLength: 1, opacity: 1 }, viewport: { once: true }, transition: { pathLength: { duration: 1, ease: "easeInOut" as const, delay }, opacity: { duration: 0.2, delay } } });
+// The lines fade in one after the other once the drawing is on screen. The trigger is the whole drawing (the <svg>),
+// not each line: a straight line has no height (or no width), and Safari on the MacBook never reported such a line as
+// on screen, so the lines stayed invisible there (owners, 2026-12-06). No pathLength drawing either, which also
+// replaced the dotted pattern with a solid line.
+const surgir = (delay: number) => ({ escondida: { opacity: 0 }, visivel: { opacity: 1, transition: { duration: 0.5, delay } } });
 const cm = (value: number) => String(value).replace(".", ",");
 
 // Pass `size` to drive it from outside (it then shows no size buttons of its own).
@@ -30,12 +34,12 @@ export function MeasureDiagram({ className = "", size: controlled }: { className
       <div className="relative mx-auto w-full max-w-[34rem]">
         {/* eslint-disable-next-line @next/next/no-img-element -- transparent cutout drawn under the measurement lines */}
         <img src="/imagens/camiseta-regular-frente.webp" width={W} height={H} alt="Camiseta regular Meranno de frente, com as medidas de tórax, barra e comprimento" className="h-auto w-full drop-shadow-[0_30px_30px_rgba(0,0,0,.35)]" />
-        <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" fill="none" strokeLinecap="round" aria-hidden>
-          {(Object.keys(LINES) as (keyof typeof LINES)[]).map((key, index) => <g key={key}>
-            <motion.path {...draw(0.3 + index * 0.3)} d={LINES[key].d} stroke="var(--vinho)" strokeWidth={4} strokeDasharray="3 12" />
-            <motion.path {...draw(0.2 + index * 0.3)} d={LINES[key].ticks} stroke="var(--vinho)" strokeWidth={4} />
-          </g>)}
-        </svg>
+        <motion.svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" fill="none" strokeLinecap="round" aria-hidden initial="escondida" whileInView="visivel" viewport={{ once: true }}>
+          {(Object.keys(LINES) as (keyof typeof LINES)[]).map((key, index) => <motion.g key={key} variants={surgir(0.2 + index * 0.3)}>
+            <path d={LINES[key].d} stroke="var(--vinho)" strokeWidth={4} strokeDasharray="3 12" />
+            <path d={LINES[key].ticks} stroke="var(--vinho)" strokeWidth={4} />
+          </motion.g>)}
+        </motion.svg>
         {(Object.keys(LINES) as (keyof typeof LINES)[]).map((key, index) => {
           const { label, name } = LINES[key];
           return <motion.div key={key} initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.45, delay: 0.7 + index * 0.3 }} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${(label.x / W) * 100}%`, top: `${(label.y / H) * 100}%` }}>

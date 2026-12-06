@@ -11,17 +11,18 @@ export const metadata: Metadata = { title: "Sobre nós | MERANNO" };
 
 const steps = [
   { n: "01", title: "Você escolhe", text: "Você escolhe a estampa e o tamanho na página do produto. O Meranno Fit ajuda a acertar o tamanho." },
-  { n: "02", title: "A gente separa", text: "Assim que o pagamento é confirmado, a sua peça é conferida e embalada com cuidado." },
-  { n: "03", title: "A peça encontra você", text: "O pedido segue para envio e o código de rastreio chega direto no seu e-mail." },
+  { n: "02", title: "Nós preparamos", text: "Assim que o pagamento é confirmado, a sua peça é conferida e embalada com cuidado." },
+  { n: "03", title: "A peça chega até você", text: "O pedido segue para envio, e você acompanha cada etapa por e-mail, com o código de rastreio." },
 ];
 
 const faqs = [
-  { question: "Quanto tempo leva a entrega?", answer: "O prazo do transporte aparece no pagamento, calculado pelo seu CEP, junto com o valor do frete." },
-  { question: "Posso acompanhar o andamento do meu pedido?", answer: "Sim. Você recebe o código de rastreio por e-mail assim que o pedido for despachado." },
-  { question: "E se eu precisar trocar o tamanho depois?", answer: "Não fazemos trocas. Por isso a tabela de medidas e o Meranno Fit estão em cada peça: confira antes de comprar." },
+  { question: "Quanto tempo leva a entrega?", answer: "O prazo de entrega aparece no pagamento, calculado pelo seu CEP, junto com o valor do frete." },
+  { question: "Posso acompanhar o andamento do meu pedido?", answer: "Sim. Você recebe um e-mail a cada etapa do pedido, e o código de rastreio é enviado assim que ele é despachado." },
+  { question: "E se o tamanho não servir?", answer: "Não realizamos trocas, mas você pode devolver a peça em até 7 dias após o recebimento, com o valor devolvido integralmente. Para acertar de primeira, consulte a tabela de medidas e o Meranno Fit, disponíveis em cada peça." },
 ];
 
-// The owners' text (2026-11-23), word for word. The shirts that turned with the scroll (ShirtChapters) left this page
+// The owners' text (2026-11-23), word for word. The rest of the page in the same formal register (owners, 2026-12-06:
+// "quem nós somos", not "quem a gente é"). The shirts that turned with the scroll (ShirtChapters) left this page
 // on 2026-11-22: heavy on phones, and the owners prefer the page short.
 const ABERTURA = "A Meranno nasceu da ideia de que vestir-se é mais do que escolher uma roupa: é uma forma de expressar quem somos.";
 const HISTORIA = [
@@ -37,7 +38,7 @@ export default function BrandPage() {
       {/* On phones the header's own "Voltar para o início" sits just above, so this one is for wider screens. */}
       <Link href="/" className="sans mb-16 flex items-center gap-2 pt-8 text-[11px] uppercase tracking-[.15em] text-[var(--muted)] max-md:hidden"><ArrowLeft size={14} /> Voltar para o início</Link>
 
-      <ScrollReveal><p className="serif-note text-2xl text-[var(--sol-1)] md:text-3xl">quem a gente é</p><h1 className="display mt-3 max-w-4xl text-7xl md:text-9xl">Sobre <i>nós.</i></h1></ScrollReveal>
+      <ScrollReveal><p className="serif-note text-2xl text-[var(--sol-1)] md:text-3xl">quem nós somos</p><h1 className="display mt-3 max-w-4xl text-7xl md:text-9xl">Sobre <i>nós.</i></h1></ScrollReveal>
 
       {/* The owners' Instagram photos (2026-12-05): one beside the text on computers (under it on phones), two more after. */}
       <div className="mt-12 grid gap-12 md:mt-16 md:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] md:gap-16 lg:gap-24">

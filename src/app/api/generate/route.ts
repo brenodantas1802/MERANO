@@ -10,34 +10,41 @@ import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { createSecretClient } from "@/lib/supabase/publico";
 import { planTryOn, type ViewKey } from "@/lib/tryon";
+import { limitesDoSite } from "@/lib/limites";
+import { conferirOpenRouter, conferirUsoDoDia, depois } from "@/lib/avisos";
 
 const IMAGE_MODEL = "openai/gpt-image-2.5-flare";
 const isRateLimited = createRateLimiter(5);
-const DAILY_LIMIT = 100;
-// Try-ons one person (one IP) can make in a day, so nobody uses up the whole site's day alone.
-const LIMITE_PESSOA_DIA = 20;
 const MAX_PHOTO_CHARS = 8_000_000;
 let daily = { day: "", count: 0 };
 
 // The day's try-ons are counted in the database (provador_uso, since 2026-12-06), the same count for every server
-// instance: the site's total (DAILY_LIMIT) and each person's, by a hash of the IP (the IP itself is never stored). The
-// day turns at midnight in Brasília. If the database can't be reached, the old in-memory count (per instance) holds.
-function isOverDailyLimitMemoria() {
+// instance: the site's total and each person's, by a hash of the IP (the IP itself is never stored), so nobody uses up
+// the whole site's day alone. Both limits are the owners' (/admin → Limites, lib/limites: 250 a day and 20 a person
+// on 2026-12-06), and the team gets an e-mail at 80% and at 100% of the day (lib/avisos). The day turns at midnight in
+// Brasília. If the database can't be reached, an in-memory count (per instance) holds.
+function isOverDailyLimitMemoria(limite: number) {
   const today = new Date().toISOString().slice(0, 10);
   if (daily.day !== today) daily = { day: today, count: 0 };
-  if (daily.count >= DAILY_LIMIT) return true;
+  if (daily.count >= limite) return true;
   daily.count += 1;
   return false;
 }
 async function contarProva(request: Request): Promise<"ok" | "dia" | "pessoa"> {
+  const limites = await limitesDoSite();
   const db = createSecretClient();
   if (db) {
     const chave = "ip:" + createHash("sha256").update(`provador:${clientKey(request)}`).digest("hex").slice(0, 32);
-    const { data, error } = await db.rpc("provador_contar", { p_chave: chave, p_limite_pessoa: LIMITE_PESSOA_DIA, p_limite_dia: DAILY_LIMIT });
-    if (!error && (data === "ok" || data === "dia" || data === "pessoa")) return data;
-    console.error("provador_contar failed:", error?.message);
+    const { data, error } = await db.rpc("provador_contar_total", { p_chave: chave, p_limite_pessoa: limites.provador_pessoa, p_limite_dia: limites.provador_dia });
+    const resultado = (data as { resultado?: string; total?: number } | null)?.resultado;
+    if (!error && (resultado === "ok" || resultado === "dia" || resultado === "pessoa")) {
+      if (resultado !== "pessoa") depois(() => conferirUsoDoDia("provador", Number(data.total), limites.provador_dia));
+      depois(() => conferirOpenRouter());
+      return resultado;
+    }
+    console.error("provador_contar_total failed:", error?.message);
   }
-  return isOverDailyLimitMemoria() ? "dia" : "ok";
+  return isOverDailyLimitMemoria(limites.provador_dia) ? "dia" : "ok";
 }
 
 // Who tries on with no limits (owner's request, 2026-11-23, while the try-on is being tuned): the owner Breno, signed in

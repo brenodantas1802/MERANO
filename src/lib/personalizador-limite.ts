@@ -4,6 +4,8 @@ import { createSecretClient } from "@/lib/supabase/publico";
 import { ehAdmin } from "@/lib/admins";
 import { diaEmSaoPaulo } from "@/lib/entrega";
 import { clientKey } from "@/lib/rate-limit";
+import { limitesDoSite } from "@/lib/limites";
+import { conferirOpenRouter, conferirUsoDoDia, depois } from "@/lib/avisos";
 
 // Daily image limit of the Personalizador (owners, 2026-11-30): every image costs OpenRouter credit, so each person
 // gets IMAGENS_POR_PESSOA a day (Brasília; owners, 2026-11-30: one image a day). The count lives in the database (table personalizador_uso, functions
@@ -12,9 +14,10 @@ import { clientKey } from "@/lib/rate-limit";
 // many people can share one (phone carriers, offices); the whole site has a ceiling for the day. The team (owners
 // and administrators, signed in with Google) has no limit. An image that wasn't generated is given back.
 // The editor tells the customer this number before approving (public/personalizador/js/app.js, showReview).
+// The site's ceiling for the day is the owners' (/admin → Limites, lib/limites; 200 on 2026-12-06), with an e-mail to
+// the team at 80% and at 100% (lib/avisos).
 export const IMAGENS_POR_PESSOA = 1;
 export const IMAGENS_POR_CONEXAO = 15;
-export const IMAGENS_POR_DIA = 200;
 
 export const COOKIE_APARELHO = "meranno_pz";
 const APARELHO_VALIDO = /^[0-9a-f-]{36}$/;
@@ -59,10 +62,18 @@ export async function reservarImagem(request: Request, contaId: string | null, a
   const pessoa = contaId ? `conta:${contaId}` : `aparelho:${aparelho}`;
   const conexao = `conexao:${codigoConexao(request)}`;
   const chaves = [pessoa, conexao, "total"];
-  const { data, error } = await db.rpc("personalizador_reservar_imagem", { p_dia: dia, p_chaves: chaves, p_limites: [IMAGENS_POR_PESSOA, IMAGENS_POR_CONEXAO, IMAGENS_POR_DIA] });
+  const { personalizador_dia } = await limitesDoSite();
+  const { data, error } = await db.rpc("personalizador_reservar_imagem", { p_dia: dia, p_chaves: chaves, p_limites: [IMAGENS_POR_PESSOA, IMAGENS_POR_CONEXAO, personalizador_dia] });
   if (error) {
     console.error("personalizador_reservar_imagem failed:", error.message);
     return { ok: false, motivo: "indisponivel" };
+  }
+  if (data === "ok" || data === "total") {
+    depois(async () => {
+      const { data: uso } = await db.from("personalizador_uso").select("imagens").eq("dia", dia).eq("chave", "total").maybeSingle();
+      await conferirUsoDoDia("personalizador", Number(uso?.imagens ?? 0), personalizador_dia);
+    });
+    depois(() => conferirOpenRouter());
   }
   if (data === "ok") return { ok: true, reserva: { dia, chaves } };
   return { ok: false, motivo: data === pessoa ? "pessoa" : data === conexao ? "conexao" : "total" };

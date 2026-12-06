@@ -11,6 +11,7 @@ import { PedidosAdmin, type ListaPreVenda } from "./pedidos-admin";
 import { CuponsAdmin, type CupomAdmin } from "./cupons-admin";
 import { ContasAdmin, type Admins, type Conta } from "./contas-admin";
 import { PrecosAdmin, type PrecoAdmin } from "./precos-admin";
+import { LimitesAdmin, type LimitesAdminDados } from "./limites-admin";
 import type { Pedido } from "@/lib/pedidos";
 
 export type CriacaoAdmin = {
@@ -121,11 +122,11 @@ function useTema() {
   return { tema, trocar };
 }
 
-const SECOES = [["pedidos", "Pedidos"], ["financeiro", "Financeiro"], ["contas", "Equipe e contas"], ["precos", "Preços"], ["cupons", "Cupons"], ["estampas", "Estampas"], ["emails", "E-mails"]] as const;
+const SECOES = [["pedidos", "Pedidos"], ["financeiro", "Financeiro"], ["contas", "Equipe e contas"], ["precos", "Preços"], ["limites", "Limites"], ["cupons", "Cupons"], ["estampas", "Estampas"], ["emails", "E-mails"]] as const;
 
 export type Financeiro = { resumo: ResumoFinanceiro; config: ConfigFinanceira; despesas: Despesa[]; disponivel: boolean };
 
-export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criacoes, cupons, origem, siteFechado, financeiro, contas, precos, admins }: { email: string; pedidos: Pedido[] | null; listaPreVenda: ListaPreVenda; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; origem: string; siteFechado: boolean; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; admins: Admins }) {
+export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criacoes, cupons, origem, siteFechado, financeiro, contas, precos, limites, admins }: { email: string; pedidos: Pedido[] | null; listaPreVenda: ListaPreVenda; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; origem: string; siteFechado: boolean; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; limites: LimitesAdminDados; admins: Admins }) {
   const { tema, trocar } = useTema();
   return <div className="painel min-h-screen" data-tema={tema || undefined}>
     <header className="sans sticky top-0 z-40 bg-[var(--paper)]/85 backdrop-blur-xl">
@@ -149,6 +150,7 @@ export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criac
       <div className="painel-bloco"><FinanceiroAdmin {...financeiro} /></div>
       <div id="contas" className="painel-bloco"><ContasAdmin contas={contas} admins={admins} origem={origem} siteFechado={siteFechado} /></div>
       <div id="precos" className="painel-bloco"><PrecosAdmin precos={precos} /></div>
+      <div id="limites" className="painel-bloco"><LimitesAdmin dados={limites} /></div>
       <div id="cupons" className="painel-bloco"><CuponsAdmin cupons={descontos} /></div>
       <div className="painel-bloco"><Criacoes criacoes={criacoes} /></div>
       <div className="painel-bloco"><Cupons cupons={cupons} /></div>

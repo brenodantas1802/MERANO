@@ -5,6 +5,12 @@ import { dono } from "./dono";
 import { STATUS_PEDIDO, TAMANHOS_PERSONALIZADA, cpfValido, normalizarCupom, type Pedido, type StatusPedido } from "@/lib/pedidos";
 import { cancelarPedido } from "@/lib/cancelamento";
 import { formatPrice, getProduct } from "@/lib/products";
+import { depois } from "@/lib/avisos";
+import { emailLigado } from "@/lib/email";
+import { avisarClientePedido, type EventoPedido } from "@/lib/email-pedido";
+
+// Status changes the customer hears about by e-mail (the tracking code goes with salvarRastreio).
+const AVISADOS = ["pago", "em_separacao", "enviado", "entregue", "cancelado"] as const;
 
 // Orders and coupons, edited from the owners' panel. Every action checks the owner again (see dono).
 export type Resposta = { tipo: "ok" | "erro"; texto: string } | null;
@@ -14,13 +20,17 @@ export async function mudarStatusPedido(id: string, status: string): Promise<Res
   if (!UUID.test(id) || !(status in STATUS_PEDIDO)) return { tipo: "erro", texto: "Status inválido." };
   const sessao = await dono();
   if (!sessao) return { tipo: "erro", texto: "Só os donos podem mexer nos pedidos." };
+  const { data: antes } = await sessao.admin.from("pedidos").select("status").eq("id", id).maybeSingle();
   const { error } = await sessao.admin.from("pedidos").update({ status: status as StatusPedido, atualizado_em: new Date().toISOString() }).eq("id", id);
   if (error) {
     console.error("mudarStatusPedido failed:", error.message);
     return { tipo: "erro", texto: "Não consegui salvar. Tente de novo." };
   }
+  // Each step the customer can follow goes to them by e-mail too (lib/email-pedido).
+  const avisa = antes?.status !== status && (AVISADOS as readonly string[]).includes(status);
+  if (avisa) depois(() => avisarClientePedido(sessao.admin, id, status as EventoPedido));
   refresh();
-  return { tipo: "ok", texto: `Agora: ${STATUS_PEDIDO[status as StatusPedido]}.` };
+  return { tipo: "ok", texto: `Agora: ${STATUS_PEDIDO[status as StatusPedido]}.${avisa && emailLigado() ? " O cliente recebe um e-mail." : ""}` };
 }
 
 // Saving a tracking code also marks a paid order as shipped.
@@ -29,7 +39,7 @@ export async function salvarRastreio(id: string, codigo: string): Promise<Respos
   if (!UUID.test(id)) return { tipo: "erro", texto: "Pedido inválido." };
   const sessao = await dono();
   if (!sessao) return { tipo: "erro", texto: "Só os donos podem mexer nos pedidos." };
-  const { data: pedido } = await sessao.admin.from("pedidos").select("status").eq("id", id).maybeSingle();
+  const { data: pedido } = await sessao.admin.from("pedidos").select("status, rastreio").eq("id", id).maybeSingle();
   if (!pedido) return { tipo: "erro", texto: "Pedido não encontrado." };
   const status = rastreio && ["pago", "em_separacao"].includes(pedido.status) ? "enviado" : pedido.status;
   const { error } = await sessao.admin.from("pedidos").update({ rastreio: rastreio || null, status, atualizado_em: new Date().toISOString() }).eq("id", id);
@@ -37,8 +47,12 @@ export async function salvarRastreio(id: string, codigo: string): Promise<Respos
     console.error("salvarRastreio failed:", error.message);
     return { tipo: "erro", texto: "Não consegui salvar. Tente de novo." };
   }
+  // The customer gets the code by e-mail when the order ships, and again if the code changes.
+  const avisa = Boolean(rastreio) && status === "enviado" && (pedido.status !== "enviado" || pedido.rastreio !== rastreio);
+  if (avisa) depois(() => avisarClientePedido(sessao.admin, id, "enviado"));
+  const email = avisa && emailLigado() ? " O cliente recebe o código por e-mail." : "";
   refresh();
-  return { tipo: "ok", texto: rastreio ? (status === "enviado" && pedido.status !== "enviado" ? "Rastreio salvo e pedido marcado como enviado." : "Rastreio salvo.") : "Rastreio apagado." };
+  return { tipo: "ok", texto: rastreio ? (status === "enviado" && pedido.status !== "enviado" ? `Rastreio salvo e pedido marcado como enviado.${email}` : `Rastreio salvo.${email}`) : "Rastreio apagado." };
 }
 
 // The coupon form (create and edit): code, discount, note and "first purchase only", checked the same way the
@@ -138,6 +152,7 @@ export async function cancelarPedidoEquipe(id: string): Promise<Resposta> {
   if (!data) return { tipo: "erro", texto: "Pedido não encontrado." };
   const resultado = await cancelarPedido(sessao.admin, data as Pedido, sessao.email);
   if (!resultado.ok) return { tipo: "erro", texto: resultado.erro };
+  depois(() => avisarClientePedido(sessao.admin, id, "cancelado"));
   refresh();
   return { tipo: "ok", texto: resultado.estornado ? `Cancelado e estornado: ${formatPrice(resultado.estornado)} voltaram para o cliente.` : "Cancelado." };
 }

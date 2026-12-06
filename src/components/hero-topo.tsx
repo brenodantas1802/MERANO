@@ -2,10 +2,12 @@ import { PillLink } from "@/components/ui/pill-link";
 import { CapaVideo } from "@/components/capa-video";
 
 // Top of the home page (owners' meeting, 2026-11-22): a clean cover, only the background video (components/capa-video),
-// darkened (dark bar, Art Deco mood), the white logo in the header above it and the two buttons. Full screen on
-// computers; on phones a 4:5 frame (less zoom on the video), with the showcase right under it.
+// darkened (dark bar, Art Deco mood), the white logo in the header above it and the two buttons. On computers it stops
+// a little short of the screen's bottom (owners, 2026-12-06: visitors didn't see there was more below the video), so
+// the "01 / Summer Collection" title and the top of the tees show under it; the video loses a strip of its top
+// (globals.css, .capa-video), not its quality. On phones a 4:5 frame (less zoom on the video), with the showcase under it.
 export function HeroTopo() {
-  return <section className="capa relative flex items-end overflow-hidden bg-[#0b0808] text-white max-md:aspect-[4/5] md:min-h-[100svh]">
+  return <section className="capa relative flex items-end overflow-hidden bg-[#0b0808] text-white max-md:aspect-[4/5] md:min-h-[max(30rem,calc(100svh-10rem))]">
     <CapaVideo />
     {/* Darker at the top (under the white logo) and at the bottom (under the buttons). */}
     <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,5,5,.72)_0%,rgba(8,5,5,.18)_32%,rgba(8,5,5,.25)_60%,rgba(30,8,14,.88)_100%)]" />

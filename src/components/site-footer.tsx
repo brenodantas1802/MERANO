@@ -14,7 +14,7 @@ const LINKS = [
   { href: "/contact", label: "Contato" },
   { href: "/faq", label: "FAQ" },
   { href: "/entrega", label: "Entrega" },
-  { href: "/trocas", label: "Trocas" },
+  { href: "/trocas", label: "Trocas e devoluções" },
   { href: "/privacidade", label: "Privacidade" },
   { href: "/termos", label: "Termos" },
   { href: INSTAGRAM_URL, label: "Instagram" },

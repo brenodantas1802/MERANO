@@ -16,7 +16,7 @@ export const TITULO_FECHADO = "MERANNO Clothing | Loja oficial | Em breve";
 export const DESCRICAO_FECHADO = "MERANNO Clothing: camisetas brasileiras para quem entende de exclusividade. A loja oficial abre em breve; acompanhe no Instagram @merannoclothing.";
 
 // The /trocas page in data form, for Google Merchant Center: no exchanges, but 7 days to give up the purchase after
-// receiving it (CDC art. 49), sent back by mail, with the amount paid refunded.
+// receiving it (CDC art. 49), sent back by mail at the store's cost, with the amount paid refunded.
 const DEVOLUCAO = {
   "@type": "MerchantReturnPolicy",
   applicableCountry: "BR",
@@ -24,6 +24,7 @@ const DEVOLUCAO = {
   merchantReturnDays: 7,
   returnMethod: "https://schema.org/ReturnByMail",
   refundType: "https://schema.org/FullRefund",
+  returnFees: "https://schema.org/FreeReturn",
   merchantReturnLink: `${SITE_URL}/trocas`,
 };
 

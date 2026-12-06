@@ -17,6 +17,11 @@ import type { PrecoAdmin } from "./precos-admin";
 import { usarPrecos } from "@/lib/precos-servidor";
 import { cheioPersonalizada, getPrecoCheio, getProductPrice, precoPersonalizada, products } from "@/lib/products";
 import type { Pedido, StatusPedido } from "@/lib/pedidos";
+import type { LimitesAdminDados } from "./limites-admin";
+import { LIMITES_PADRAO } from "@/lib/limites";
+import { saldosOpenRouter } from "@/lib/avisos";
+import { emailLigado } from "@/lib/email";
+import { diaEmSaoPaulo } from "@/lib/entrega";
 
 const PAGOS: StatusPedido[] = ["pago", "em_separacao", "enviado", "entregue"];
 
@@ -126,6 +131,24 @@ async function carregarCriacoes(): Promise<CriacaoAdmin[] | null> {
   }));
 }
 
+// The day's limits (lib/limites), today's use of the Provador and the Personalizador, and the OpenRouter balance.
+async function carregarLimites(): Promise<LimitesAdminDados> {
+  const supabase = createSecretClient();
+  const dia = diaEmSaoPaulo(new Date());
+  const [linha, provador, personalizador, saldos] = await Promise.all([
+    supabase?.from("limites_site").select("provador_dia, provador_pessoa, personalizador_dia, atualizado_em, atualizado_por").eq("id", 1).maybeSingle(),
+    supabase?.from("provador_uso").select("total").eq("dia", dia).eq("chave", "site").maybeSingle(),
+    supabase?.from("personalizador_uso").select("imagens").eq("dia", dia).eq("chave", "total").maybeSingle(),
+    saldosOpenRouter().catch(() => null),
+  ]);
+  return {
+    limites: linha?.data ?? { ...LIMITES_PADRAO, atualizado_em: null, atualizado_por: null },
+    hoje: { provador: Number(provador?.data?.total ?? 0), personalizador: Number(personalizador?.data?.imagens ?? 0) },
+    saldos,
+    emailLigado: emailLigado(),
+  };
+}
+
 export const metadata: Metadata = { title: "Equipe · MERANNO", robots: { index: false, follow: false } };
 
 // Owners only. The proxy already turns everyone else away; this checks again against Supabase itself, since the
@@ -146,7 +169,7 @@ export default async function AdminPage() {
     ...products.map((product) => ({ id: product.id, nome: product.name, imagem: product.image, preco: getProductPrice(product), cheio: getPrecoCheio(product) })),
     { id: "personalizada", nome: "Personalizada (Personalizador)", imagem: null, preco: precoPersonalizada(), cheio: cheioPersonalizada() },
   ];
-  const [pedidos, descontos, criacoes, cadastros, { config, despesas }, admins, contas, linhasPreVenda] = await Promise.all([carregarPedidos(), carregarCuponsDesconto(), carregarCriacoes(), carregarCupons(), carregarFinanceiro(), carregarAdmins(), carregarContas(), carregarListaPreVenda()]);
+  const [pedidos, descontos, criacoes, cadastros, { config, despesas }, admins, contas, linhasPreVenda, limites] = await Promise.all([carregarPedidos(), carregarCuponsDesconto(), carregarCriacoes(), carregarCupons(), carregarFinanceiro(), carregarAdmins(), carregarContas(), carregarListaPreVenda(), carregarLimites()]);
   const financeiro = { resumo: resumoFinanceiro(pedidos ?? [], config, despesas), config, despesas, disponivel: pedidos !== null };
-  return <AdminDashboard email={user.email} pedidos={pedidos} listaPreVenda={rotulosPreVenda(linhasPreVenda, contas)} descontos={descontos && cuponsComUsos(pedidos, descontos)} criacoes={criacoes} cupons={cadastros} origem={origem} siteFechado={siteFechado()} financeiro={financeiro} contas={contas} precos={precos} admins={{ fixos: donosFixos(), painel: admins, voce: user.email.toLowerCase() }} />;
+  return <AdminDashboard email={user.email} pedidos={pedidos} listaPreVenda={rotulosPreVenda(linhasPreVenda, contas)} descontos={descontos && cuponsComUsos(pedidos, descontos)} criacoes={criacoes} cupons={cadastros} origem={origem} siteFechado={siteFechado()} financeiro={financeiro} contas={contas} precos={precos} limites={limites} admins={{ fixos: donosFixos(), painel: admins, voce: user.email.toLowerCase() }} />;
 }
