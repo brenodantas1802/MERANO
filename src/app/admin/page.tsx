@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { donosFixos, ehAdmin } from "@/lib/admins";
 import { createSecretClient } from "@/lib/supabase/publico";
-import { siteFechado } from "@/lib/site-fechado";
+import { aberturaAgendada, siteFechado } from "@/lib/site-fechado";
 import { asaasConfigurado } from "@/lib/asaas";
 import { conciliarCheckoutAsaas } from "@/lib/pagamento";
 import { CONFIG_PADRAO, resumoFinanceiro, type ConfigFinanceira, type Despesa } from "@/lib/financeiro";
@@ -171,5 +171,5 @@ export default async function AdminPage() {
   ];
   const [pedidos, descontos, criacoes, cadastros, { config, despesas }, admins, contas, linhasPreVenda, limites] = await Promise.all([carregarPedidos(), carregarCuponsDesconto(), carregarCriacoes(), carregarCupons(), carregarFinanceiro(), carregarAdmins(), carregarContas(), carregarListaPreVenda(), carregarLimites()]);
   const financeiro = { resumo: resumoFinanceiro(pedidos ?? [], config, despesas), config, despesas, disponivel: pedidos !== null };
-  return <AdminDashboard email={user.email} pedidos={pedidos} listaPreVenda={rotulosPreVenda(linhasPreVenda, contas)} descontos={descontos && cuponsComUsos(pedidos, descontos)} criacoes={criacoes} cupons={cadastros} origem={origem} siteFechado={siteFechado()} financeiro={financeiro} contas={contas} precos={precos} limites={limites} admins={{ fixos: donosFixos(), painel: admins, voce: user.email.toLowerCase() }} />;
+  return <AdminDashboard email={user.email} pedidos={pedidos} listaPreVenda={rotulosPreVenda(linhasPreVenda, contas)} descontos={descontos && cuponsComUsos(pedidos, descontos)} criacoes={criacoes} cupons={cadastros} origem={origem} siteFechado={siteFechado()} abreEm={siteFechado() ? aberturaAgendada()?.toISOString() ?? null : null} financeiro={financeiro} contas={contas} precos={precos} limites={limites} admins={{ fixos: donosFixos(), painel: admins, voce: user.email.toLowerCase() }} />;
 }

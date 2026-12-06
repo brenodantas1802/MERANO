@@ -64,9 +64,9 @@ function Linha({ conta, admins }: { conta: Conta; admins: Admins }) {
   </li>;
 }
 
-// The team and the accounts: whether the site is closed (PRE_VENDA=1 on Vercel), the team's way in, who is an
-// administrator, and every account created on the site.
-export function ContasAdmin({ contas, admins, origem, siteFechado }: { contas: Conta[] | null; admins: Admins; origem: string; siteFechado: boolean }) {
+// The team and the accounts: whether the site is closed (PRE_VENDA=1 on Vercel) and when it opens on its own
+// (SITE_ABRE_EM), the team's way in, who is an administrator, and every account created on the site.
+export function ContasAdmin({ contas, admins, origem, siteFechado, abreEm }: { contas: Conta[] | null; admins: Admins; origem: string; siteFechado: boolean; abreEm: string | null }) {
   const [busca, setBusca] = useState("");
   const [todas, setTodas] = useState(false);
   const termo = busca.trim().toLowerCase();
@@ -79,7 +79,7 @@ export function ContasAdmin({ contas, admins, origem, siteFechado }: { contas: C
       <h2 className="display text-6xl">Quem já entrou.</h2>
       <span className={`sans rounded-full px-4 py-2 text-[11px] uppercase tracking-[.14em] ${siteFechado ? "bg-[var(--vinho)] text-[var(--creme)]" : "bg-[var(--areia)] text-[var(--ink)]"}`}>{siteFechado ? "Site fechado" : "Site aberto"}</span>
     </div>
-    <p className="sans mt-4 max-w-2xl text-sm text-[var(--muted)]">{siteFechado ? "O site está fechado: quem é de fora vê “Coming soon”. A equipe (donos e administradores) entra por este link, com o Google." : "O site está aberto para todo mundo. Para fechar, ligue PRE_VENDA=1 na Vercel; aí a equipe entra por este link."}</p>
+    <p className="sans mt-4 max-w-2xl text-sm text-[var(--muted)]">{siteFechado ? `O site está fechado: quem é de fora vê “Coming soon”.${abreEm ? ` Ele abre sozinho para todo mundo em ${new Date(abreEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(", ", " às ")}.` : ""} A equipe (donos e administradores) entra por este link, com o Google.` : "O site está aberto para todo mundo. Para fechar, ligue PRE_VENDA=1 na Vercel; aí a equipe entra por este link."}</p>
     <CopiarLink link={`${origem}/equipe`} />
     <p className="sans mt-4 text-[13px] text-[var(--muted)]"><b className="font-medium text-[var(--ink)]">Administradores:</b> {[...admins.fixos.map((email) => `${email} (dono)`), ...admins.painel].join(" · ") || "nenhum"}. “Tornar admin”, ao lado da pessoa abaixo, libera o Painel da equipe e o site fechado; “Admin ✓” tira. Ela precisa entrar com o Google, com esse mesmo e-mail. Os donos fixos só mudam na Vercel (<code>OWNER_EMAILS</code>).</p>
     {contas === null ? <p className="sans mt-8 max-w-2xl text-sm text-[var(--muted)]">Para ver as contas, cadastre <code>SUPABASE_SECRET_KEY</code> na Vercel.</p> : <>

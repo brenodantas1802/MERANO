@@ -20,9 +20,10 @@ let daily = { day: "", count: 0 };
 
 // The day's try-ons are counted in the database (provador_uso, since 2026-12-06), the same count for every server
 // instance: the site's total and each person's, by a hash of the IP (the IP itself is never stored), so nobody uses up
-// the whole site's day alone. Both limits are the owners' (/admin → Limites, lib/limites: 250 a day and 20 a person
+// the whole site's day alone. Both limits are the owners' (/admin → Limites, lib/limites: 250 a day and 5 a person
 // on 2026-12-06), and the team gets an e-mail at 80% and at 100% of the day (lib/avisos). The day turns at midnight in
-// Brasília. If the database can't be reached, an in-memory count (per instance) holds.
+// Brasília. A try-on that gave no image is given back (provador_devolver). If the database can't be reached, an
+// in-memory count (per instance) holds.
 function isOverDailyLimitMemoria(limite: number) {
   const today = new Date().toISOString().slice(0, 10);
   if (daily.day !== today) daily = { day: today, count: 0 };
@@ -30,21 +31,29 @@ function isOverDailyLimitMemoria(limite: number) {
   daily.count += 1;
   return false;
 }
-async function contarProva(request: Request): Promise<"ok" | "dia" | "pessoa"> {
+// A person is the signed-in account (owners, 2026-12-06: "a mesma pessoa, na mesma conta dela, até 5 provas por dia",
+// one per tee in the shop), or else the connection, by a hash of the IP.
+type Cota = { resultado: "ok" | "dia" | "pessoa"; limitePessoa: number; devolver: () => void };
+
+async function contarProva(request: Request, contaId: string | null): Promise<Cota> {
   const limites = await limitesDoSite();
   const db = createSecretClient();
   if (db) {
-    const chave = "ip:" + createHash("sha256").update(`provador:${clientKey(request)}`).digest("hex").slice(0, 32);
+    const chave = contaId ? `conta:${contaId}` : "ip:" + createHash("sha256").update(`provador:${clientKey(request)}`).digest("hex").slice(0, 32);
     const { data, error } = await db.rpc("provador_contar_total", { p_chave: chave, p_limite_pessoa: limites.provador_pessoa, p_limite_dia: limites.provador_dia });
-    const resultado = (data as { resultado?: string; total?: number } | null)?.resultado;
+    const { resultado, total, dia } = (data ?? {}) as { resultado?: string; total?: number; dia?: string };
     if (!error && (resultado === "ok" || resultado === "dia" || resultado === "pessoa")) {
-      if (resultado !== "pessoa") depois(() => conferirUsoDoDia("provador", Number(data.total), limites.provador_dia));
+      if (resultado !== "pessoa") depois(() => conferirUsoDoDia("provador", Number(total), limites.provador_dia));
       depois(() => conferirOpenRouter());
-      return resultado;
+      const devolver = () => depois(async () => {
+        const { error: falha } = await db.rpc("provador_devolver", { p_chave: chave, p_dia: dia });
+        if (falha) console.error("provador_devolver failed:", falha.message);
+      });
+      return { resultado, limitePessoa: limites.provador_pessoa, devolver: resultado === "ok" && dia ? devolver : () => {} };
     }
     console.error("provador_contar_total failed:", error?.message);
   }
-  return isOverDailyLimitMemoria(limites.provador_dia) ? "dia" : "ok";
+  return { resultado: isOverDailyLimitMemoria(limites.provador_dia) ? "dia" : "ok", limitePessoa: limites.provador_pessoa, devolver: () => {} };
 }
 
 // Who tries on with no limits (owner's request, 2026-11-23, while the try-on is being tuned): the owner Breno, signed in
@@ -52,17 +61,19 @@ async function contarProva(request: Request): Promise<"ok" | "dia" | "pessoa"> {
 // isn't in the code; and the local dev server, where Claude runs its tests. Everyone else keeps both limits.
 const SEM_LIMITE = new Set(["7428b99babe0a3fe84c33ec4d3e97ebf91d4fac2b278d44de4b432f6945c1c85"]);
 
-async function semLimite() {
-  if (process.env.NODE_ENV === "development") return true;
+// Who is trying on: the account, if signed in, and whether it has no limits.
+async function quemProva(): Promise<{ livre: boolean; contaId: string | null }> {
+  if (process.env.NODE_ENV === "development") return { livre: true, contaId: null };
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user?.email || !user.email_confirmed_at) return false;
-    if (!SEM_LIMITE.has(createHash("sha256").update(user.email.trim().toLowerCase()).digest("hex"))) return false;
+    const contaId = user?.id ?? null;
+    if (!user?.email || !user.email_confirmed_at) return { livre: false, contaId };
+    if (!SEM_LIMITE.has(createHash("sha256").update(user.email.trim().toLowerCase()).digest("hex"))) return { livre: false, contaId };
     const { data } = await supabase.auth.getClaims();
-    return viaGoogle(data?.claims.amr);
+    return { livre: viaGoogle(data?.claims.amr), contaId };
   } catch {
-    return false;
+    return { livre: false, contaId: null };
   }
 }
 
@@ -101,7 +112,7 @@ async function loadGarmentImage(origin: string, path: string) {
 }
 
 export async function POST(request: Request) {
-  const livre = await semLimite();
+  const { livre, contaId } = await quemProva();
   if (!livre && isRateLimited(clientKey(request))) {
     return NextResponse.json({ error: "Limite de gerações atingido. Aguarde alguns minutos e tente novamente." }, { status: 429 });
   }
@@ -128,11 +139,12 @@ export async function POST(request: Request) {
   if (!product) {
     return NextResponse.json({ error: "Camisa não encontrada." }, { status: 404 });
   }
-  const cota = livre ? "ok" : await contarProva(request);
-  if (cota === "pessoa") {
-    return NextResponse.json({ error: "Você já usou as provas de hoje. Amanhã tem mais." }, { status: 429 });
+  const cota: Cota = livre ? { resultado: "ok", limitePessoa: 0, devolver: () => {} } : await contarProva(request, contaId);
+  if (cota.resultado === "pessoa") {
+    const texto = `Você atingiu o limite de ${cota.limitePessoa} provas por dia. Tente novamente amanhã.`;
+    return NextResponse.json({ error: contaId ? texto : `${texto} Entrando na sua conta, as provas contam só para você.` }, { status: 429 });
   }
-  if (cota === "dia") {
+  if (cota.resultado === "dia") {
     return NextResponse.json({ error: "O provador atingiu o limite de uso de hoje. Tente novamente amanhã." }, { status: 429 });
   }
 
@@ -148,9 +160,11 @@ export async function POST(request: Request) {
       detection = await detectPose(target?.crop ?? personPhoto, apiKey);
     } catch (error) {
       console.error("Pose detection failed:", error);
+      cota.devolver();
       return NextResponse.json({ error: "Não conseguimos identificar a pose da sua foto agora. Tente novamente em instantes." }, { status: 502 });
     }
     if (!detection.personVisible) {
+      cota.devolver();
       return NextResponse.json({ error: "Não encontramos uma pessoa nessa foto. Envie uma foto sua com o tronco à mostra, de frente, de lado ou de costas." }, { status: 422 });
     }
 
@@ -179,10 +193,12 @@ export async function POST(request: Request) {
     });
     const data = await response.json();
     if (!response.ok) {
+      cota.devolver();
       return NextResponse.json({ error: data?.error?.message || `OpenRouter respondeu com HTTP ${response.status}.` }, { status: response.status });
     }
     const image = data?.data?.[0];
     if (!image?.b64_json) {
+      cota.devolver();
       return NextResponse.json({ error: "A API não devolveu uma imagem." }, { status: 502 });
     }
     return NextResponse.json({
@@ -196,6 +212,7 @@ export async function POST(request: Request) {
       shown: shownSide(pose),
     });
   } catch (error) {
+    cota.devolver();
     return NextResponse.json({ error: error instanceof Error ? error.message : "Erro inesperado." }, { status: 500 });
   }
 }

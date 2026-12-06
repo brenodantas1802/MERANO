@@ -20,8 +20,10 @@ const PAGINAS: [string, number][] = [
   ["/privacidade", 0.2],
 ];
 
-// While the site is closed (PRE_VENDA=1, read when the site is built) only the home is listed: every other page shows
-// "Coming soon" with a noindex header.
+// While the site is closed (PRE_VENDA=1, until SITE_ABRE_EM) only the home is listed: every other page shows
+// "Coming soon" with a noindex header. Made again every 5 minutes, so the full list is back soon after it opens.
+export const revalidate = 300;
+
 export default function sitemap(): MetadataRoute.Sitemap {
   if (siteFechado()) return [{ url: SITE_URL, priority: 1 }];
   return [

@@ -126,7 +126,7 @@ const SECOES = [["pedidos", "Pedidos"], ["financeiro", "Financeiro"], ["contas",
 
 export type Financeiro = { resumo: ResumoFinanceiro; config: ConfigFinanceira; despesas: Despesa[]; disponivel: boolean };
 
-export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criacoes, cupons, origem, siteFechado, financeiro, contas, precos, limites, admins }: { email: string; pedidos: Pedido[] | null; listaPreVenda: ListaPreVenda; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; origem: string; siteFechado: boolean; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; limites: LimitesAdminDados; admins: Admins }) {
+export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criacoes, cupons, origem, siteFechado, abreEm, financeiro, contas, precos, limites, admins }: { email: string; pedidos: Pedido[] | null; listaPreVenda: ListaPreVenda; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; origem: string; siteFechado: boolean; abreEm: string | null; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; limites: LimitesAdminDados; admins: Admins }) {
   const { tema, trocar } = useTema();
   return <div className="painel min-h-screen" data-tema={tema || undefined}>
     <header className="sans sticky top-0 z-40 bg-[var(--paper)]/85 backdrop-blur-xl">
@@ -148,7 +148,7 @@ export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criac
     <main className="mx-auto max-w-360 space-y-4 px-3 pb-16 pt-4 md:px-8">
       <div id="pedidos" className="painel-bloco"><PedidosAdmin pedidos={pedidos} listaPreVenda={listaPreVenda} /></div>
       <div className="painel-bloco"><FinanceiroAdmin {...financeiro} /></div>
-      <div id="contas" className="painel-bloco"><ContasAdmin contas={contas} admins={admins} origem={origem} siteFechado={siteFechado} /></div>
+      <div id="contas" className="painel-bloco"><ContasAdmin contas={contas} admins={admins} origem={origem} siteFechado={siteFechado} abreEm={abreEm} /></div>
       <div id="precos" className="painel-bloco"><PrecosAdmin precos={precos} /></div>
       <div id="limites" className="painel-bloco"><LimitesAdmin dados={limites} /></div>
       <div id="cupons" className="painel-bloco"><CuponsAdmin cupons={descontos} /></div>

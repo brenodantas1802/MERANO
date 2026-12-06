@@ -1,20 +1,14 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { createClient } from "@/lib/supabase/server";
 import { createSecretClient } from "@/lib/supabase/publico";
-import { STATUS_PEDIDO, type Pedido, type StatusPedido } from "@/lib/pedidos";
-import { formatPrice, getProduct } from "@/lib/products";
+import { ListaPedidos, type Resumo } from "./lista";
 
 export const metadata: Metadata = { title: "Meus pedidos | MERANNO", robots: { index: false, follow: false } };
 
-type Resumo = Pick<Pedido, "id" | "numero" | "criado_em" | "status" | "itens" | "total">;
 const CAMPOS = "id, numero, criado_em, status, itens, total";
-
-const PAGO: StatusPedido[] = ["pago", "em_separacao", "enviado", "entregue"];
-const data = (quando: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date(quando));
 
 // The signed-in customer's orders (owners, 2026-11-24): the ones placed while signed in, plus the ones placed with the
 // account's e-mail, but only once that e-mail is confirmed, so nobody sees someone else's orders by typing their address.
@@ -46,24 +40,6 @@ export default async function MeusPedidosPage() {
     </div> : pedidos.length === 0 ? <div className="mt-8 max-w-xl">
       <p className="text-xl leading-snug">Você ainda não tem pedidos{email ? <> com <span className="break-all">{email}</span></> : ""}.</p>
       <Link href="/shop" className={botao}>Ver a loja <ArrowRight size={14} /></Link>
-    </div> : <ul className="mt-10 space-y-3">
-      {pedidos.map((pedido) => {
-        const foto = pedido.itens.map((item) => item.productId ? getProduct(item.productId)?.image : undefined).find(Boolean);
-        const selo = PAGO.includes(pedido.status) ? "bg-[var(--vinho)] text-[var(--creme)]" : pedido.status === "cancelado" ? "bg-[var(--line)] text-[var(--muted)]" : "border border-[var(--vinho)]/60 text-[var(--vinho)]";
-        return <li key={pedido.id}>
-          <Link href={`/pedido/${pedido.id}`} className="group flex items-center gap-4 rounded-2xl bg-[var(--superficie)] p-4 shadow-[0px_2px_16px_-6px_rgba(32,28,23,0.18)] transition-transform hover:-translate-y-0.5 md:gap-5 md:p-5">
-            <div className="relative h-[4.5rem] w-14 shrink-0 overflow-hidden rounded-xl bg-[var(--cream)]/50">
-              {foto && <Image src={foto} alt="" fill sizes="56px" className="object-cover" />}
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className={`sans inline-block rounded-full px-2.5 py-0.5 text-[10px] uppercase tracking-[.12em] ${selo}`}>{STATUS_PEDIDO[pedido.status]}</span>
-              <p className="mt-1.5 truncate text-lg leading-tight">{pedido.itens.map((item) => `${item.quantidade}× ${item.nome} ${item.tamanho}`).join(", ")}</p>
-              <p className="sans mt-1 text-[12px] text-[var(--muted)]">{pedido.numero} · {data(pedido.criado_em)} · <span className="tabular-nums text-[var(--ink)]">{formatPrice(Number(pedido.total))}</span></p>
-            </div>
-            <span aria-hidden className="text-xl transition-transform group-hover:translate-x-1">→</span>
-          </Link>
-        </li>;
-      })}
-    </ul>}
+    </div> : <ListaPedidos pedidos={pedidos} />}
   </div></main>;
 }

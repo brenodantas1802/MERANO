@@ -5,7 +5,7 @@ import { createSecretClient } from "@/lib/supabase/publico";
 // owners change them in /admin → Limites, so on a busy day they can raise them on their own. Read again at most every
 // 30 seconds; if the database can't be reached, these defaults hold.
 export type Limites = { provador_dia: number; provador_pessoa: number; personalizador_dia: number };
-export const LIMITES_PADRAO: Limites = { provador_dia: 250, provador_pessoa: 20, personalizador_dia: 200 };
+export const LIMITES_PADRAO: Limites = { provador_dia: 250, provador_pessoa: 5, personalizador_dia: 200 };
 
 let guardado: { em: number; limites: Limites } | null = null;
 
