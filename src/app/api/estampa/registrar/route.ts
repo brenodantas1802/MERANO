@@ -19,6 +19,26 @@ const arquivo = (tipo: "png" | "jpg") => z.string().regex(new RegExp(`^[0-9a-f-]
 const hexCor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const texto = (max: number) => z.string().trim().max(max);
 
+// What the content check looks at: the real file from Storage (never a picture the browser picks), reduced and laid on
+// the tee's colour, as it will be printed. The 300 DPI art reaches ~19 MB (owners, 2026-12-06: sending failed under the
+// old 12 MB cap on the full file); the reduced copy is a fraction of that, for any size the bucket takes (25 MB).
+const LADO_VERIFICACAO = 1600;
+async function imagemParaVerificar(bytes: ArrayBuffer, fundo: string) {
+  try {
+    const { default: sharp } = await import("sharp");
+    const png = await sharp(Buffer.from(bytes), { limitInputPixels: 400_000_000 })
+      .resize({ width: LADO_VERIFICACAO, height: LADO_VERIFICACAO, fit: "inside", withoutEnlargement: true })
+      .flatten({ background: fundo })
+      .png()
+      .toBuffer();
+    return "data:image/png;base64," + png.toString("base64");
+  } catch (erro) {
+    console.error("Reducing the art for the content check failed:", erro instanceof Error ? erro.message : erro);
+    // As before: the whole file, when it isn't too big for the check.
+    return bytes.byteLength <= 12_000_000 ? "data:image/png;base64," + Buffer.from(bytes).toString("base64") : null;
+  }
+}
+
 const registroSchema = z.object({
   arte: z.string().regex(/^[0-9a-f-]{36}\.png$/, "Arte inválida."),
   arquivos: z.object({ mockupFrente: arquivo("jpg"), mockupCostas: arquivo("jpg"), marca: arquivo("png").optional(), arteFrente: arquivo("png").optional() }),
@@ -65,14 +85,16 @@ export async function POST(request: Request) {
   const key=process.env.PERSONALIZADOR_OPENROUTER_API_KEY||process.env.OPENROUTER_API_KEY;
   if(!key)return NextResponse.json({error:"A verificação de conteúdo está indisponível. Tente novamente mais tarde."},{status:503});
   try {
-    // Inspect actual uploaded files, not a browser-supplied approval flag or a substitute thumbnail.
-    for(const caminho of [arte,arquivos.arteFrente,arquivos.marca].filter((value):value is string=>!!value)){
+    // Inspect actual uploaded files, not a browser-supplied approval flag or a substitute thumbnail. All at once, to stay
+    // well inside the browser's 30-second wait.
+    const caminhos=[arte,arquivos.arteFrente,arquivos.marca].filter((value):value is string=>!!value);
+    const imagens=await Promise.all(caminhos.map(async(caminho)=>{
       const {data,error}=await admin.storage.from("estampas").download(caminho);
-      if(error||!data)return NextResponse.json({error:"Não foi possível conferir a arte enviada."},{status:422});
-      if(data.size>12_000_000)return NextResponse.json({error:"Envie uma arte de até 12 MB para a verificação de conteúdo."},{status:422});
-      const image="data:image/png;base64,"+Buffer.from(await data.arrayBuffer()).toString("base64");
-      await checkContent({text:prompt+(caminho===arquivos.marca?" Marca própria MERANNO.":""),images:[image],artworkOnly:true},key);
-    }
+      if(error||!data)return null;
+      return imagemParaVerificar(await data.arrayBuffer(),painel.fabric);
+    }));
+    if(imagens.some((imagem)=>!imagem))return NextResponse.json({error:"Não foi possível conferir a arte enviada. Tente de novo."},{status:422});
+    await Promise.all(caminhos.map((caminho,indice)=>checkContent({text:prompt+(caminho===arquivos.marca?" Marca própria MERANNO.":""),images:[imagens[indice]!],artworkOnly:true},key)));
   } catch(error) {
     return NextResponse.json({error:error instanceof ContentProblem?error.message:"Não foi possível verificar o conteúdo. A peça não foi liberada."},{status:error instanceof ContentProblem?error.status:503});
   }
