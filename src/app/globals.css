@@ -32,6 +32,10 @@
 	--campo: rgba(255, 255, 255, .7);
 	/* Checkout field borders (Shopify-like grey). */
 	--borda-campo: #D6D6D3;
+	/* The home's Provador and Personalizador halves (owners, 2026-12-06, after the Parla site): warm sand, and the
+	   slightly deeper one behind pictures. */
+	--bege: #EFEBE4;
+	--bege-fundo: #E4DED4;
 }
 
 /* Dark theme (owners, 2026-11-22: "preto e bordô"), an option since light became the default (2026-11-24); html[data-tema] comes from lib/tema. */
@@ -52,6 +56,8 @@
 	--superficie: #171112;
 	--campo: rgba(255, 255, 255, .06);
 	--borda-campo: #3A2E2C;
+	--bege: #171112;
+	--bege-fundo: #211819;
 }
 
 * { box-sizing: border-box; }
