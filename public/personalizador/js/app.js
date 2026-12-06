@@ -216,6 +216,43 @@
   const viewBack = new PanZoom($('#viewer-back'));
   const viewFront = new PanZoom($('#viewer-front'));
 
+  // Draws a shirt over the one on screen changing only what differs (owners, 2026-12-06: moving or resizing the print
+  // stalled and the screen flickered). Replacing the whole drawing made the browser decode the art again, several MB,
+  // and show the shirt without it for a moment. Same structure: attributes and text are patched in place, and the
+  // images already shown keep their pixels. Different structure (another fit, art added or removed): replaced.
+  function patchNode(current,next){
+    if(current.nodeType!==next.nodeType||current.nodeName!==next.nodeName)return false;
+    if(current.nodeType===3){if(current.data!==next.data)current.data=next.data;return true;}
+    if(current.nodeType!==1)return true;
+    for(const {name,value} of [...next.attributes])if(current.getAttribute(name)!==value)current.setAttribute(name,value);
+    for(const {name} of [...current.attributes])if(!next.hasAttribute(name))current.removeAttribute(name);
+    const a=current.childNodes,b=next.childNodes;if(a.length!==b.length)return false;
+    for(let i=0;i<a.length;i++)if(!patchNode(a[i],b[i]))return false;
+    return true;
+  }
+  function drawShirt(view,html){
+    const template=document.createElement('template');template.innerHTML=html.trim();
+    const next=template.content.firstElementChild,current=view.content.firstElementChild;
+    if(current&&next&&current.nodeName===next.nodeName&&current.childNodes.length){
+      // The editors' own marks are drawn again after the change; the camera (viewBox) belongs to the zoom.
+      current.querySelectorAll('.art-selection,.manual-selection').forEach(el=>el.remove());
+      next.setAttribute('viewBox',current.getAttribute('viewBox'));
+      if(patchNode(current,next))return;
+    }
+    view.content.replaceChildren(next);
+  }
+  // Moving or resizing the print only moves it on the drawing already on screen, for every step of a drag.
+  function movePrint(part){
+    const design=state.design,layout=design?.layouts?.[part];
+    if(!layout||design.manualLayers||!design.artDimensions)return false;
+    const view=part==='front'?viewFront:viewBack,svg=view.content.firstElementChild,print=svg?.querySelector('.garment-print[data-laid-out]');
+    if(!print)return false;
+    const visible=MerannoLayout.bounds(design.printBounds,MerannoLayout.dimensions(design.artDimensions));
+    const [x,y,w,h]=M.printBox(svg.dataset.garment,MerannoLayout.normalize(layout,visible));
+    print.setAttribute('x',x);print.setAttribute('y',y);print.setAttribute('width',w);print.setAttribute('height',h);
+    view.refresh();
+    return true;
+  }
   function renderShirts(reveal) {
     const focusPart=document.activeElement?.dataset?.editPart;
     state.brandVisible=true;state.brand=M.frontBrand(state.brand.kind);
@@ -223,8 +260,8 @@
     $('#brand-name').checked=state.brand.kind==='wordmark';$('#brand-logo').checked=state.brand.kind==='logo';
     const fabric = hex(state.palette[0]);
     const fitName = FITS.find((f) => f.id === state.fit).name;
-    viewBack.content.innerHTML = M.shirtSVG({ fit: state.fit, side: 'back', fabric, brandVisible:state.brandVisible,brand:state.brand, design: state.design, label: `Verso da camiseta ${fitName}` });
-    viewFront.content.innerHTML = M.shirtSVG({ fit: state.fit, side: 'front', fabric, brandVisible:state.brandVisible,brand:state.brand, design: state.design, label: `Frente da camiseta ${fitName}` });
+    drawShirt(viewBack, M.shirtSVG({ fit: state.fit, side: 'back', fabric, brandVisible:state.brandVisible,brand:state.brand, design: state.design, label: `Verso da camiseta ${fitName}` }));
+    drawShirt(viewFront, M.shirtSVG({ fit: state.fit, side: 'front', fabric, brandVisible:state.brandVisible,brand:state.brand, design: state.design, label: `Frente da camiseta ${fitName}` }));
     viewBack.refresh(); viewFront.refresh();
     changed();
     if(focusPart)document.querySelector('[data-edit-part="'+focusPart+'"]')?.focus({preventScroll:true});
@@ -796,7 +833,7 @@
     setPrintLayout(value,part=state.editPart){
       if(state.busy||state.refsLoading)return false;
       if(part==='brand')return false;
-      if(!state.design?.artDimensions)return false;state.design.layouts=state.design.layouts||{};state.design.layouts[part]=MerannoLayout.normalize(value,state.design.printBounds||state.design.artDimensions);state.design.layout=state.design.layouts.back||state.design.layouts.front;renderShirts();return true;
+      if(!state.design?.artDimensions)return false;state.design.layouts=state.design.layouts||{};state.design.layouts[part]=MerannoLayout.normalize(value,state.design.printBounds||state.design.artDimensions);state.design.layout=state.design.layouts.back||state.design.layouts.front;if(movePrint(part)){invalidateIfChanged();changed();}else renderShirts();return true;
     },
     async snapshot() {
       const captured={version:1,creativeBrief:structuredClone(state.creativeBrief),brandVisible:state.brandVisible,brand:state.brand,fit:state.fit,palette:[...state.palette],font:state.font,escolhas:{...state.escolhas},fonteObrigatoria:state.fonteObrigatoria,design:structuredClone(state.design),history:structuredClone(state.history),referenceNotes:$('#refs-notes').value,useReferenceColors:$('#refs-use-colors').checked,messageDraft:input.value};
