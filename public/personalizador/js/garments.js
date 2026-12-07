@@ -212,4 +212,20 @@
   M.printBox = printBox;
   M.GARMENTS = GARMENTS;
   M.AREA_TOPO = AREA_TOPO;
+  // Where a print sits on a real tee, in words for the editor (owners, 2026-12-07: "entender qual a altura, largura,
+  // tamanho ... de como vai ficar na camiseta real"): sideways from the middle, as seen on the screen, and the top of
+  // the print from the collar (back) or the shoulder by the collar (front and the chest mark). Size M, like the preview.
+  M.describePlace = (layout, side) => {
+    const cm = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' cm';
+    const x = layout.offsetXCM, back = side === 'back';
+    return {
+      horizontal: Math.abs(x) < 0.05 ? 'no centro' : `${cm(Math.abs(x))} à ${x > 0 ? 'direita' : 'esquerda'} do centro`,
+      vertical: `topo a ${cm(AREA_TOPO[back ? 'back' : 'front'] + layout.offsetYCM)} ${back ? 'da gola' : 'do ombro'}`,
+    };
+  };
+  // One line for the editor: "18 × 19,1 cm · 6 cm à esquerda do centro · topo a 12 cm da gola".
+  M.measuresText = (layout, side) => {
+    const n = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }), place = M.describePlace(layout, side);
+    return `${n(layout.widthCM)} × ${n(layout.heightCM)} cm · ${place.horizontal} · ${place.vertical}`;
+  };
 })();

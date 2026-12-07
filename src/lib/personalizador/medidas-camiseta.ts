@@ -3,7 +3,7 @@
 // print in cm inside a 36 × 45 cm area that starts AREA_TOPO_CM under the top of the collar and is centred on the tee
 // (public/personalizador/js/garments.js, which draws the preview at the scale of a size M). For another size the place
 // and the size grow or shrink with the tee, chest for widths and sideways, length for depth, so the print looks on
-// the customer's tee as it did on the preview; never beyond the 36 × 45 cm the printer takes.
+// the customer's tee as it did on the preview; never beyond the biggest file the printer takes (ARQUIVO_REMIX).
 
 export type Corte = "regular" | "oversized" | "boxy";
 type Linha = { peito: number; comprimento: number };
@@ -17,7 +17,10 @@ export const TABELA_REMIX: Record<Corte, Record<string, Linha>> = {
 };
 // Keep in step with AREA_TOPO in public/personalizador/js/garments.js (a test checks it).
 export const AREA_TOPO_CM = { back: 8, front: 10 } as const;
-const AREA = { largura: 36, altura: 45 };
+// The Remix takes a file up to 4200 × 5300 px at 300 DPI (owners, 2026-12-07), so a print is at most 35.56 × 44.87 cm.
+// Keep in step with FILE in public/personalizador/js/layout.js (a test checks it).
+export const ARQUIVO_REMIX = { dpi: 300, larguraPx: 4200, alturaPx: 5300 } as const;
+const MAXIMO = { largura: ARQUIVO_REMIX.larguraPx / ARQUIVO_REMIX.dpi * 2.54, altura: ARQUIVO_REMIX.alturaPx / ARQUIVO_REMIX.dpi * 2.54 };
 
 export type LayoutCm = { widthCM: number; heightCM: number; offsetXCM: number; offsetYCM: number };
 export type Parte = "back" | "front" | "brand";
@@ -30,7 +33,7 @@ export type MedidaParte = {
   // from the tee's middle to the middle of the print; on the front, + is the wearer's left (the right of the picture)
   centro: number;
   lado: "meio" | "direita" | "esquerda";
-  // the scaled print passed 36 × 45 cm and was held there
+  // the scaled print passed the biggest file the Remix takes and was held there
   limitada: boolean;
 };
 
@@ -51,7 +54,7 @@ export function medidasNaCamiseta(corte: Corte, tamanho: string, layouts: Partia
     if (!l) continue;
     const lado = parte === "back" ? "back" : "front";
     let largura = l.widthCM * kx, altura = l.heightCM * kx;
-    const teto = Math.min(1, AREA.largura / largura, AREA.altura / altura);
+    const teto = Math.min(1, MAXIMO.largura / largura, MAXIMO.altura / altura);
     largura *= teto; altura *= teto;
     const centro = l.offsetXCM * kx;
     // On the back, + is the right of the picture, which is the wearer's right; on the front it is the wearer's left.
@@ -68,5 +71,5 @@ const cm = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }
 export function descreverMedidas(medida: MedidaParte) {
   const de = medida.parte === "back" ? "da gola" : "do ombro, junto à gola";
   const onde = medida.lado === "meio" ? "no meio" : `centro a ${cm(medida.centro)} cm à ${medida.lado} de quem veste`;
-  return `${NOMES[medida.parte]}: ${cm(medida.largura)} × ${cm(medida.altura)} cm · topo a ${cm(medida.topo)} cm ${de} · ${onde}${medida.limitada ? " (no limite de 36 × 45 cm)" : ""}`;
+  return `${NOMES[medida.parte]}: ${cm(medida.largura)} × ${cm(medida.altura)} cm · topo a ${cm(medida.topo)} cm ${de} · ${onde}${medida.limitada ? ` (no limite da Remix, ${cm(MAXIMO.largura)} × ${cm(MAXIMO.altura)} cm)` : ""}`;
 }

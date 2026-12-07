@@ -15,12 +15,8 @@
       i+=len+12;
     }return concat(parts);
   }
-  function dimensions(widthCM,ratio){
-    const heightCM=widthCM*ratio;
-    if(!Number.isFinite(widthCM)||!Number.isFinite(ratio)||ratio<=0||widthCM<1||widthCM>36||heightCM>45.00001)throw Error('A estampa deve ter largura de 1 a 36 cm e altura máxima de 45 cm.');
-    // Floor ensures the exported physical size never exceeds the requested dimensions.
-    return {widthCM,heightCM,width:Math.floor(widthCM/2.54*300),height:Math.floor(heightCM/2.54*300)};
-  }
+  // The Remix's file limits live in layout.js (MerannoLayout.printFile): 300 DPI, at most 4200 × 5300 px.
+  const dimensions=(widthCM,ratio)=>MerannoLayout.printFile(widthCM,ratio);
   async function loadImage(src){const image=new Image();image.src=src;await image.decode();return image;}
   const svgURL=svg=>'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svg)));
   async function renderImage(image,width,height,{opaque=false}={}){
@@ -67,7 +63,7 @@
   function pdf(meta,front,back){
     const text=(s,x,y,size=10)=>`BT /F1 ${size} Tf ${x} ${y} Td (${pdfEscape(s)}) Tj ET\n`;
     let content=text('MERANNO - Ficha de produção',40,800,20)+text(meta.id+' | '+new Date(meta.exportedAt).toLocaleString('pt-BR'),40,778);
-    const lines=[`Modelagem: ${meta.fit} | Tamanho: ${meta.size} | Quantidade: ${meta.quantity}`,`Malha: ${meta.fabric.name} (${meta.fabric.hex})`,`Estampa principal: ${meta.placementLabel} | ${meta.brand?'Marca frontal ('+meta.brand.description+') conforme mockup e coordenadas':'Sem marca frontal'}`,`Arte: ${meta.art.widthCM.toFixed(2)} x ${meta.art.heightCM.toFixed(2)} cm | ${meta.art.width} x ${meta.art.height} px`,meta.brand?`Marca frontal: ${meta.brand.widthCM} x ${meta.brand.heightCM.toFixed(2)} cm | Cor: ${meta.brand.color}`:'Marca frontal: removida pelo cliente','Impressão: PNG, RGB (sRGB), transparente, 300 DPI. Limite: 36 x 45 cm.',`Original: ${meta.original.width} x ${meta.original.height} px | Ampliação: ${meta.upscaled?'sim, não acrescenta detalhes':'não'}`];
+    const lines=[`Modelagem: ${meta.fit} | Tamanho: ${meta.size} | Quantidade: ${meta.quantity}`,`Malha: ${meta.fabric.name} (${meta.fabric.hex})`,`Estampa principal: ${meta.placementLabel} | ${meta.brand?'Marca frontal ('+meta.brand.description+') conforme mockup e coordenadas':'Sem marca frontal'}`,`Arte: ${meta.art.widthCM.toFixed(2)} x ${meta.art.heightCM.toFixed(2)} cm | ${meta.art.width} x ${meta.art.height} px`,meta.brand?`Marca frontal: ${meta.brand.widthCM} x ${meta.brand.heightCM.toFixed(2)} cm | Cor: ${meta.brand.color}`:'Marca frontal: removida pelo cliente','Impressão: PNG, RGB (sRGB IEC61966-2.1), transparente, 300 DPI. Área: 36 x 45 cm. Arquivo: até 4200 x 5300 px.',`Original: ${meta.original.width} x ${meta.original.height} px | Ampliação: ${meta.upscaled?'sim, não acrescenta detalhes':'não'}`];
     lines.forEach((line,i)=>content+=text(line,40,750-i*18));
     content+=text(`Área útil sem margens: ${meta.usablePixels.width} x ${meta.usablePixels.height} px. Dimensões da ficha = arte visível.`,40,624);
     if(meta.printLayout)content+=text('Na área de 36 x 45 cm: horizontal '+meta.printLayout.offsetXCM.toFixed(1)+' cm do centro; vertical '+meta.printLayout.offsetYCM.toFixed(1)+' cm do topo.',40,610,9);

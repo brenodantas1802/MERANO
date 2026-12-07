@@ -11,6 +11,7 @@ import { TAMANHOS_PERSONALIZADA } from "@/lib/pedidos";
 import { createClient } from "@/lib/supabase/server";
 import { assinaturaArte, mesmaArte } from "@/lib/personalizador/assinatura-arte.mjs";
 import { SITE_URL } from "@/lib/empresa";
+import { ARQUIVO_REMIX } from "@/lib/personalizador/medidas-camiseta";
 
 // "Enviar para validação" in the Personalizador, step 2: records the creation (choices, size and where each production
 // file is) once its files are in Storage, for the signed-in account. It waits for the team (owners, 2026-12-05: every
@@ -85,7 +86,8 @@ const registroSchema = z.object({
   producao: z.object({
     id: texto(20),
     arteCm: z.object({ largura: z.number().positive().max(36), altura: z.number().positive().max(45.01) }),
-    artePx: z.object({ largura: z.number().int().positive().max(20000), altura: z.number().int().positive().max(20000) }),
+    // The Remix takes at most 4200 × 5300 px at 300 DPI; the Personalizador never makes a bigger file.
+    artePx: z.object({ largura: z.number().int().positive().max(ARQUIVO_REMIX.larguraPx), altura: z.number().int().positive().max(ARQUIVO_REMIX.alturaPx) }),
     arteOriginal: z.boolean(),
     marcaCm: z.number().positive().max(36).nullable(),
     layouts: z.object({ front: z.object({widthCM:z.number().min(1).max(36),heightCM:z.number().positive().max(45.01),offsetXCM:z.number().min(-18).max(18),offsetYCM:z.number().min(0).max(45)}).optional(),back:z.object({widthCM:z.number().min(1).max(36),heightCM:z.number().positive().max(45.01),offsetXCM:z.number().min(-18).max(18),offsetYCM:z.number().min(0).max(45)}).optional(),brand:z.object({widthCM:z.number().min(1).max(36),heightCM:z.number().positive().max(45.01).optional(),offsetXCM:z.number().min(-18).max(18),offsetYCM:z.number().min(0).max(45)}).optional() }).optional(),
