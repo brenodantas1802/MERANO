@@ -3,7 +3,8 @@ import { z } from "zod";
 import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { createSecretClient } from "@/lib/supabase/publico";
 
-// The 10% first-purchase coupon: stores the e-mail (with the visitor's consent) and answers with the welcome code
+// Older first-purchase popup (e-mail for the code). The popup now sends visitors to create an account instead
+// (components/first-purchase-popup); kept for anyone with the old page open. Stores the e-mail (with consent) and answers with the welcome code
 // (the active coupon marked boas_vindas in /admin), shown right away in the pop-up.
 const isRateLimited = createRateLimiter(5);
 const cupomSchema = z.object({

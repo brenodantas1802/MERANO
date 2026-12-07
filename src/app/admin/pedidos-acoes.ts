@@ -104,7 +104,7 @@ export async function criarCupom(_anterior: Resposta, form: FormData): Promise<R
   cuponsMudaram();
   const texto = `Cupom ${dados.codigo} criado: ${dados.percentual}% de desconto${dados.primeira_compra ? ", só na primeira compra" : ""}`;
   if (noPopup?.error) return { tipo: "erro", texto: `${texto}, mas não consegui colocar no pop-up. Tente pelo “Editar”.` };
-  return { tipo: "ok", texto: `${texto}${popup ? ". Ele aparece no pop-up para quem entra no site" : ""}.` };
+  return { tipo: "ok", texto: `${texto}${popup ? ". Ele aparece no pop-up para quem entra no site e já entra aplicado no pagamento" : ""}.` };
 }
 
 // Edits a coupon, code included. Orders that used it follow the new code (the foreign key cascades) and keep the

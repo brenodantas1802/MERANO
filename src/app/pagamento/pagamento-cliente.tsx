@@ -123,7 +123,7 @@ type Totais = { subtotal: number; shipping: OpcaoFrete | null; cupom: Cupom | nu
 
 // The order, on the ice column (or under "Mostrar resumo do pedido" on a phone). Big photos: the owners want to see the
 // piece they are buying, where Saint Tropez's thumbnails are tiny.
-function Resumo({ items, totais, email, onCupom }: { items: CartItem[]; totais: Totais; email: string; onCupom: (cupom: Cupom | null) => void }) {
+function Resumo({ items, totais, email, onCupom, boasVindas }: { items: CartItem[]; totais: Totais; email: string; onCupom: (cupom: Cupom | null) => void; boasVindas?: string }) {
   const { subtotal, shipping, cupom, descontoCupom, descontoPix, total } = totais;
   const pecas = items.reduce((soma, item) => soma + item.quantity, 0);
   const desconto = percentualDescontoItens(items);
@@ -138,7 +138,8 @@ function Resumo({ items, totais, email, onCupom }: { items: CartItem[]; totais: 
         <span className="shrink-0 text-[15px] tabular-nums">{formatPrice(item.price * item.quantity)}</span>
       </div>
     </li>)}</ul>
-    <div className="mt-7"><CampoCupom cupom={cupom} email={email} onAplicar={onCupom} onRemover={() => { onCupom(null); try { window.localStorage.removeItem(CUPOM_KEY); } catch { /* nothing kept */ } }} /></div>
+    <div className="mt-7"><CampoCupom cupom={cupom} email={email} onAplicar={onCupom} onRemover={() => { onCupom(null); try { window.localStorage.removeItem(CUPOM_KEY); } catch { /* nothing kept */ } }} />
+      {boasVindas && cupom?.codigo === boasVindas && <p className="mt-2 text-[12px] text-[var(--vinho)]">Cupom de boas-vindas da sua conta, aplicado automaticamente.</p>}</div>
     <dl className="mt-7 space-y-2.5 text-[14px]">
       <div className="flex justify-between"><dt>Subtotal · {pecas} {pecas === 1 ? "item" : "itens"}</dt><dd className="tabular-nums">{formatPrice(subtotal)}</dd></div>
       {desconto > 0 && <p className="-mt-1 text-[12px] text-[var(--vinho)]">Já com {desconto}% de desconto.</p>}
@@ -165,7 +166,8 @@ function lerEntregaLocal(): DadosSalvos | null {
   }
 }
 
-export function Pagamento({ online, provedor, salvos: doServidor }: { online: boolean; provedor: string; salvos: DadosSalvos | null }) {
+// cupomBoasVindas: the popup's coupon, already checked for this account (pagamento/page.tsx); it comes applied.
+export function Pagamento({ online, provedor, salvos: doServidor, cupomBoasVindas = null }: { online: boolean; provedor: string; salvos: DadosSalvos | null; cupomBoasVindas?: Cupom | null }) {
   const { items, total: subtotal, count, clear, openDrawer } = useCart();
   const router = useRouter();
   const [salvos] = useState(() => doServidor ?? lerEntregaLocal());
@@ -184,7 +186,7 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
   const [email, setEmail] = useState(salvos?.email ?? "");
   const [phone, setPhone] = useState(salvos?.celular ?? "");
   const [cpf, setCpf] = useState(() => maskCpf(salvos?.cpf ?? ""));
-  const [cupom, setCupom] = useState<Cupom | null>(null);
+  const [cupom, setCupom] = useState<Cupom | null>(cupomBoasVindas);
   const [status, setStatus] = useState<"form" | "processing" | "redirecting">("form");
   const [erro, setErro] = useState("");
   const [feito, setFeito] = useState<Feito | null>(null);
@@ -324,7 +326,7 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
               <span className="flex items-center gap-1.5 text-[14px] text-[var(--vinho)]">{resumoAberto ? "Ocultar" : "Mostrar"} resumo do pedido <ChevronDown size={16} className={`transition-transform ${resumoAberto ? "rotate-180" : ""}`} /></span>
               <span className="text-[17px] font-semibold tabular-nums">{formatPrice(total)}</span>
             </button>
-            {resumoAberto && <div className="border-b border-[var(--line)] bg-[var(--gelo)] px-5 py-6"><Resumo items={items} totais={totais} email={email} onCupom={setCupom} /></div>}
+            {resumoAberto && <div className="border-b border-[var(--line)] bg-[var(--gelo)] px-5 py-6"><Resumo items={items} totais={totais} email={email} onCupom={setCupom} boasVindas={cupomBoasVindas?.codigo} /></div>}
           </div>
 
           <form onSubmit={pay} className="space-y-10 px-5 pb-16 pt-8 md:px-0 md:pb-0 md:pt-0">
@@ -419,7 +421,7 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
       </div>
 
       <aside aria-label="Resumo do pedido" className="hidden md:block md:pl-12 md:pt-10 lg:pl-20">
-        <div className="sticky top-10 max-w-[460px] pb-16"><Resumo items={items} totais={totais} email={email} onCupom={setCupom} /></div>
+        <div className="sticky top-10 max-w-[460px] pb-16"><Resumo items={items} totais={totais} email={email} onCupom={setCupom} boasVindas={cupomBoasVindas?.codigo} /></div>
       </aside>
     </div>
   </main>;
