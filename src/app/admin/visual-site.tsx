@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Maximize2, Minimize2, Search, ShoppingBag } from "lucide-react";
 import { LogoNome, LogoSimbolo } from "@/components/logo-meranno";
+import { AtelierTelas } from "./atelier-telas";
 
 // Ideas for the shop's look after the launch (owners, 2026-12-07: "várias opções novas de templates ... pra gente
 // talvez conversar sobre mudar futuramente"). Drawings only: nothing here touches the shop. Each preview is a small
@@ -100,7 +101,7 @@ export function VisualSite({ precos }: { precos: Record<string, string> }) {
   const [grande, setGrande] = useState<string | null>(null);
   const produtos = PRODUTOS_VISUAL.map((p) => ({ ...p, preco: precos[p.nome] ?? "R$ 180" }));
   return <div>
-    <p className="max-w-2xl text-[14px] text-[var(--muted)]">Quatro caminhos para depois do lançamento, desenhados com as camisetas e os preços de agora. Nada aqui muda a loja: é só para vocês compararem e escolherem com calma.</p>
+    <p className="max-w-2xl text-[14px] text-[var(--muted)]">Quatro caminhos para depois do lançamento, desenhados com as camisetas e os preços de agora, e embaixo o Atelier, a loja inteira no visual deste painel. Nada aqui muda a loja: é só para vocês compararem e escolherem com calma.</p>
     <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-2">
       {OPCOES.map(({ id, nome, Desenho, texto, muda }) => <section key={id} className={`adm-vidro p-4 md:p-5 ${grande === id ? "xl:col-span-2" : ""}`}>
         <div className="tpl-moldura"><div className="tpl-barra" aria-hidden><i /><i /><i /><span>merannoclothing.com.br</span></div><Desenho produtos={produtos} /></div>
@@ -111,5 +112,6 @@ export function VisualSite({ precos }: { precos: Record<string, string> }) {
         <ul className="mt-3 flex flex-wrap gap-1.5">{muda.map((item) => <li key={item} className="adm-pilula adm-pilula-suave">{item}</li>)}</ul>
       </section>)}
     </div>
+    <AtelierTelas />
   </div>;
 }
