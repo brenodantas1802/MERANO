@@ -12,10 +12,11 @@ O site está no ar em https://merannoclothing.com.br e **aberto para todo mundo 
 
 - [ ] **Ligar os e-mails do site** · Breno · 5 min · **o mais importante antes de vender** (conferido em 7/12: `GMAIL_SENHA_APP` ainda não está na Vercel)
   - A senha normal do Gmail **não serve**: o Google só deixa um site mandar e-mail com uma "senha de app".
-  - Entrar no navegador **com a conta contato.meranno@gmail.com** (não a pessoal).
+  - Entrar no navegador **com a conta contato.meranno@gmail.com** (não a pessoal). Uma janela anônima evita misturar as contas.
   - Ativar a **Verificação em duas etapas** em myaccount.google.com/signinoptions/twosv. Sem ela, a opção "Senhas de app" nem aparece (por isso não estava em Segurança).
-  - Depois abrir direto **myaccount.google.com/apppasswords**, dar o nome "Site Meranno" e clicar em Criar. Aparecem 16 letras.
-  - Na Vercel: projeto merano → Settings → Environment Variables → nova variável `GMAIL_SENHA_APP` com essas 16 letras, em Production. Depois pedir ao Claude para publicar de novo; ele testa.
+  - Depois abrir direto **myaccount.google.com/apppasswords**, dar o nome "Site Meranno" e clicar em Criar. Aparecem 16 letras: copiar (os espaços não importam). Se a página disser que a opção não está disponível, a verificação em duas etapas ainda está desligada.
+  - Na Vercel (vercel.com, mesma conta de sempre): projeto **merano** → **Settings** → **Environment Variables** → **Add New**. Key `GMAIL_SENHA_APP`, Value = as 16 letras, ambiente **só Production**, marcar **Sensitive**, **Save**.
+  - Avisar o Claude: a variável só vale depois de publicar de novo. Ele publica e testa mandando um e-mail.
   - A senha vai direto na Vercel, nunca por WhatsApp ou chat.
   - Sem ela, nenhum e-mail do site sai: confirmação e andamento do pedido, estampa aprovada ou recusada, os avisos de limite para a equipe e, desde 7/12, o recibo de "Desistir da compra" (a lei pede que o cliente receba na hora a confirmação da desistência) e o aviso de devolução para a equipe.
   - Para quem compra sem estar logado na hora, o link da página do pedido (onde fica o botão de desistir) chega por esses e-mails.
@@ -28,7 +29,8 @@ O site está no ar em https://merannoclothing.com.br e **aberto para todo mundo 
 - [ ] **Testar um estorno com dinheiro de verdade** · Breno · 10 min
   - Cupom de 90% no `/admin` → compra no Pix → **Cancelar e estornar** no pedido → conferir se o Pix volta. Apagar o cupom depois.
   - 29/11 o Asaas recusou o estorno do MR-R7AK6J porque a conta ainda não estava aprovada. Se a antecipação já saiu, a conta deve estar aprovada: vale testar agora.
-- [ ] **Recarregar o OpenRouter de novo hoje, 7/12** (combinado em 7/12) e **conferir a recarga automática** · Breno · 5 min
+- [ ] **Recarregar o OpenRouter de novo hoje, 7/12** e **conferir a recarga automática** · Breno · 5 min
+  - Recarregado na madrugada de 7/12 para o lançamento. Lembrete por e-mail às **16h de 7/12** (tarefa agendada no Claude: só sai com o app aberto e o computador ligado; senão, sai quando o app abrir).
   - 7/12: o chat do Personalizador respondeu no site no ar, então a chave está funcionando.
   - 6/12: a chave que está no computador do Claude tinha **US$ 8,95** de crédito e um **limite de US$ 20 por mês** na própria chave. A API não mostra se a recarga automática está ligada.
   - Em https://openrouter.ai/settings/credits: confirmar o **Auto top-up** (ex.: US$ 20 quando cair abaixo de US$ 5).
