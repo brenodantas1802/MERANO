@@ -50,9 +50,9 @@ test('mandatory brand migrates legacy hidden snapshots to a visible name',()=>{c
 test('the front mark is the official name, logo or symbol, on the right of the chest',()=>{
  const M=context.MERANNO,o=context.MerannoMarcaOficial;
  const name=M.frontBrand(),logo=M.frontBrand('logo'),symbol=M.frontBrand({kind:'symbol'});
- assert.equal(name.kind,'wordmark');assert.equal(name.font,'oficial');assert.equal(name.color,'auto');assert.equal(name.layout.offsetXCM,10);assert.equal(name.layout.offsetYCM,7);assert.equal(name.layout.widthCM,12);assert.equal(logo.layout.widthCM,9);assert.equal(symbol.layout.widthCM,6);
+ assert.equal(name.kind,'wordmark');assert.equal(name.font,'oficial');assert.equal(name.color,'auto');assert.equal(name.layout.offsetXCM,10);assert.equal(name.layout.offsetYCM,7);assert.equal(name.layout.widthCM,12);assert.equal(logo.layout.widthCM,10);assert.equal(symbol.layout.widthCM,6);
  // A mark left where the old start put it starts again bigger; one the customer moved stays put.
- assert.equal(M.frontBrand({layout:{widthCM:8,offsetXCM:10.5,offsetYCM:7}}).layout.widthCM,12);assert.deepEqual({...M.frontBrand({layout:{widthCM:9,offsetXCM:4,offsetYCM:12}}).layout,heightCM:0},{widthCM:9,heightCM:0,offsetXCM:4,offsetYCM:12});
+ assert.equal(M.frontBrand({layout:{widthCM:8,offsetXCM:10.5,offsetYCM:7}}).layout.widthCM,12);assert.deepEqual({...M.frontBrand({layout:{widthCM:14,offsetXCM:4,offsetYCM:12}}).layout,heightCM:0},{widthCM:14,heightCM:0,offsetXCM:4,offsetYCM:12});
  assert.deepEqual({...name.dimensions},{width:o.nome.w,height:o.nome.h});assert.deepEqual({...symbol.dimensions},{width:o.simbolo.w,height:o.simbolo.h});assert.equal(logo.dimensions.width,o.nome.w);
  assert.equal(M.frontBrand('upload').kind,'wordmark');assert.equal(M.frontBrand({color:'#zzzzzz'}).color,'auto');
  // Automática: ink on light tees, off-white on dark ones (lum is 0.2 here: a dark tee).
