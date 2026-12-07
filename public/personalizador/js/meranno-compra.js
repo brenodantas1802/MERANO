@@ -38,6 +38,12 @@
     <p class="compra-nota">Quando ela for aprovada, aparece em Minha conta, em Peças personalizadas, pronta para comprar.</p>
     <div class="compra-acoes"><button type="button" class="btn btn--ghost compra-voltar">Continuar criando</button><a class="btn btn--solid" href="/conta#pecas" target="_top">Ver em Minha conta</a></div>
   </div>
+  <div id="compra-entrar" class="compra-ok" hidden>
+    <h2>Entre para continuar.</h2>
+    <p>A peça fica guardada na sua conta, para a equipe validar e para você comprar.</p>
+    <p class="compra-nota">A sua criação continua salva neste aparelho: depois de entrar, você volta para ela.</p>
+    <div class="compra-acoes compra-acoes--entrar"><button type="button" class="btn btn--ghost compra-voltar">Voltar</button><a class="btn btn--ghost" href="/conta/criar?next=%2Fpersonalizar-estampa" target="_top">Criar conta</a><a class="btn btn--solid" href="/conta?next=%2Fpersonalizar-estampa" target="_top">Entrar</a></div>
+  </div>
   <div id="compra-carrinho" class="compra-ok" hidden>
     <h2>Está no carrinho.</h2>
     <p>Estampa da casa, sem validação: a peça vai para a confecção do jeito que está na prévia.</p>
@@ -45,7 +51,13 @@
     <div class="compra-acoes"><button type="button" class="btn btn--ghost compra-voltar">Continuar criando</button><a class="btn btn--solid" href="/carrinho" target="_top">Ver o carrinho</a></div>
   </div>`;
   document.body.append(dialog);
-  const form = $('#compra-form', dialog), status = $('#compra-status', dialog), confirm = $('#compra-confirmar', dialog), cancel = $('#compra-cancelar', dialog), done = $('#compra-ok', dialog), inCart = $('#compra-carrinho', dialog);
+  const form = $('#compra-form', dialog), status = $('#compra-status', dialog), confirm = $('#compra-confirmar', dialog), cancel = $('#compra-cancelar', dialog), done = $('#compra-ok', dialog), inCart = $('#compra-carrinho', dialog), login = $('#compra-entrar', dialog);
+  // Anyone may create (2026-12-06); the piece is kept in an account, so sending or buying asks to sign in first. The
+  // editor's own session check says whether there is one; the server checks again (401 below).
+  async function signedIn() {
+    try { const response = await fetch('/api/personalizador/creations/session', { cache: 'no-store', signal: AbortSignal.timeout(8000) }); return !!(await response.json()).authenticated; }
+    catch { return true; }
+  }
   dialog.querySelectorAll('.compra-voltar').forEach((button) => button.addEventListener('click', () => dialog.close()));
   const NOTES = {
     validation: 'Antes da compra, a equipe de supervisão da MERANNO confere cada estampa à mão. A resposta sai em até 24 a 48 horas. Aprovada, a peça vai para a confecção do jeito que está na prévia: posição, tamanho e cores (a cor impressa pode variar um pouco da tela).',
@@ -72,7 +84,8 @@
     $('#compra-resumo', dialog).textContent = `Camiseta ${FIT_NAMES[snap.fit]} ${fabric.name.toLowerCase()}, ${house ? `${snap.design.houseName} nas costas` : where}${snap.brandVisible ? ` e ${{ logo: 'a logo', symbol: 'o símbolo' }[snap.brand.kind] || 'o nome'} MERANNO no peito` : ''}. ${money(price)}.`;
     say('');
     form.reset();
-    form.hidden = false; done.hidden = true; inCart.hidden = true;
+    const logged = await signedIn();
+    form.hidden = !logged; done.hidden = true; inCart.hidden = true; login.hidden = logged;
     dialog.showModal();
   }
 
@@ -93,6 +106,7 @@
     try { response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) }); }
     catch { throw Error('Sem conexão com a loja. Confira a internet e tente de novo.'); }
     const data = await response.json().catch(() => ({}));
+    if (response.status === 401) throw Object.assign(Error(data.error || 'Entre na sua conta para continuar.'), { login: true });
     if (!response.ok) throw Error(data.error || 'Não deu certo agora. Tente de novo.');
     return data;
   }
@@ -167,6 +181,7 @@
       panel.hidden = false;
       $('.compra-voltar', panel).focus();
     } catch (error) {
+      if (error?.login) { say(''); form.hidden = true; login.hidden = false; return; }
       say(error?.message || 'Não deu certo agora. Tente de novo.', true);
     } finally {
       working = false; confirm.disabled = false; cancel.disabled = false; form.querySelectorAll('input').forEach((input) => { input.disabled = false; });

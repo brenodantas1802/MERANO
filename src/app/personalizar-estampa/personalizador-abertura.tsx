@@ -8,27 +8,10 @@ import type { AcessoPersonalizador } from "@/lib/personalizador-acesso";
 import { PersonalizadorFrame } from "./personalizador-frame";
 import styles from "./personalizador-abertura.module.css";
 
-// What the server decided (lib/personalizador-acesso): the editor, a sign-in invitation, or "Coming soon".
+// What the server decided (lib/personalizador-acesso): the editor, open to everyone, or "Coming soon".
 export function PersonalizadorAbertura({ agoraServidor, acesso, restrito }: { agoraServidor: number; acesso: AcessoPersonalizador; restrito: boolean }) {
   if (acesso === "livre") return <PersonalizadorFrame />;
-  if (acesso === "entrar") return <EntrarParaCriar />;
   return <EmBreve agoraServidor={agoraServidor} restrito={restrito} />;
-}
-
-// Creating needs an account (owners, 2026-12-04); signing in comes straight back here.
-function EntrarParaCriar() {
-  const volta = encodeURIComponent("/personalizar-estampa");
-  return <section className={styles.hero} aria-labelledby="personalizador-entrar">
-    <p className={styles.overline}>Personalizador MERANNO</p>
-    <h1 id="personalizador-entrar" className={styles.title}>Crie a sua<span>.</span></h1>
-    <p className={styles.description}>Para criar a sua estampa, entre na sua conta ou crie uma.<br />Suas estampas ficam guardadas nela.</p>
-    <div className={styles.acoes}>
-      <Link className={styles.cta} href={`/conta?next=${volta}`}>Entrar <ArrowRight size={16} aria-hidden /></Link>
-      <Link className={styles.ctaSecundario} href={`/conta/criar?next=${volta}`}>Criar conta</Link>
-    </div>
-    <div className={styles.rule} />
-    <p className={styles.signature}>Feito para quem entende de exclusividade<span />MERANNO</p>
-  </section>;
 }
 
 // "Coming soon". With the access list on, no countdown: it doesn't open on a date for everyone.

@@ -1,12 +1,13 @@
 import { liberadoNoDev, personalizadorAberto } from "./personalizador-lancamento";
 
-// Who may use the Personalizador (owners, 2026-12-04: "só eu por enquanto; pra todo mundo, Coming soon"; and "pra criar
-// a estampa tem que estar logado").
+// Who may use the Personalizador (owners, 2026-12-04: "só eu por enquanto; pra todo mundo, Coming soon"; 2026-12-06:
+// "já tem que estar aberto para todo mundo. Quem quiser entrar agora, entra").
 //   PERSONALIZADOR_ACESSO  e-mails, separated by commas. While it is set, ONLY these signed-in accounts see and use the
 //                          Personalizador, whatever the date; everyone else sees "Coming soon". Take it out of Vercel
 //                          to open it (then the launch date in personalizador-lancamento rules).
-//   Always: creating needs a signed-in account. Someone signed out is asked to sign in (or, while the list is set,
-//   just sees "Coming soon").
+//   Once open, anyone uses the editor, signed in or not (the AI's daily limit counts per device when signed out,
+//   lib/personalizador-limite). Sending a piece to the team or buying it still needs an account: /api/estampa/envio
+//   and /registrar check it themselves, and the editor asks to sign in there (js/meranno-compra.js).
 // `next dev` with NEXT_PUBLIC_PERSONALIZADOR_LIBERADO=1 opens everything locally, as before.
 
 export type AcessoPersonalizador = "livre" | "entrar" | "fechado";
@@ -18,7 +19,7 @@ export function decidirAcesso(email: string | null | undefined, agora = Date.now
   if (liberadoNoDev) return "livre";
   if (acessoRestrito()) return email && listaAcesso().includes(email.toLowerCase()) ? "livre" : "fechado";
   if (!personalizadorAberto(agora)) return "fechado";
-  return email ? "livre" : "entrar";
+  return "livre";
 }
 
 const semCache = { "Cache-Control": "private, no-store, max-age=0" };

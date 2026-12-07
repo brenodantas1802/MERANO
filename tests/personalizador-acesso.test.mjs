@@ -22,8 +22,9 @@ test('without the list: closed before the date, then sign-in is required to crea
  assert.equal(acessoRestrito(),false);
  assert.equal(decidirAcesso('cliente@exemplo.com',launch-1),'fechado');
  assert.equal(decidirAcesso('cliente@exemplo.com',launch),'livre');
- assert.equal(decidirAcesso(undefined,launch),'entrar');
- assert.equal(decidirAcesso(null,launch+1000),'entrar');
+ // Open to everyone once launched (owners, 2026-12-06); sending a piece still asks for an account.
+ assert.equal(decidirAcesso(undefined,launch),'livre');
+ assert.equal(decidirAcesso(null,launch+1000),'livre');
 }));
 test('an empty or blank list counts as no list',()=>{for(const vazio of ['',' , '])comLista(vazio,()=>assert.equal(acessoRestrito(),false));});
 test('the APIs answer 401 to someone signed out and 503 while closed, never cached',async()=>{
