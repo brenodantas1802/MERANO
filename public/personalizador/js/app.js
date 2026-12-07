@@ -253,14 +253,14 @@
     const view=part==='front'?viewFront:viewBack,svg=view.content.firstElementChild,print=svg?.querySelector('.garment-print[data-laid-out]');
     if(!print)return false;
     const visible=MerannoLayout.bounds(design.printBounds,MerannoLayout.dimensions(design.artDimensions));
-    const [x,y,w,h]=M.printBox(svg.dataset.garment,MerannoLayout.normalize(layout,visible));
+    const [x,y,w,h]=M.printBox(svg.dataset.garment,MerannoLayout.normalize(layout,visible),part);
     print.setAttribute('x',x);print.setAttribute('y',y);print.setAttribute('width',w);print.setAttribute('height',h);
     if(!live)view.refresh();
     return true;
   }
   function moveBrand(live){
     const svg=viewFront.content.firstElementChild,mark=svg?.querySelector('.front-wordmark');if(!mark)return false;
-    const [x,y,w,h]=M.printBox(svg.dataset.garment,state.brand.layout);
+    const [x,y,w,h]=M.printBox(svg.dataset.garment,state.brand.layout,'front');
     mark.setAttribute('x',x);mark.setAttribute('y',y);mark.setAttribute('width',w);mark.setAttribute('height',h);
     if(!live)viewFront.refresh();return true;
   }

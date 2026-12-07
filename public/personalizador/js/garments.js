@@ -19,10 +19,36 @@
       return Math.min(1, diffuse + reflected).toFixed(4);
     }).join(' ');
   }
-  // Where a laid-out print sits on the drawing (SVG units), from its place in cm on the 36 × 45 cm print area. Shared by
-  // the drawing and by the editor, which moves the print on screen while it is dragged (app.js, movePrint).
-  function printBox(fit, layout) {
-    const zone = GARMENTS[Object.hasOwn(GARMENTS, fit) ? fit : 'regular'].back, unit = zone[2] / 36;
+  // Real centimetres on the tee (owners, 2026-12-07: "onde vai ficar a estampa ... tem que ficar exatamente igual na vida
+  // real"). FOTO is where the tee sits on each photo, in pixels of its 768-wide half (docs/medir-camisetas.py measures
+  // it; run it again when a photo changes): the centre line, the top of the collar, the chest just under the sleeves
+  // and the hem. MEDIDA_M is the Remix size M of that cut (remixondemand.com/catalogo, read 2026-12-07; the same chart
+  // is in src/lib/personalizador/medidas-camiseta.ts). The photo is drawn sx wide and sy tall per pixel, so a
+  // centimetre across the chest is `cm` SVG units and a centimetre down the tee `cmAltura` (the two match once the
+  // photos have the Remix proportions; until then the print keeps its own proportions and only its depth uses cmAltura).
+  // The print area, 36 × 45 cm, is centred on the tee and starts AREA_TOPO cm under the top of the collar.
+  const FOTO = {
+    regular: { front: { centro: 395, topo: 67, peito: 417, barra: 959 }, back: { centro: 372.5, topo: 73, peito: 409, barra: 958 } },
+    oversized: { front: { centro: 388.5, topo: 92, peito: 422, barra: 943 }, back: { centro: 375, topo: 95, peito: 425, barra: 942 } },
+    boxy: { front: { centro: 385.5, topo: 187, peito: 428, barra: 834 }, back: { centro: 372, topo: 188, peito: 424, barra: 833 } },
+  };
+  const MEDIDA_M = { regular: { peito: 53, comprimento: 73 }, oversized: { peito: 55, comprimento: 73.5 }, boxy: { peito: 60, comprimento: 69 } };
+  const AREA_TOPO = { back: 8, front: 10 };
+  for (const [key, garment] of Object.entries(GARMENTS)) {
+    const foto = FOTO[key], medida = MEDIDA_M[key];
+    garment.cm = (foto.front.peito + foto.back.peito) / 2 * garment.sx / medida.peito;
+    garment.cmAltura = (foto.front.barra - foto.front.topo + foto.back.barra - foto.back.topo) / 2 * garment.sy / medida.comprimento;
+    garment.areas = {};
+    for (const side of ['front', 'back']) {
+      const f = foto[side];
+      garment.areas[side] = [200 + (f.centro - 384) * garment.sx - 18 * garment.cm, 32 + (f.topo - garment.top) * garment.sy + AREA_TOPO[side] * garment.cmAltura, 36 * garment.cm, 45 * garment.cm];
+    }
+    garment.back = garment.areas.back;
+  }
+  // Where a laid-out print sits on the drawing (SVG units), from its place in cm on the 36 × 45 cm print area of that
+  // side. Shared by the drawing and by the editor, which moves the print on screen while it is dragged (app.js).
+  function printBox(fit, layout, side = 'back') {
+    const garment = GARMENTS[Object.hasOwn(GARMENTS, fit) ? fit : 'regular'], zone = garment.areas[side === 'front' ? 'front' : 'back'], unit = garment.cm;
     return [zone[0] + ((36 - layout.widthCM) / 2 + layout.offsetXCM) * unit, zone[1] + layout.offsetYCM * unit, layout.widthCM * unit, layout.heightCM * unit];
   }
   function shirtSVG({ fit = 'regular', side = 'front', fabric = '#F6F2E6', design, brandVisible = true, brand = {kind:'wordmark'}, label = '' }) {
@@ -40,13 +66,13 @@
     const chosenLayout=design?.layouts?.[side]||(back?design?.layout:null);
     let laidOut=false;
     if(design?.aiImage&&chosenLayout){
-      const visible=MerannoLayout.bounds(design.printBounds,dims),layout=MerannoLayout.normalize(chosenLayout,visible),zone=garment.back,unit=zone[2]/36;
-      [px,py,pw,ph]=printBox(key,layout);laidOut=true;
-      artView=[visible.x,visible.y,visible.width,visible.height];clip=[zone[0],zone[1],zone[2],45*unit];
+      const visible=MerannoLayout.bounds(design.printBounds,dims),layout=MerannoLayout.normalize(chosenLayout,visible),zone=garment.areas[side==='front'?'front':'back'];
+      [px,py,pw,ph]=printBox(key,layout,side);laidOut=true;
+      artView=[visible.x,visible.y,visible.width,visible.height];clip=[...zone];
     }
     const mark=!back&&brandVisible?M.brandArt(brand,fabric):null,brandDims=mark?{width:mark.width,height:mark.height}:{width:471,height:52};
-    const brandLayout=MerannoLayout.normalize(brand.layout||{widthCM:8,offsetXCM:10.5,offsetYCM:5},brandDims),unit=garment.back[2]/36;
-    const bx=garment.back[0]+((36-brandLayout.widthCM)/2+brandLayout.offsetXCM)*unit,by=garment.back[1]+brandLayout.offsetYCM*unit;
+    const brandLayout=MerannoLayout.normalize(brand.layout||{widthCM:8,offsetXCM:10.5,offsetYCM:7},brandDims),unit=garment.cm;
+    const [bx,by]=printBox(key,brandLayout,'front');
     const channels = /^#[0-9a-f]{6}$/i.test(fabric) ? fabric.slice(1).match(/../g).map(c => parseInt(c, 16)) : [246, 242, 230];
     const surface = `<svg x="${x}" y="${y}" width="${768 * garment.sx}" height="${1024 * garment.sy}" viewBox="0 0 768 1024" preserveAspectRatio="none" overflow="hidden"><image href="${asset}" x="${sourceX}" y="0" width="1536" height="1024"/></svg>`;
     const raster = design?.aiImage && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(design.aiImage);
@@ -161,10 +187,11 @@
     const c=typeof choice==='string'?{kind:choice}:(choice||{}),kind=M.BRAND_KINDS.some(k=>k.id===c.kind)?c.kind:'wordmark';
     const brand={kind,font:brandFont(c.font).id,color:HEX.test(c.color||'')?c.color.toUpperCase():'auto',image:null},dimensions=brandDims(brand);
     const l=c.layout||{},pick=(value,fallback)=>typeof value==='number'&&Number.isFinite(value)?value:fallback;
-    const layout=MerannoLayout.normalize({widthCM:pick(l.widthCM,Math.round(M.brandStartWidth(kind,dimensions,brandFont(brand.font))*100)/100),offsetXCM:pick(l.offsetXCM,10.5),offsetYCM:pick(l.offsetYCM,5)},dimensions);
+    const layout=MerannoLayout.normalize({widthCM:pick(l.widthCM,Math.round(M.brandStartWidth(kind,dimensions,brandFont(brand.font))*100)/100),offsetXCM:pick(l.offsetXCM,10.5),offsetYCM:pick(l.offsetYCM,7)},dimensions);
     return {...brand,dimensions,layout};
   };
   M.shirtSVG = shirtSVG;
   M.printBox = printBox;
   M.GARMENTS = GARMENTS;
+  M.AREA_TOPO = AREA_TOPO;
 })();

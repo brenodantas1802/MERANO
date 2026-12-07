@@ -13,14 +13,15 @@ import { ContasAdmin, type Admins, type Conta } from "./contas-admin";
 import { PrecosAdmin, type PrecoAdmin } from "./precos-admin";
 import { LimitesAdmin, type LimitesAdminDados } from "./limites-admin";
 import type { Pedido } from "@/lib/pedidos";
+import { descreverMedidas, medidasNaCamiseta, type Corte } from "@/lib/personalizador/medidas-camiseta";
 
 export type CriacaoAdmin = {
   id: string;
   criada_em: string;
   status: string;
   tamanho: string;
-  painel: { modelagem?: string; paleta?: string[]; fonte?: string; fabric?: string; fabricName?: string; fitName?: string; marca?: boolean; marcaDescricao?: string; posicao?: string; colecao?: string };
-  ficha: { revisao?: {automatica?:string;humana?:string;responsavel?:string;data?:string;motivo?:string}; ideia?: string; texto?: string; assinatura?: string; producao?: { layouts?:Partial<Record<"front"|"back"|"brand",{widthCM:number;heightCM?:number;offsetXCM:number;offsetYCM:number}>>; id?: string; arteCm?: { largura: number; altura: number }; artePx?: { largura: number; altura: number }; arteOriginal?: boolean; marcaCm?: number | null; layout?: { offsetXCM?: number; offsetYCM?: number } | null } };
+  painel: { fit?: string; modelagem?: string; paleta?: string[]; fonte?: string; fabric?: string; fabricName?: string; fitName?: string; marca?: boolean; marcaDescricao?: string; posicao?: string; colecao?: string };
+  ficha: { revisao?: {automatica?:string;humana?:string;responsavel?:string;data?:string;motivo?:string}; ideia?: string; texto?: string; assinatura?: string; producao?: { areaTopoCm?: { back: number; front: number }; layouts?:Partial<Record<"front"|"back"|"brand",{widthCM:number;heightCM?:number;offsetXCM:number;offsetYCM:number}>>; id?: string; arteCm?: { largura: number; altura: number }; artePx?: { largura: number; altura: number }; arteOriginal?: boolean; marcaCm?: number | null; layout?: { offsetXCM?: number; offsetYCM?: number } | null } };
   prompt: string | null;
   arte_path: string;
   arte_url: string | null;
@@ -35,6 +36,16 @@ const STATUS: Record<string, string> = { em_validacao: "Esperando validação", 
 const PRAZO_VALIDACAO_HORAS = 48;
 const POSICAO: Record<string, string> = { back: "costas", front: "frente", both: "frente e costas" };
 const cm = (valor?: number) => (valor ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+
+// The print's place on the tee the customer will get, in cm for the size ordered (owners, 2026-12-07). Only prints sent
+// since the areas were measured in real cm (they carry areaTopoCm); the parts that are really printed.
+function naCamiseta(c: CriacaoAdmin) {
+  const p = c.ficha.producao, corte = c.painel.fit;
+  if (!p?.areaTopoCm || !p.layouts || (corte !== "regular" && corte !== "oversized" && corte !== "boxy")) return null;
+  const posicao = c.painel.posicao ?? "back", usadas = { back: posicao !== "front", front: posicao !== "back", brand: c.painel.marca !== false };
+  const layouts = Object.fromEntries(Object.entries(p.layouts).filter(([parte, l]) => l && l.heightCM != null && usadas[parte as keyof typeof usadas]));
+  return medidasNaCamiseta(corte as Corte, c.tamanho, layouts as Parameters<typeof medidasNaCamiseta>[2], p.areaTopoCm);
+}
 
 // Prints made in the Personalizador. `null` means the secret key isn't configured, so the list can't be read here.
 // Since 2026-12-05 every print is sent for validation first ("Esperando validação", listed first, oldest on top): the
@@ -53,6 +64,7 @@ function Criacoes({ criacoes }: { criacoes: CriacaoAdmin[] | null }) {
           const producao = c.ficha.producao;
           const capa = c.painel.posicao === "front" ? c.arquivos_url.mockupFrente : c.arquivos_url.mockupCostas;
           const foto = capa ?? c.arte_url ?? "";
+          const medidas = naCamiseta(c);
           const links = ([["Arte 300 DPI", c.arte_url], ["Arte frente",c.arquivos_url.arteFrente],["Marca do peito", c.arquivos_url.marca], ["Mockup frente", c.arquivos_url.mockupFrente], ["Mockup costas", c.arquivos_url.mockupCostas]] as [string, string | null | undefined][]).filter((link): link is [string, string] => !!link[1]);
           return <article key={c.id} className="border border-[var(--line)]">
             <div className="aspect-[3/4] bg-[var(--cartao)]" style={capa ? undefined : { background: c.painel.paleta?.[0] ?? "#eee" }}>
@@ -68,6 +80,7 @@ function Criacoes({ criacoes }: { criacoes: CriacaoAdmin[] | null }) {
               {c.painel.marcaDescricao && <p>Marca no peito: {c.painel.marcaDescricao}</p>}
               {producao?.arteCm && <p>Arte {cm(producao.arteCm.largura)} × {cm(producao.arteCm.altura)} cm{producao.marcaCm ? ` · marca ${cm(producao.marcaCm)} cm` : ""}{producao.layout?.offsetYCM != null ? ` · ${cm(producao.layout.offsetYCM)} cm do topo da área` : ""}</p>}
               {producao?.layouts&&Object.entries(producao.layouts).map(([side,layout])=>layout&&<p key={side}>{({front:"Frente",back:"Costas",brand:"Marca frontal"} as Record<string,string>)[side]}: {cm(layout.widthCM)} cm de largura · {cm(layout.offsetXCM)} cm do centro · {cm(layout.offsetYCM)} cm do topo.</p>)}
+              {medidas && <div className="mt-1 border-l-2 border-[var(--latao)] pl-2"><p className="font-semibold">Na camiseta · tamanho {medidas.tamanho}{medidas.estimado ? " (estimado: a Remix não faz PP)" : ""}</p>{medidas.partes.map((m) => <p key={m.parte}>{descreverMedidas(m)}</p>)}</div>}
               {producao?.arteOriginal && <p className="text-[var(--vinho)]">Arte na resolução original (grande demais a 300 DPI): ampliar na confecção para o tamanho acima.</p>}
               {producao?.id && <p className="text-[var(--muted)]">Ficha {producao.id}</p>}
               <RevisaoEstampa id={c.id} status={c.status} revisao={c.ficha.revisao} />

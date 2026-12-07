@@ -201,6 +201,7 @@ html body .toast { border-radius: 999px !important; background: var(--app-tinta)
    "Monte sua estampa" and "Referências". No bottom tabs (Safari's bar covered them); the cart button floats alone.
    .prefs lends its sections to the page (display: contents), each section its own white card. */
 .dobra { display: none; }
+.chat-extra { display: none; }
 @media (max-width: 960px) {
   html body > .studio-nav { display: none !important; }
   html body .studio, html body[data-editor-panel] .studio { display: flex !important; flex-direction: column !important; height: auto !important; padding-bottom: 96px !important; }
@@ -210,9 +211,13 @@ html body .toast { border-radius: 999px !important; background: var(--app-tinta)
   html body #garment-options { order: 3; }
   html body #font-options { order: 4; }
   html body .chat, html body[data-editor-panel] .chat { order: 5 !important; height: auto !important; min-height: 0 !important; max-height: none !important; display: flex; flex-direction: column; }
-  html body #house-section { order: 6; }
-  html body #manual-tools { order: 7; }
+  html body .chat-extra { order: 6; display: block; padding: 14px 16px; background: var(--app-cartao); border-radius: var(--app-raio); box-shadow: var(--app-sombra); }
+  html body .chat-extra .block__desc { margin: 10px 2px 0; font-size: 11px; line-height: 1.45; color: var(--app-suave); }
+  html body .chat > .block__desc[role=note], html body #chat-attach-reference { display: none !important; }
+  html body #house-section { order: 7; }
   html body #refs-section { order: 8; }
+  html body #refs-section > .block__row { min-height: 32px; align-items: center; margin-bottom: 4px; }
+  html body #manual-tools { order: 9; }
   html body .prefs > .block, html body .prefs__head { background: var(--app-cartao) !important; box-shadow: var(--app-sombra); border: 0 !important; margin: 0 !important; }
   html body .prefs .block { padding: 14px 18px !important; border-radius: var(--app-raio) !important; }
   /* "Sua peça": the heading and the two choice sections read as one card */
@@ -240,7 +245,6 @@ html body .toast { border-radius: 999px !important; background: var(--app-tinta)
   html body .chat .panel-sub, html body .chat__steps { display: none !important; }
   html body #chat-reset { width: 34px; height: 34px; }
   html body .chat__log { flex: none !important; max-height: 46dvh; min-height: 0; overflow-y: auto; overscroll-behavior-y: auto; }
-  html body .chat > .block__desc[role=note] { padding: 0 16px; font-size: 10.5px; line-height: 1.4; }
   html body .chat__form, html body[data-editor-panel] .chat__form { margin: 6px 12px 12px !important; }
   html body #chat-input { min-height: 44px; max-height: 120px; font-size: 16px; }
   /* the tee lets a swipe scroll the page; the print, the mark and their handles still move with the finger (app.js) */

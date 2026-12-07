@@ -62,6 +62,12 @@
         <button class="send-btn" type="submit" aria-label="Enviar"><span class="ms">arrow_upward</span></button>
       </form>
     </section>
+    <!-- Phones (owners, 2026-12-07): attaching references and the rules sit in their own card under the chat, so the
+         conversation keeps its box. On wider screens they stay inside the chat (estilo-app.css). -->
+    <section class="chat-extra" aria-label="Referências e regras da criação">
+      <button type="button" class="chip" id="chat-extra-refs">Anexar referências (opcional)</button>
+      <p class="block__desc" role="note">A IA cria somente a arte; o mockup e o posicionamento ficam no editor. Não aceitamos discriminação, símbolos de ódio, conteúdo sexual explícito ou ilegal. Toda prévia passa por revisão humana antes da produção.</p>
+    </section>
 
     <!-- PRÉVIA -->
     <section class="stage" aria-label="Prévia da camiseta"><nav class="side-switch" aria-label="Lado da camiseta"><button type="button" data-side="back" aria-pressed="true">Costas</button><button type="button" data-side="front" aria-pressed="false">Frente</button><button type="button" id="editor-undo" disabled>Desfazer</button><button type="button" id="editor-redo" disabled>Refazer</button><span class="stage-malha" id="stage-fabric"></span></nav>

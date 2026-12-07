@@ -90,6 +90,9 @@ const registroSchema = z.object({
     marcaCm: z.number().positive().max(36).nullable(),
     layouts: z.object({ front: z.object({widthCM:z.number().min(1).max(36),heightCM:z.number().positive().max(45.01),offsetXCM:z.number().min(-18).max(18),offsetYCM:z.number().min(0).max(45)}).optional(),back:z.object({widthCM:z.number().min(1).max(36),heightCM:z.number().positive().max(45.01),offsetXCM:z.number().min(-18).max(18),offsetYCM:z.number().min(0).max(45)}).optional(),brand:z.object({widthCM:z.number().min(1).max(36),heightCM:z.number().positive().max(45.01).optional(),offsetXCM:z.number().min(-18).max(18),offsetYCM:z.number().min(0).max(45)}).optional() }).optional(),
     layout: z.object({ offsetXCM: z.number(), offsetYCM: z.number() }).partial().nullable(),
+    // How far under the collar the 36 × 45 cm area starts (garments.js AREA_TOPO, since 2026-12-07): with it the panel
+    // turns the layouts into cm on the real tee (lib/personalizador/medidas-camiseta).
+    areaTopoCm: z.object({ back: z.number().min(0).max(30), front: z.number().min(0).max(30) }).optional(),
   }),
 });
 

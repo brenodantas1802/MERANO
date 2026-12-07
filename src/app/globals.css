@@ -63,10 +63,11 @@
 * { box-sizing: border-box; }
 
 /* Wood behind the small screens of the home's Provador and Personalizador (owners, 2026-12-06: "um tom meio de
-   madeira", then "uma foto de uma madeira de verdade", after a walnut photo they sent): a walnut veneer picture
-   (public/imagens/madeira.webp, 1800 × 1200, drawn for the site), covering the half whatever its size. */
+   madeira", then 2026-12-07 "usa uma madeira real"): a photo of walnut veneer, "Smoked Walnut Veneer" by Poly Haven
+   (CC0, polyhaven.com/a/smoked_walnut_veneer), toned a little darker and warmer like oiled walnut
+   (public/imagens/madeira-nogueira.webp, 1600 × 1600), covering the half whatever its size. */
 .madeira {
-	background: #80502D url("/imagens/madeira.webp") center / cover no-repeat;
+	background: #6B4A33 url("/imagens/madeira-nogueira.webp") center / cover no-repeat;
 }
 
 html { scroll-behavior: smooth; }
