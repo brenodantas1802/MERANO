@@ -8,8 +8,8 @@
 export type Corte = "regular" | "oversized" | "boxy";
 type Linha = { peito: number; comprimento: number };
 
-// Remix On Demand's charts (remixondemand.com/catalogo, read 2026-12-07; ±2 cm). Remix makes no PP: it is one size
-// under P (3 cm less of chest and of length), an estimate.
+// Remix On Demand's charts (remixondemand.com/catalogo, read 2026-12-07; ±2 cm). A size outside the chart (an old
+// order) is shown with the size M's measures, flagged.
 export const TABELA_REMIX: Record<Corte, Record<string, Linha>> = {
   regular: { P: { peito: 50, comprimento: 70 }, M: { peito: 53, comprimento: 73 }, G: { peito: 56, comprimento: 76 }, GG: { peito: 59, comprimento: 79 }, XXG: { peito: 62, comprimento: 82 } },
   oversized: { P: { peito: 52, comprimento: 70.5 }, M: { peito: 55, comprimento: 73.5 }, G: { peito: 58, comprimento: 76.5 }, GG: { peito: 61, comprimento: 79.5 }, XXG: { peito: 64, comprimento: 82.5 } },
@@ -37,8 +37,7 @@ export type MedidaParte = {
 function linha(corte: Corte, tamanho: string): { linha: Linha; estimado: boolean } {
   const tabela = TABELA_REMIX[corte];
   if (tabela[tamanho]) return { linha: tabela[tamanho], estimado: false };
-  const p = tabela.P;
-  return { linha: { peito: p.peito - 3, comprimento: p.comprimento - 3 }, estimado: true };
+  return { linha: tabela.M, estimado: true };
 }
 
 const umaCasa = (n: number) => Math.round(n * 10) / 10;

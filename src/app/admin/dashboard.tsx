@@ -80,7 +80,7 @@ function Criacoes({ criacoes }: { criacoes: CriacaoAdmin[] | null }) {
               {c.painel.marcaDescricao && <p>Marca no peito: {c.painel.marcaDescricao}</p>}
               {producao?.arteCm && <p>Arte {cm(producao.arteCm.largura)} × {cm(producao.arteCm.altura)} cm{producao.marcaCm ? ` · marca ${cm(producao.marcaCm)} cm` : ""}{producao.layout?.offsetYCM != null ? ` · ${cm(producao.layout.offsetYCM)} cm do topo da área` : ""}</p>}
               {producao?.layouts&&Object.entries(producao.layouts).map(([side,layout])=>layout&&<p key={side}>{({front:"Frente",back:"Costas",brand:"Marca frontal"} as Record<string,string>)[side]}: {cm(layout.widthCM)} cm de largura · {cm(layout.offsetXCM)} cm do centro · {cm(layout.offsetYCM)} cm do topo.</p>)}
-              {medidas && <div className="mt-1 border-l-2 border-[var(--latao)] pl-2"><p className="font-semibold">Na camiseta · tamanho {medidas.tamanho}{medidas.estimado ? " (estimado: a Remix não faz PP)" : ""}</p>{medidas.partes.map((m) => <p key={m.parte}>{descreverMedidas(m)}</p>)}</div>}
+              {medidas && <div className="mt-1 border-l-2 border-[var(--latao)] pl-2"><p className="font-semibold">Na camiseta · tamanho {medidas.tamanho}{medidas.estimado ? " (fora da tabela da Remix: medidas do M)" : ""}</p>{medidas.partes.map((m) => <p key={m.parte}>{descreverMedidas(m)}</p>)}</div>}
               {producao?.arteOriginal && <p className="text-[var(--vinho)]">Arte na resolução original (grande demais a 300 DPI): ampliar na confecção para o tamanho acima.</p>}
               {producao?.id && <p className="text-[var(--muted)]">Ficha {producao.id}</p>}
               <RevisaoEstampa id={c.id} status={c.status} revisao={c.ficha.revisao} />

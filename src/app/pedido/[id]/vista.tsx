@@ -9,7 +9,8 @@ import { cheioPersonalizada, formatPrice, getPrecoCheio, getProduct } from "@/li
 import { usarPrecos } from "@/lib/precos-servidor";
 import { PagarAgora } from "./pagar-agora";
 import { CancelarPedido } from "./cancelar";
-import { clientePodeCancelar, PRAZO_CANCELAMENTO_HORAS } from "@/lib/pedido-status";
+import { DesistirDaCompra } from "./desistir";
+import { clientePodeCancelar, clientePodeDesistir, PRAZO_CANCELAMENTO_HORAS } from "@/lib/pedido-status";
 import { transportadoraDoPedido } from "@/lib/rastreio";
 import { Rastreio } from "./rastreio";
 
@@ -46,6 +47,9 @@ export async function PedidoVista({ pedido }: { pedido: Pedido }) {
   // Cancelling on their own, with the money back automatically: 24 hours, before shipping (lib/pedido-status).
   const podeCancelar = clientePodeCancelar(pedido);
   const prazoCancelar = new Date(Date.parse(pedido.criado_em) + PRAZO_CANCELAMENTO_HORAS * 3600e3).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(", ", " às ");
+  // After it ships: giving the purchase back within 7 days of receiving it, asked here (lib/pedido-status).
+  const podeDesistir = clientePodeDesistir(pedido);
+  const devolucaoPedida = pedido.devolucao_pedida_em && status !== "cancelado" ? new Date(pedido.devolucao_pedida_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(", ", " às ") : "";
   const estorno = pedido.pagamento?.estorno;
   const transportadora = transportadoraDoPedido(pedido.frete);
   await usarPrecos();
@@ -85,7 +89,8 @@ export async function PedidoVista({ pedido }: { pedido: Pedido }) {
       {status === "pago" && <p>Recebemos o pagamento{primeiroNome ? `, ${primeiroNome}` : ""}. Seu pedido está na nossa lista{chegada ? `, com entrega ${estimada ? "estimada" : "prevista"} até ${formatarDia(chegada)}` : ""}.</p>}
       {status === "em_separacao" && <p>As peças estão sendo separadas e embaladas. O código de rastreio aparece aqui, e chega no seu e-mail, quando o pedido sair.</p>}
       {status === "enviado" && <p>O pedido saiu{pedido.frete?.nome ? ` por ${pedido.frete.nome}` : ""}.{pedido.rastreio ? ` Com o código abaixo você vê, no site ${transportadora.nome === "Correios" ? "dos Correios" : `da ${transportadora.nome}`}, onde ele está.` : " O código de rastreio aparece aqui em breve."}</p>}
-      {status === "entregue" && <p>Esperamos que goste. Qualquer coisa, é só escrever para a gente.</p>}
+      {status === "entregue" && !devolucaoPedida && <p>Esperamos que goste. Qualquer coisa, é só escrever para a gente.</p>}
+      {devolucaoPedida && <p className="mt-4">Recebemos o seu pedido de devolução em {devolucaoPedida}. Em até 2 dias úteis mandamos por e-mail o código para postar a peça nos Correios, sem custo. Assim que ela for postada, devolvemos tudo o que foi pago, frete incluído.</p>}
       {status === "cancelado" && <p>Este pedido foi cancelado.{estorno ? ` O valor de ${formatPrice(estorno.valor)} voltou para onde você pagou (no cartão, como crédito na fatura).` : ""} Se foi engano, escreva para a gente.</p>}
     </div>
 
@@ -104,6 +109,7 @@ export async function PedidoVista({ pedido }: { pedido: Pedido }) {
         {porEmail ? "Enviar por e-mail" : "Falar por e-mail"} <ArrowRight size={14} />
       </a>
       {podeCancelar && <CancelarPedido id={pedido.id} pago={status !== "aguardando_pagamento"} prazo={prazoCancelar} />}
+      {podeDesistir && <DesistirDaCompra id={pedido.id} />}
     </div>
 
     <section className="glass mt-14 rounded-[28px] p-6 md:p-8">

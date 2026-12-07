@@ -12,8 +12,8 @@
   const S = window.MerannoStudio, P = window.MerannoProduction, M = window.MERANNO;
   if (!S || !P || !M) return;
   const FIT_NAMES = { regular: 'Regular', oversized: 'Oversized', boxy: 'Boxy' };
-  // Every size the supplier makes, PP to GG (owners, 2026-12-06).
-  const SIZES = ['PP', 'P', 'M', 'G', 'GG'];
+  // The supplier's sizes, P to GG (owners, 2026-12-07: no PP, Remix doesn't make it).
+  const SIZES = ['P', 'M', 'G', 'GG'];
   const MAX_UPLOAD = 25 * 1024 * 1024 - 64 * 1024; // the bucket's limit, with some room
   const price = Number(window.frameElement?.dataset.preco) || 215;
   const money = (value) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

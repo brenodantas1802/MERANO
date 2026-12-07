@@ -10,14 +10,15 @@ O site está no ar em https://merannoclothing.com.br e **aberto para todo mundo 
 
 ## Para fazer agora
 
-- [ ] **Ligar os e-mails do site** · Breno · 5 min
+- [ ] **Ligar os e-mails do site** · Breno · 5 min · **o mais importante antes de vender** (conferido em 7/12: `GMAIL_SENHA_APP` ainda não está na Vercel)
   - A senha normal do Gmail **não serve**: o Google só deixa um site mandar e-mail com uma "senha de app".
   - Entrar no navegador **com a conta contato.meranno@gmail.com** (não a pessoal).
   - Ativar a **Verificação em duas etapas** em myaccount.google.com/signinoptions/twosv. Sem ela, a opção "Senhas de app" nem aparece (por isso não estava em Segurança).
   - Depois abrir direto **myaccount.google.com/apppasswords**, dar o nome "Site Meranno" e clicar em Criar. Aparecem 16 letras.
   - Na Vercel: projeto merano → Settings → Environment Variables → nova variável `GMAIL_SENHA_APP` com essas 16 letras, em Production. Depois pedir ao Claude para publicar de novo; ele testa.
   - A senha vai direto na Vercel, nunca por WhatsApp ou chat.
-  - Sem ela, nenhum e-mail do site sai: confirmação e andamento do pedido, estampa aprovada ou recusada, e os avisos de limite para a equipe.
+  - Sem ela, nenhum e-mail do site sai: confirmação e andamento do pedido, estampa aprovada ou recusada, os avisos de limite para a equipe e, desde 7/12, o recibo de "Desistir da compra" (a lei pede que o cliente receba na hora a confirmação da desistência) e o aviso de devolução para a equipe.
+  - Para quem compra sem estar logado na hora, o link da página do pedido (onde fica o botão de desistir) chega por esses e-mails.
 - [ ] **Pedir ao Google para ler a página inicial de novo** (para o logo aparecer no lugar do globo) · Breno · 2 min
   - O ícone da Meranno já está no site (favicon desde 5/12); o Google só ainda não atualizou, porque o site ficou fechado até 6/12.
   - Google Search Console (search.google.com/search-console) → propriedade merannoclothing.com.br → **Inspeção de URL** → colar `https://merannoclothing.com.br/` → **Solicitar indexação**.
@@ -27,7 +28,8 @@ O site está no ar em https://merannoclothing.com.br e **aberto para todo mundo 
 - [ ] **Testar um estorno com dinheiro de verdade** · Breno · 10 min
   - Cupom de 90% no `/admin` → compra no Pix → **Cancelar e estornar** no pedido → conferir se o Pix volta. Apagar o cupom depois.
   - 29/11 o Asaas recusou o estorno do MR-R7AK6J porque a conta ainda não estava aprovada. Se a antecipação já saiu, a conta deve estar aprovada: vale testar agora.
-- [ ] **Conferir o OpenRouter** · Breno · 5 min
+- [ ] **Recarregar o OpenRouter de novo hoje, 7/12** (combinado em 7/12) e **conferir a recarga automática** · Breno · 5 min
+  - 7/12: o chat do Personalizador respondeu no site no ar, então a chave está funcionando.
   - 6/12: a chave que está no computador do Claude tinha **US$ 8,95** de crédito e um **limite de US$ 20 por mês** na própria chave. A API não mostra se a recarga automática está ligada.
   - Em https://openrouter.ai/settings/credits: confirmar o **Auto top-up** (ex.: US$ 20 quando cair abaixo de US$ 5).
   - Em https://openrouter.ai/settings/keys: aumentar o **limite mensal** das chaves do site. Com 250 provas por dia, US$ 20 no mês pode acabar no primeiro dia.
@@ -35,7 +37,7 @@ O site está no ar em https://merannoclothing.com.br e **aberto para todo mundo 
 
 - [ ] **Fotos das camisetas do Personalizador na proporção da Remix** · Jun
   - O Personalizador desenha a regular, a oversized e a boxy com fotos (`public/personalizador/assets/garments/<corte>-v2.webp`, frente na metade esquerda, costas na direita, 1536 × 1024, fundo transparente). Hoje elas estão **mais compridas que a peça de verdade** (~25%): a regular M da Remix tem 53 cm de tórax e 73 de comprimento.
-  - Medidas da Remix (remixondemand.com/catalogo, botão "Tabela de Medidas"): **Regular** P 50/70, M 53/73, G 56/76, GG 59/79 · **Oversized** P 52/70,5, M 55/73,5, G 58/76,5, GG 61/79,5 · **Boxy** P 57/66, M 60/69, G 63/72, GG 66/75 (tórax/comprimento, em cm). A Remix **não faz PP**, que o Personalizador oferece: hoje o PP é estimado (3 cm a menos que o P).
+  - Medidas da Remix (remixondemand.com/catalogo, botão "Tabela de Medidas"): **Regular** P 50/70, M 53/73, G 56/76, GG 59/79 · **Oversized** P 52/70,5, M 55/73,5, G 58/76,5, GG 61/79,5 · **Boxy** P 57/66, M 60/69, G 63/72, GG 66/75 (tórax/comprimento, em cm). A Remix **não faz PP**: o PP saiu do site em 7/12.
   - Fazer cada foto no tamanho M, com tórax e comprimento nessa proporção. Depois de trocar, rodar `python docs/medir-camisetas.py` e passar os números para `FOTO` em `public/personalizador/js/garments.js` (ou pedir ao Claude).
   - As medidas que a equipe vê no `/admin` (Estampas → "Na camiseta") já saem em cm de verdade para o tamanho do cliente; as fotos novas só deixam a prévia igual.
 
@@ -58,8 +60,11 @@ Lista para ir marcando, com as fotos que estão hoje no site separadas por model
 - [x] **Artes e pedido do estoque na Remix**: feitos (6/12). Se a data de chegada mudar, avisar o Claude: é uma linha em `src/lib/entrega.ts` (`PEDIDO_REMIX`).
 - [ ] **Confirmar o 2FA do Google de cada sócio** · cada sócio · 1 min
   - myaccount.google.com/security → "Verificação em duas etapas" tem que estar **ativada**. O painel confia no login do Google.
-- [ ] **Combinar quem guarda o estoque e embala** · todos
-  - O frete sai do CEP de origem (`FRETE_CEP_ORIGEM` na Vercel). Se mudar o endereço, trocar lá e publicar de novo.
+- [ ] **Perguntar ao contador** · quem cuida do MEI · 10 min
+  - Nota fiscal: o MEI pode vender para pessoa física sem nota (só se o cliente pedir), mas confirmar se vale também para a camiseta personalizada e para o envio pela SuperFrete/Jadlog (nota ou declaração de conteúdo).
+  - Se a atividade (CNAE) do MEI cobre venda de roupa pela internet e personalização.
+  - O site já cumpre o que a lei do comércio eletrônico pede (Decreto 7.962/2013, revisado em 7/12): dados da empresa, resumo antes de pagar, desistência em 7 dias pelo próprio site, atendimento por e-mail, troca por defeito em 90 dias, Privacidade pela LGPD.
+- [x] **Quem guarda o estoque** (7/12): o Breno e o Yuri, no mesmo condomínio. O `FRETE_CEP_ORIGEM` na Vercel já é o CEP de lá (conferido em 7/12). O endereço de casa não vai para o site: lá aparece só o endereço do MEI.
 
 ## Quando o estoque chegar (8/12)
 
@@ -90,7 +95,7 @@ Lista para ir marcando, com as fotos que estão hoje no site separadas por model
 - **Site aberto** para todo mundo (6/12, ~20h).
 - **Home nova no fim da página, no estilo da Parla**: "03 / Provador virtual" e "04 / Personalizador", cada um em duas metades (de um lado a tela da ferramenta, pequena; do outro, fundo bege com título, três cartões e botão escuro), com espaço entre os dois. No Provador, a tela mostra o modelo trocando de camiseta e, embaixo, as 5 camisetas para escolher (o modelo gigante ocupando meia tela saiu, a pedido do Breno). No Personalizador, a tela do editor com a Match Point grande e três estampas da casa com o preço. Falta: as fotos dos modelos (item lá em cima).
 - **Estampa da casa vai direto para o carrinho**: escolhida no Personalizador e só mudada de lugar, de tamanho ou de cor de camiseta, o botão vira "Adicionar ao carrinho", sem validação da equipe. O servidor confere que a arte é mesmo a da casa; se tiver texto ou imagem por cima, vira criação do cliente e vai para validação como antes. Ela também aparece em Minha conta → Peças personalizadas.
-- **Personalizador com todos os tamanhos, PP a GG**. O GG não estava conseguindo ser enviado (o arquivo de produção só aceitava P, M e G); corrigido.
+- **Personalizador com todos os tamanhos, P a GG** (o PP saiu em 7/12: a Remix não faz). O GG não estava conseguindo ser enviado (o arquivo de produção só aceitava P, M e G); corrigido.
 - **Personalizador mais leve no computador**: mover e mudar o tamanho da estampa não trava nem pisca mais. No celular ainda falta melhorar.
 - **Enviar para validação** aceita a arte inteira de 300 DPI (antes falhava acima de 12 MB).
 - **Sem WhatsApp no site** (a Meranno ainda não tem número próprio): a bolinha verde saiu (fica só a do Instagram), e todo contato do cliente vai para o e-mail contato.meranno@gmail.com: página Contato, página do pedido ("Falar por e-mail"), Trocas, Termos, mensagens de erro e o e-mail de pedido entregue. O botão de WhatsApp do /admin, para a equipe chamar o cliente, continua. Quando tiver número, é só pedir para voltar.

@@ -209,6 +209,7 @@ function Linha({ pedido, comCliente = true }: { pedido: Pedido; comCliente?: boo
         <span>Feito em {data(pedido.criado_em)}{comCliente ? ` · ${pecas} ${pecas === 1 ? "peça" : "peças"} · ${pedido.metodo === "pix" ? "Pix" : pedido.metodo === "cartao" ? `Cartão${(pedido.pagamento?.detalhes?.parcelas ?? 1) > 1 ? ` ${pedido.pagamento?.detalhes?.parcelas}x` : ""}` : "WhatsApp"}` : ""}</span>
         <span className={`rounded-full px-2.5 py-1 text-[10px] uppercase tracking-[.1em] ${COR[pedido.status]}`}>{STATUS_PEDIDO[pedido.status]}</span>
         <SeloPreVenda pedido={pedido} />
+        {pedido.devolucao_pedida_em && pedido.status !== "cancelado" && <span className="rounded-full bg-[var(--vinho)] px-2.5 py-1 text-[10px] uppercase tracking-[.1em] text-[var(--creme)]">Devolução pedida</span>}
       </span>
     </summary>
     <div className="grid gap-6 pb-6 pt-1 md:grid-cols-3">
@@ -218,6 +219,7 @@ function Linha({ pedido, comCliente = true }: { pedido: Pedido; comCliente?: boo
         <p className="pt-3 text-[var(--muted)]">Subtotal {formatPrice(Number(pedido.subtotal))}{pedido.cupom ? ` · cupom ${pedido.cupom} −${formatPrice(Number(pedido.desconto_cupom))}` : ""}{Number(pedido.desconto_pix) > 0 ? ` · Pix −${formatPrice(Number(pedido.desconto_pix))}` : ""} · {pedido.frete?.nome} {formatPrice(Number(pedido.frete?.preco ?? 0))}</p>
         <p className="text-[var(--ink)]">{comoPagou(pedido)}</p>
         {["pago", "em_separacao"].includes(pedido.status) && <Prazos pedido={pedido} />}
+        {pedido.devolucao_pedida_em && pedido.status !== "cancelado" && <p className="pt-2 text-[var(--vinho)]">Devolução pedida pelo cliente em {data(pedido.devolucao_pedida_em)}. Em até 2 dias úteis, mande o código de postagem de volta (sem custo para ele); quando a peça for postada, cancele o pedido para estornar tudo, frete incluído.</p>}
         {pedido.status === "cancelado" && <p className="pt-2 text-[var(--vinho)]">Cancelado{pedido.pagamento?.cancelado_em ? ` em ${data(pedido.pagamento.cancelado_em)}` : ""}{pedido.pagamento?.cancelado_por ? ` por ${pedido.pagamento.cancelado_por === "cliente" ? "o cliente" : pedido.pagamento.cancelado_por}` : ""}{estorno ? ` · estorno de ${formatPrice(estorno.valor)} pelo Asaas` : ""}.</p>}
       </div>
       <div className="sans space-y-1 text-sm">

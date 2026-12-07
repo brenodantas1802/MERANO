@@ -90,7 +90,7 @@
     const asset=prepared?.bounds ? prepared : await prepareArt(prepared || await loadImage(snapshot.design.aiImage));
     const image=asset.image;
     const size=dimensions(Number(options.widthCM),asset.height/asset.width);
-    if(!['PP','P','M','G','GG'].includes(options.size)||!Number.isInteger(+options.quantity)||+options.quantity<1||+options.quantity>9999)throw Error('Informe tamanho e quantidade válidos.');
+    if(!['P','M','G','GG'].includes(options.size)||!Number.isInteger(+options.quantity)||+options.quantity<1||+options.quantity>9999)throw Error('Informe tamanho e quantidade válidos.');
     const visible={x:0,y:0,width:asset.width,height:asset.height};
     const primary=snapshot.design.placement==='front'?'front':'back';
     const initial=snapshot.design.layouts?.[primary]||snapshot.design.layout||MerannoLayout.initial(visible,visible);

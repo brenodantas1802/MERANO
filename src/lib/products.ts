@@ -81,8 +81,9 @@ export const REMIX_REGULAR: SizeRow[] = [
 // What the shop sells: P, M and G. GG was sold from 2026-11-26 and left the shop on 2026-12-05 (owners: no GG in
 // stock); the orders already placed in GG keep it. The chart, the Meranno Fit and the try-on show just these.
 export const TAMANHOS_LOJA = ["P", "M", "G"] as const;
-// The Personalizador is made to order, so it offers every size, PP to GG (owners, 2026-12-05 for GG, 2026-12-06 for PP).
-export const TAMANHOS_PERSONALIZADA = ["PP", "P", "M", "G", "GG"] as const;
+// The Personalizador is made to order, so it offers every size Remix makes up to GG (owners, 2026-12-05 for GG). PP went
+// on 2026-12-07: Remix doesn't make it.
+export const TAMANHOS_PERSONALIZADA = ["P", "M", "G", "GG"] as const;
 export const SIZE_CHART: SizeRow[] = REMIX_REGULAR.filter((row) => (TAMANHOS_LOJA as readonly string[]).includes(row.size));
 export const TOLERANCIA_CM = 2;
 

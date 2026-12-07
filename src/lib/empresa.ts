@@ -23,4 +23,4 @@ export const linkEmail = (assunto: string, mensagem?: string) =>
 export const SITE_URL = "https://merannoclothing.com.br";
 
 // The date the Terms and the Privacy page were last rewritten, shown at the end of both.
-export const TERMOS_ATUALIZADOS_EM = "6 de dezembro de 2026";
+export const TERMOS_ATUALIZADOS_EM = "7 de dezembro de 2026";

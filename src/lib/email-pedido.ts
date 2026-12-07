@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SITE_URL } from "@/lib/empresa";
+import { EMPRESA, SITE_URL } from "@/lib/empresa";
 import { enviarEmail } from "@/lib/email";
 import { dataChegada, esperaProducao, formatarDia } from "@/lib/entrega";
 import { formatPrice } from "@/lib/products";
@@ -46,7 +46,7 @@ export async function avisarClientePedido(admin: SupabaseClient, id: string, eve
   if (evento === "entregue") {
     return enviarEmail({ ...base,
       assunto: `Pedido ${pedido.numero} entregue`,
-      paragrafos: [ola, `O pedido ${pedido.numero} foi entregue. Esperamos que goste.`, "Se precisar de qualquer coisa, inclusive devolver em até 7 dias, é só responder este e-mail."] });
+      paragrafos: [ola, `O pedido ${pedido.numero} foi entregue. Esperamos que goste.`, "Se não ficou como esperava, você pode devolver em até 7 dias: pelo botão Desistir da compra, na página do pedido, ou respondendo este e-mail."] });
   }
   const estorno = pedido.pagamento?.estorno;
   return enviarEmail({ ...base,
@@ -54,4 +54,25 @@ export async function avisarClientePedido(admin: SupabaseClient, id: string, eve
     paragrafos: [ola, `O pedido ${pedido.numero} foi cancelado.`,
       estorno ? `O valor de ${formatPrice(estorno.valor)} voltou para onde você pagou (no Pix, para a mesma conta; no cartão, como crédito na fatura).` : "Se houve pagamento, a equipe fala com você sobre a devolução.",
       "Se foi engano ou tiver dúvida, é só responder este e-mail."] });
+}
+
+// The customer asked to give the purchase back on the order's page (app/pedido/[id]/acoes, desistirDaCompra): the
+// receipt goes to them right away (Decreto 7.962/2013, art. 5, §4) and the request to the team's inbox.
+export async function avisarDesistencia(admin: SupabaseClient, id: string) {
+  const { data } = await admin.from("pedidos").select("id, numero, email, cliente, itens, total, devolucao_pedida_em").eq("id", id).maybeSingle();
+  const pedido = data as Pick<Pedido, "id" | "numero" | "email" | "cliente" | "itens" | "total" | "devolucao_pedida_em"> | null;
+  if (!pedido?.email) return false;
+  const quando = new Date(pedido.devolucao_pedida_em ?? Date.now()).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(", ", " às ");
+  const nome = pedido.cliente?.nome?.split(" ")[0];
+  const pecas = pedido.itens.map((item) => `${item.quantidade}× ${item.nome} (${item.tamanho})`).join(", ");
+  const pagina = { texto: "Ver o pedido", link: `${SITE_URL}/pedido/${pedido.id}` };
+  await enviarEmail({ para: pedido.email, botao: pagina,
+    assunto: `Devolução do pedido ${pedido.numero} recebida`,
+    paragrafos: [nome ? `Olá, ${nome}!` : "Olá!", `Recebemos em ${quando} o seu pedido de devolução do pedido ${pedido.numero}: ${pecas}.`,
+      "Em até 2 dias úteis mandamos por e-mail o código para postar a peça nos Correios, sem custo para você. A peça precisa voltar como chegou: sem sinais de uso, sem lavagem e com a etiqueta.",
+      `Assim que ela for postada, devolvemos tudo o que foi pago (${formatPrice(Number(pedido.total))}, frete incluído), pelo mesmo meio do pagamento.`] });
+  return enviarEmail({ para: EMPRESA.email, responderPara: pedido.email, botao: { texto: "Abrir o painel", link: `${SITE_URL}/admin` },
+    assunto: `Devolução pedida · ${pedido.numero}`,
+    paragrafos: [`${pedido.cliente?.nome ?? pedido.email} pediu a devolução do pedido ${pedido.numero} (${pecas}, ${formatPrice(Number(pedido.total))}) em ${quando}, pela página do pedido.`,
+      "Em até 2 dias úteis: gere a etiqueta de devolução e mande o código ao cliente (responda este e-mail). Quando a peça for postada, cancele o pedido no painel para estornar o valor."] });
 }

@@ -81,6 +81,8 @@ export type Pedido = {
   endereco: { cep: string; rua: string; numero: string; complemento: string; bairro: string; cidade: string; uf: string };
   itens: ItemPedido[]; subtotal: number; desconto_cupom: number; desconto_pix: number; frete: OpcaoFrete; total: number;
   cupom: string | null; pagamento: PagamentoRegistro; rastreio: string | null;
+  // the last change, and when the customer asked to give the purchase back on the order's page (lib/pedido-status)
+  atualizado_em?: string; devolucao_pedida_em?: string | null;
 };
 
 // Orders that count as a purchase (for first-purchase coupons).
