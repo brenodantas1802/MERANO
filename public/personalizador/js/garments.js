@@ -71,7 +71,7 @@
       artView=[visible.x,visible.y,visible.width,visible.height];clip=[...zone];
     }
     const mark=!back&&brandVisible?M.brandArt(brand,fabric):null,brandDims=mark?{width:mark.width,height:mark.height}:{width:471,height:52};
-    const brandLayout=MerannoLayout.normalize(brand.layout||{widthCM:12,offsetXCM:10,offsetYCM:7},brandDims),unit=garment.cm;
+    const brandLayout=MerannoLayout.normalize(brand.layout||{widthCM:12,...M.BRAND_START},brandDims),unit=garment.cm;
     const [bx,by]=printBox(key,brandLayout,'front');
     const channels = /^#[0-9a-f]{6}$/i.test(fabric) ? fabric.slice(1).match(/../g).map(c => parseInt(c, 16)) : [246, 242, 230];
     const surface = `<svg x="${x}" y="${y}" width="${768 * garment.sx}" height="${1024 * garment.sy}" viewBox="0 0 768 1024" preserveAspectRatio="none" overflow="hidden"><image href="${asset}" x="${sourceX}" y="0" width="1536" height="1024"/></svg>`;
@@ -189,15 +189,18 @@
   // 36 × 45 cm area as the back print (owners, 2026-12-06); a new mark starts on the left chest, as when it was fixed,
   // and bigger than before so it reads and can be picked on a phone (owners, 2026-12-07: "já começa muito pequeno").
   // A name starts 12 to 13 cm wide (letters about 1.3 cm tall in the official one), the logo 9 cm, the symbol 6 cm.
-  M.BRAND_START={offsetXCM:10,offsetYCM:7};
+  // Its middle starts 12 cm off the tee's middle (owners, 2026-12-07, evening: "muito pro meio ainda ... mais pras
+  // laterais"): with the name 12 cm wide, its outer edge sits on the edge of the 36 cm area, the most the Remix prints
+  // in one area (remixondemand.com/guia-de-arte); dragging can't take it further out.
+  M.BRAND_START={offsetXCM:12,offsetYCM:7};
   M.brandStartWidth=(kind,dimensions,font)=>kind==='logo'?9:kind==='symbol'?6:Math.max(12,Math.min(13,dimensions.width/dimensions.height*(font?.k||1)));
-  // A mark still where the old start put it (10.5 cm off the middle, 5 or 7 cm down, never moved) starts again at the
-  // new place and size; one the customer moved keeps where they put it.
+  // A mark still where an old start put it (10.5 or 10 cm off the middle, 5 or 7 cm down, never moved) starts again at
+  // the new place and size; one the customer moved keeps where they put it.
   // The smallest the mark may get, so it never shrinks out of sight (owners, 2026-12-07, doubled the same day): name
   // 12 cm (letters about 1.3 cm), logo 10 cm, symbol 6 cm.
   M.BRAND_MIN={wordmark:12,logo:10,symbol:6};
   M.brandLayout=(brand,value)=>{const min=M.BRAND_MIN[brand?.kind]||12,v={...value};if(typeof v.widthCM==='number'&&Number.isFinite(v.widthCM))v.widthCM=Math.max(min,v.widthCM);return MerannoLayout.normalize(v,brand.dimensions);};
-  const untouched=l=>l.offsetXCM===10.5&&(l.offsetYCM===7||l.offsetYCM===5);
+  const untouched=l=>(l.offsetXCM===10.5||l.offsetXCM===10)&&(l.offsetYCM===7||l.offsetYCM===5);
   M.frontBrand=choice=>{
     const c=typeof choice==='string'?{kind:choice}:(choice||{}),kind=M.BRAND_KINDS.some(k=>k.id===c.kind)?c.kind:'wordmark';
     const brand={kind,font:brandFont(c.font).id,color:HEX.test(c.color||'')?c.color.toUpperCase():'auto',image:null},dimensions=brandDims(brand);

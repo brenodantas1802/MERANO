@@ -27,7 +27,7 @@
   // The front mark is always MERANNO: name, logo or symbol, a font id and a colour (garments.js redraws it from these).
   const rawBrand=value.brand||{},kind=['wordmark','logo','symbol'].includes(rawBrand.kind)?rawBrand.kind:'wordmark';
   let brandDims={width:471,height:52};try{if(rawBrand.dimensions)brandDims=MerannoLayout.dimensions(rawBrand.dimensions);}catch{}
-  const brand={kind,font:typeof rawBrand.font==='string'&&/^[a-z]{2,20}$/.test(rawBrand.font)?rawBrand.font:'oficial',color:/^#[0-9a-f]{6}$/i.test(rawBrand.color||'')?rawBrand.color.toUpperCase():'auto',image:null,dimensions:brandDims,layout:MerannoLayout.normalize(rawBrand.layout||{widthCM:12,offsetXCM:10,offsetYCM:7},brandDims)};
+  const brand={kind,font:typeof rawBrand.font==='string'&&/^[a-z]{2,20}$/.test(rawBrand.font)?rawBrand.font:'oficial',color:/^#[0-9a-f]{6}$/i.test(rawBrand.color||'')?rawBrand.color.toUpperCase():'auto',image:null,dimensions:brandDims,layout:MerannoLayout.normalize(rawBrand.layout||{widthCM:12,offsetXCM:12,offsetYCM:7},brandDims)};
   const creativeBrief={};let briefSpace=7000;for(const key of ['theme','style','colors','composition','text','placement','referenceUse','preserve','avoid','assumptions']){const value=valueForBrief(key);if(value){creativeBrief[key]=value;briefSpace-=value.length;}}
   function valueForBrief(key){return typeof value.creativeBrief?.[key]==='string'?value.creativeBrief[key].trim().slice(0,Math.min(1000,briefSpace)):'';}
   const rawChoices=value.escolhas&&typeof value.escolhas==='object'?value.escolhas:{};const escolhas={fit:rawChoices.fit===true,cor:rawChoices.cor===true,fonte:rawChoices.fonte===true};

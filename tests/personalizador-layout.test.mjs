@@ -50,7 +50,7 @@ test('mandatory brand migrates legacy hidden snapshots to a visible name',()=>{c
 test('the front mark is the official name, logo or symbol, on the right of the chest',()=>{
  const M=context.MERANNO,o=context.MerannoMarcaOficial;
  const name=M.frontBrand(),logo=M.frontBrand('logo'),symbol=M.frontBrand({kind:'symbol'});
- assert.equal(name.kind,'wordmark');assert.equal(name.font,'oficial');assert.equal(name.color,'auto');assert.equal(name.layout.offsetXCM,10);assert.equal(name.layout.offsetYCM,7);assert.equal(name.layout.widthCM,12);assert.equal(logo.layout.widthCM,10);assert.equal(symbol.layout.widthCM,6);
+ assert.equal(name.kind,'wordmark');assert.equal(name.font,'oficial');assert.equal(name.color,'auto');assert.equal(name.layout.offsetXCM,12);assert.equal(name.layout.offsetYCM,7);assert.equal(name.layout.widthCM,12);assert.equal(logo.layout.widthCM,10);assert.equal(symbol.layout.widthCM,6);
  // A mark left where the old start put it starts again bigger; one the customer moved stays put.
  assert.equal(M.frontBrand({layout:{widthCM:8,offsetXCM:10.5,offsetYCM:7}}).layout.widthCM,12);assert.deepEqual({...M.frontBrand({layout:{widthCM:14,offsetXCM:4,offsetYCM:12}}).layout,heightCM:0},{widthCM:14,heightCM:0,offsetXCM:4,offsetYCM:12});
  assert.deepEqual({...name.dimensions},{width:o.nome.w,height:o.nome.h});assert.deepEqual({...symbol.dimensions},{width:o.simbolo.w,height:o.simbolo.h});assert.equal(logo.dimensions.width,o.nome.w);
@@ -59,4 +59,20 @@ test('the front mark is the official name, logo or symbol, on the right of the c
  assert.match(M.shirtSVG({side:'front',brand:name}),/fill="#F6F2E6"/);
  assert.equal(M.brandLabel(logo),'Logo · Automática');assert.equal(M.brandLabel({kind:'wordmark',font:'bebas',color:'#551E2B'}),'Nome · Bebas Neue · Vinho');
  assert.match(Buffer.from(M.brandSource('#0A0A0A',symbol).split(',')[1],'base64').toString(),/^<svg[^>]+width="2035" height="1628" viewBox="0 0 185 148"/);
+});
+
+// Owners, 2026-12-07 (evening): "acho que ele tá meio que muito pro meio ainda ... mais pras laterais". The Remix prints
+// each area at most 36 cm wide (remixondemand.com/guia-de-arte), centred on the tee, so a 12 cm name can have its
+// middle at most 12 cm from the tee's middle: it now starts there, with its outer edge on the edge of the area.
+test('the chest mark starts as far to the side as the Remix area allows for the name',()=>{
+ const M=context.MERANNO;
+ assert.deepEqual({...M.BRAND_START},{offsetXCM:12,offsetYCM:7});
+ for(const kind of ['wordmark','logo','symbol'])assert.equal(M.frontBrand(kind).layout.offsetXCM,12);
+ const name=M.frontBrand(),longe=M.brandLayout(name,{...name.layout,offsetXCM:99});
+ assert.equal(longe.offsetXCM,12);assert.equal(longe.offsetXCM+longe.widthCM/2,18);
+ // A mark never moved from this afternoon's start (10 cm) goes to the new one; a moved one stays.
+ assert.equal(M.frontBrand({layout:{widthCM:12,offsetXCM:10,offsetYCM:7}}).layout.offsetXCM,12);
+ assert.equal(M.frontBrand({layout:{widthCM:12,offsetXCM:6,offsetYCM:7}}).layout.offsetXCM,6);
+ const saved=context.MerannoSnapshot.normalize({version:1,fit:'regular',palette:['preto'],font:'cormorant',brand:{kind:'wordmark'}});
+ assert.equal(saved.brand.layout.offsetXCM,12);
 });

@@ -14,6 +14,6 @@
  document.addEventListener('meranno:change',update);$('#print-part').onchange=e=>S.setEditPart(e.target.value);
  for(const id of ['print-width','print-x','print-y'])$('#'+id).oninput=()=>{const s=S.getPrintState();if(!s.layout)return;const v={...s.layout};v[{'print-width':'widthCM','print-x':'offsetXCM','print-y':'offsetYCM'}[id]]=+$('#'+id).value;S.setPrintLayout(v);};
  $('#print-center').onclick=()=>{const s=S.getPrintState();if(s.layout)S.setPrintLayout({...s.layout,offsetXCM:0,offsetYCM:(45-s.layout.heightCM)/2});};
- $('#print-reset').onclick=()=>{const s=S.getPrintState();if(s.dimensions)S.setPrintLayout(s.part==='brand'?{widthCM:8,offsetXCM:8,offsetYCM:5}:L.initial(s.dimensions,s.bounds));};
+ $('#print-reset').onclick=()=>{const s=S.getPrintState();if(s.dimensions)S.setPrintLayout(s.part==='brand'?{widthCM:12,...MERANNO.BRAND_START}:L.initial(s.dimensions,s.bounds));};
  update();
 })();
