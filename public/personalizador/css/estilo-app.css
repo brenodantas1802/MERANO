@@ -171,7 +171,8 @@ html body .toast { border-radius: 999px !important; background: var(--app-tinta)
 .brand-color { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .2); cursor: pointer; }
 .brand-color--auto { background: linear-gradient(135deg, #171513 50%, #F6F2E6 50%); }
 .brand-color.is-on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #551e2b; }
-.front-wordmark { cursor: move; }
+.front-wordmark, .front-wordmark-hit { cursor: move; touch-action: none; }
+.art-selection [data-art-resize] { touch-action: none; }
 
 /* Phones (owners, 2026-12-06: "exatamente no mesmo estilo" as the Personalizador screen on the home page): the tee in a
    white card, Costas / Frente over it with the cut and colour on the right, and under it the tee's colours and

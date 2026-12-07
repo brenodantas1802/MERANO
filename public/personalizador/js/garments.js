@@ -71,7 +71,7 @@
       artView=[visible.x,visible.y,visible.width,visible.height];clip=[...zone];
     }
     const mark=!back&&brandVisible?M.brandArt(brand,fabric):null,brandDims=mark?{width:mark.width,height:mark.height}:{width:471,height:52};
-    const brandLayout=MerannoLayout.normalize(brand.layout||{widthCM:8,offsetXCM:10.5,offsetYCM:7},brandDims),unit=garment.cm;
+    const brandLayout=MerannoLayout.normalize(brand.layout||{widthCM:12,offsetXCM:10,offsetYCM:7},brandDims),unit=garment.cm;
     const [bx,by]=printBox(key,brandLayout,'front');
     const channels = /^#[0-9a-f]{6}$/i.test(fabric) ? fabric.slice(1).match(/../g).map(c => parseInt(c, 16)) : [246, 242, 230];
     const surface = `<svg x="${x}" y="${y}" width="${768 * garment.sx}" height="${1024 * garment.sy}" viewBox="0 0 768 1024" preserveAspectRatio="none" overflow="hidden"><image href="${asset}" x="${sourceX}" y="0" width="1536" height="1024"/></svg>`;
@@ -97,6 +97,7 @@
         </filter>
       </defs>
       <g filter="url(#${id}-tint)">${surface}</g>
+      ${mark ? M.brandHitMarkup(bx,by,brandLayout.widthCM*unit,brandLayout.heightCM*unit) : ''}
       ${mark ? '<svg class="front-wordmark" x="'+bx+'" y="'+by+'" width="'+brandLayout.widthCM*unit+'" height="'+brandLayout.heightCM*unit+'" viewBox="0 0 '+mark.width+' '+mark.height+'" aria-label="Marca frontal MERANNO"><rect width="'+mark.width+'" height="'+mark.height+'" fill="transparent" pointer-events="all"/>'+mark.markup+'</svg>' : ''}
       ${design ? `<g clip-path="url(#${id}-print)">
         <svg class="garment-print" x="${px}" y="${py}" width="${pw}" height="${ph}" viewBox="${raster?artView.join(' '):back?'0 0 300 360':'0 0 120 60'}" overflow="hidden" opacity="1"${laidOut ? ' data-laid-out="1"' : ''}>${art}</svg>
@@ -179,15 +180,25 @@
     if(art.image)return widthPx>art.width*1.05?brandTextAt(brandFont(brand?.font),M.brandColor(brand,fabric),widthPx):art.image;
     const scale=Math.max(1,Math.ceil(widthPx/art.width));return 'data:image/svg+xml;base64,'+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="${art.width*scale}" height="${art.height*scale}" viewBox="0 0 ${art.width} ${art.height}">${art.markup}</svg>`);
   };
+  // A finger on a phone needs more than the thin line of letters: an invisible box, at least BRAND_HIT tall and
+  // BRAND_HIT_X wider on each side, sits under the mark and picks and moves it (owners, 2026-12-07: "difícil de pegar").
+  const BRAND_HIT=30,BRAND_HIT_X=8;
+  M.brandHitBox=(x,y,w,h)=>{const hh=Math.max(h+8,BRAND_HIT);return [x-BRAND_HIT_X,y+h/2-hh/2,w+2*BRAND_HIT_X,hh];};
+  M.brandHitMarkup=(x,y,w,h)=>{const [hx,hy,hw,hh]=M.brandHitBox(x,y,w,h);return '<rect class="front-wordmark-hit" x="'+hx+'" y="'+hy+'" width="'+hw+'" height="'+hh+'" fill="transparent" pointer-events="all"/>';};
   // The brand's choices with its size and place on the chest. The customer moves and resizes it anywhere in the same
-  // 36 × 45 cm area as the back print (owners, 2026-12-06); a new mark starts on the chest. A name in a font starts
-  // with letters about 1 cm tall (more for the script ones, font.k), between 5 and 8 cm wide.
-  M.brandStartWidth=(kind,dimensions,font)=>kind==='logo'?6:kind==='symbol'?3.8:Math.max(5,Math.min(8,dimensions.width/dimensions.height*(font?.k||1)));
+  // 36 × 45 cm area as the back print (owners, 2026-12-06); a new mark starts on the left chest, as when it was fixed,
+  // and bigger than before so it reads and can be picked on a phone (owners, 2026-12-07: "já começa muito pequeno").
+  // A name starts 12 to 13 cm wide (letters about 1.3 cm tall in the official one), the logo 9 cm, the symbol 6 cm.
+  M.BRAND_START={offsetXCM:10,offsetYCM:7};
+  M.brandStartWidth=(kind,dimensions,font)=>kind==='logo'?9:kind==='symbol'?6:Math.max(12,Math.min(13,dimensions.width/dimensions.height*(font?.k||1)));
+  // A mark still where the old start put it (10.5 cm off the middle, 5 or 7 cm down, never moved) starts again at the
+  // new place and size; one the customer moved keeps where they put it.
+  const untouched=l=>l.offsetXCM===10.5&&(l.offsetYCM===7||l.offsetYCM===5);
   M.frontBrand=choice=>{
     const c=typeof choice==='string'?{kind:choice}:(choice||{}),kind=M.BRAND_KINDS.some(k=>k.id===c.kind)?c.kind:'wordmark';
     const brand={kind,font:brandFont(c.font).id,color:HEX.test(c.color||'')?c.color.toUpperCase():'auto',image:null},dimensions=brandDims(brand);
-    const l=c.layout||{},pick=(value,fallback)=>typeof value==='number'&&Number.isFinite(value)?value:fallback;
-    const layout=MerannoLayout.normalize({widthCM:pick(l.widthCM,Math.round(M.brandStartWidth(kind,dimensions,brandFont(brand.font))*100)/100),offsetXCM:pick(l.offsetXCM,10.5),offsetYCM:pick(l.offsetYCM,7)},dimensions);
+    const l=c.layout&&!untouched(c.layout)?c.layout:{},pick=(value,fallback)=>typeof value==='number'&&Number.isFinite(value)?value:fallback;
+    const layout=MerannoLayout.normalize({widthCM:pick(l.widthCM,Math.round(M.brandStartWidth(kind,dimensions,brandFont(brand.font))*100)/100),offsetXCM:pick(l.offsetXCM,M.BRAND_START.offsetXCM),offsetYCM:pick(l.offsetYCM,M.BRAND_START.offsetYCM)},dimensions);
     return {...brand,dimensions,layout};
   };
   M.shirtSVG = shirtSVG;

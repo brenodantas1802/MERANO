@@ -262,6 +262,7 @@
     const svg=viewFront.content.firstElementChild,mark=svg?.querySelector('.front-wordmark');if(!mark)return false;
     const [x,y,w,h]=M.printBox(svg.dataset.garment,state.brand.layout,'front');
     mark.setAttribute('x',x);mark.setAttribute('y',y);mark.setAttribute('width',w);mark.setAttribute('height',h);
+    const hit=svg.querySelector('.front-wordmark-hit');if(hit){const [hx,hy,hw,hh]=M.brandHitBox(x,y,w,h);hit.setAttribute('x',hx);hit.setAttribute('y',hy);hit.setAttribute('width',hw);hit.setAttribute('height',hh);}
     if(!live)viewFront.refresh();return true;
   }
   // ---------- Marca na frente: tiles drawn on the tee's colour, in the mark's colour ----------
