@@ -193,12 +193,16 @@
   M.brandStartWidth=(kind,dimensions,font)=>kind==='logo'?9:kind==='symbol'?6:Math.max(12,Math.min(13,dimensions.width/dimensions.height*(font?.k||1)));
   // A mark still where the old start put it (10.5 cm off the middle, 5 or 7 cm down, never moved) starts again at the
   // new place and size; one the customer moved keeps where they put it.
+  // The smallest the mark may get, so it never shrinks out of sight (owners, 2026-12-07): name 6 cm (letters about
+  // 0.7 cm), logo 5 cm, symbol 3 cm.
+  M.BRAND_MIN={wordmark:6,logo:5,symbol:3};
+  M.brandLayout=(brand,value)=>{const min=M.BRAND_MIN[brand?.kind]||6,v={...value};if(typeof v.widthCM==='number'&&Number.isFinite(v.widthCM))v.widthCM=Math.max(min,v.widthCM);return MerannoLayout.normalize(v,brand.dimensions);};
   const untouched=l=>l.offsetXCM===10.5&&(l.offsetYCM===7||l.offsetYCM===5);
   M.frontBrand=choice=>{
     const c=typeof choice==='string'?{kind:choice}:(choice||{}),kind=M.BRAND_KINDS.some(k=>k.id===c.kind)?c.kind:'wordmark';
     const brand={kind,font:brandFont(c.font).id,color:HEX.test(c.color||'')?c.color.toUpperCase():'auto',image:null},dimensions=brandDims(brand);
     const l=c.layout&&!untouched(c.layout)?c.layout:{},pick=(value,fallback)=>typeof value==='number'&&Number.isFinite(value)?value:fallback;
-    const layout=MerannoLayout.normalize({widthCM:pick(l.widthCM,Math.round(M.brandStartWidth(kind,dimensions,brandFont(brand.font))*100)/100),offsetXCM:pick(l.offsetXCM,M.BRAND_START.offsetXCM),offsetYCM:pick(l.offsetYCM,M.BRAND_START.offsetYCM)},dimensions);
+    const layout=M.brandLayout({kind,dimensions},{widthCM:pick(l.widthCM,Math.round(M.brandStartWidth(kind,dimensions,brandFont(brand.font))*100)/100),offsetXCM:pick(l.offsetXCM,M.BRAND_START.offsetXCM),offsetYCM:pick(l.offsetYCM,M.BRAND_START.offsetYCM)});
     return {...brand,dimensions,layout};
   };
   M.shirtSVG = shirtSVG;

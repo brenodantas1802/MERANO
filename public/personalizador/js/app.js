@@ -887,7 +887,7 @@
     setPrintLayout(value,part=state.editPart,live=false){
       if(state.busy||state.refsLoading)return false;
       // The front mark moves and resizes in the same area as the prints (owners, 2026-12-06).
-      if(part==='brand'){if(!state.brandVisible)return false;state.brand={...state.brand,layout:MerannoLayout.normalize(value,state.brand.dimensions)};if(moveBrand(live)){if(!live)changed();}else renderShirts();return true;}
+      if(part==='brand'){if(!state.brandVisible)return false;state.brand={...state.brand,layout:M.brandLayout(state.brand,value)};if(moveBrand(live)){if(!live)changed();}else renderShirts();return true;}
       if(!state.design?.artDimensions)return false;state.design.layouts=state.design.layouts||{};state.design.layouts[part]=MerannoLayout.normalize(value,state.design.printBounds||state.design.artDimensions);state.design.layout=state.design.layouts.back||state.design.layouts.front;if(movePrint(part,live)){if(!live){invalidateIfChanged();changed();}}else renderShirts();return true;
     },
     async snapshot() {
