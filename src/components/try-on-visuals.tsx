@@ -111,35 +111,46 @@ export function HowItWorks() {
 }
 
 // The Provador's result in small, for the home (owners, 2026-12-06: the model full-height on half the screen was too
-// big). Light like the Provador page in both themes; the model goes through our tees in turn, and the row under the
-// picture picks one, which then stays.
+// big). Light like the Provador page in both themes. The model goes through our tees on its own, and the row under the
+// picture jumps to one, after which it carries on from there (owners: "deixa trocando automático... e deixa a opção de
+// você mesmo conseguir clicar"). All five pictures are in the page from the start, one over the other, and only their
+// opacity changes: a tee that hadn't loaded yet, or a quick change in the middle of a fade, used to leave just the grey
+// half showing.
 export function TelaProvador() {
   const [vez, setVez] = useState(0);
-  const [escolhida, setEscolhida] = useState(false);
+  const [rodada, setRodada] = useState(0);
   const semMovimento = useReducedMotion();
   const atual = MODELO_VESTIDO[vez % MODELO_VESTIDO.length];
   useEffect(() => {
-    if (semMovimento || escolhida) return;
     const timer = window.setInterval(() => setVez((value) => value + 1), 2800);
     return () => window.clearInterval(timer);
-  }, [semMovimento, escolhida]);
-  useEffect(() => {
-    new Image().src = vestido(MODELO_VESTIDO[(vez + 1) % MODELO_VESTIDO.length]);
-  }, [vez]);
+  }, [rodada]);
 
-  return <div className="w-full max-w-[300px] overflow-hidden rounded-[12px] bg-white text-[#141110] shadow-[0_30px_60px_-30px_rgba(20,17,16,.35)] md:max-w-[400px]">
+  return <div className="w-full max-w-[300px] overflow-hidden rounded-[12px] bg-white text-[#141110] shadow-[0_30px_60px_-30px_rgba(20,17,16,.45)] md:max-w-[400px]">
     <div className="flex items-center justify-between gap-3 border-b border-[#ECE8E1] px-3 py-2.5 md:px-4 md:py-3">
       <span className="sans text-[10px] uppercase tracking-[.12em] md:text-[11px]">Seu resultado</span>
       <span className="sans text-[10px] uppercase tracking-[.12em] text-[#6B6560] md:text-[11px]">Antes · Depois</span>
     </div>
     <div className="p-3 md:p-4">
-      <BeforeAfter vestidos={[atual]} rotulo className="aspect-[4/5] w-full rounded-[8px]" />
+      <span className="relative block aspect-[4/5] w-full overflow-hidden rounded-[8px]" aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={MODEL} alt="" className="absolute inset-0 h-full w-full object-cover grayscale" />
+        <span className="absolute inset-y-0 right-0 w-1/2 overflow-hidden">
+          {MODELO_VESTIDO.map((id) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={id} src={vestido(id)} alt="" className={`absolute inset-y-0 right-0 h-full w-[200%] max-w-none object-cover ${semMovimento ? "" : "transition-opacity duration-700"} ${id === atual ? "opacity-100" : "opacity-0"}`} />
+          ))}
+        </span>
+        <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-white shadow" />
+        <span className="absolute left-1/2 top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#141110] shadow-md"><ArrowLeftRight size={13} strokeWidth={1.8} aria-hidden /></span>
+        <span className="sans absolute bottom-3 right-3 rounded-full bg-[rgba(255,255,255,.9)] px-3 py-1 text-[10px] uppercase tracking-[.12em] text-[#141110] shadow">{nome(atual)}</span>
+      </span>
     </div>
     <div className="flex items-center justify-between gap-1.5 border-t border-[#ECE8E1] px-3 py-2.5 md:px-4 md:py-3">
       {MODELO_VESTIDO.map((id, indice) => {
         const story = SHIRT_STORIES.find((item) => item.id === id);
         const ativa = id === atual;
-        return <button key={id} type="button" onClick={() => { setVez(indice); setEscolhida(true); }} aria-label={`Ver com a ${nome(id)}`} aria-pressed={ativa} className={`flex h-11 w-11 items-center justify-center rounded-md bg-[#F3F0EA] transition-shadow md:h-12 md:w-12 ${ativa ? "ring-2 ring-[#BA9654]" : "ring-1 ring-black/5 hover:ring-black/20"}`}>
+        return <button key={id} type="button" onClick={() => { setVez(indice); setRodada((value) => value + 1); }} aria-label={`Ver com a ${nome(id)}`} aria-pressed={ativa} className={`flex h-11 w-11 items-center justify-center rounded-md bg-[#F3F0EA] transition-shadow md:h-12 md:w-12 ${ativa ? "ring-2 ring-[#BA9654]" : "ring-1 ring-black/5 hover:ring-black/20"}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- 200px thumbnails */}
           {story && <img src={thumbOf(story)} alt="" width={200} height={200} className="h-full w-full object-contain p-1" />}
         </button>;

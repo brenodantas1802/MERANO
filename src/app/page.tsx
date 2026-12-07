@@ -20,20 +20,13 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 const VITRINE = ["amore-black", "arancia", "riviera", "amore-white", "why-not"];
 
 // The two halves at the end of the home, Provador then Personalizador (owners, 2026-12-06, after the Parla site): on one
-// side the tool as it looks, small, and on a beige half the title, three small cards and a dark button. They replaced two
-// black banners the owners found heavy. Each has its numbered heading, like the sections above, so the two don't run
-// into one block; on phones the paddings are short, to scroll less.
+// side the tool as it looks, small, on wood, and on a beige half the title, three small cards and a dark button. They
+// replaced two black banners the owners found heavy. A white gap keeps the two apart (owners: no numbered headings
+// here); on phones the paddings are short, to scroll less.
 const BOTAO = "label press inline-flex h-12 items-center justify-center bg-[var(--ink)] px-9 text-[12px] text-[var(--paper)] transition-opacity hover:opacity-85";
 const CARTAO = "relative block aspect-[3/4] overflow-hidden bg-[var(--bege-fundo)]";
-const METADE_TELA = "flex items-center justify-center bg-[var(--bege-fundo)] px-5 py-8 md:px-12 md:py-14";
+const METADE_TELA = "madeira flex items-center justify-center px-5 py-8 md:px-12 md:py-14";
 const METADE_TEXTO = "flex flex-col justify-center bg-[var(--bege)] px-6 py-9 md:px-14 md:py-14 lg:px-20";
-
-function Cabecalho({ numero, titulo }: { numero: string; titulo: string }) {
-  return <>
-    <div className="mb-1 px-6 md:px-12"><h2 className="secao"><b>{numero} /</b>{titulo}</h2></div>
-    <div className="rule-latao mx-6 mb-4 w-16 md:mx-12" />
-  </>;
-}
 
 function BannerProvador() {
   const passos = [
@@ -42,11 +35,11 @@ function BannerProvador() {
     { titulo: "Compare o antes e o depois", visual: <span className="absolute inset-0"><BeforeAfter className="h-full w-full" /></span> },
   ];
   return <section className="pt-12 md:pt-16">
-    <Cabecalho numero="03" titulo="Provador virtual" />
     <div className="grid px-1 md:grid-cols-2">
       <div className={`${METADE_TELA} md:order-2`}><TelaProvador /></div>
       <div className={`${METADE_TEXTO} md:order-1`}>
-        <h3 className="display text-[clamp(2.6rem,6vw,5rem)] leading-[.95]">Veja em você.</h3>
+        <p className="label text-[12px] text-[var(--muted)]">Provador virtual</p>
+        <h2 className="display mt-2 text-[clamp(2.6rem,6vw,5rem)] leading-[.95]">Veja em você.</h2>
         <p className="sans mt-4 max-w-sm text-[15px] text-[var(--muted)]">A sua foto vestindo a nossa camiseta, antes de comprar.</p>
         <ol className="mt-6 grid grid-cols-3 gap-2 md:mt-8 md:gap-3">
           {passos.map((passo, indice) => <li key={passo.titulo}>
@@ -96,13 +89,13 @@ const ESTAMPAS_DA_CASA = [
 function BannerPersonalizador() {
   const preco = formatPrice(precoPersonalizada());
   return <section className="pt-14 md:pt-20">
-    <Cabecalho numero="04" titulo="Personalizador" />
     <div className="grid px-1 md:grid-cols-2">
     <div className={METADE_TELA}>
       <TelaPersonalizador />
     </div>
     <div className={METADE_TEXTO}>
-      <h3 className="display text-[clamp(2.6rem,6vw,5rem)] leading-[.95]">Crie a sua estampa.</h3>
+      <p className="label text-[12px] text-[var(--muted)]">Personalizador</p>
+      <h2 className="display mt-2 text-[clamp(2.6rem,6vw,5rem)] leading-[.95]">Crie a sua estampa.</h2>
       <p className="sans mt-4 max-w-sm text-[15px] text-[var(--muted)]">Descreva a ideia, envie uma imagem ou comece por uma estampa da casa.</p>
       <p className="label mt-6 text-[11px] text-[var(--muted)] md:mt-8">Estampas da casa</p>
       <ul className="mt-3 grid grid-cols-3 gap-2 md:gap-3">
