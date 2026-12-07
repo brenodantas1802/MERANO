@@ -19,7 +19,7 @@ export type CriacaoAdmin = {
   criada_em: string;
   status: string;
   tamanho: string;
-  painel: { modelagem?: string; paleta?: string[]; fonte?: string; fabric?: string; fabricName?: string; fitName?: string; marca?: boolean; posicao?: string; colecao?: string };
+  painel: { modelagem?: string; paleta?: string[]; fonte?: string; fabric?: string; fabricName?: string; fitName?: string; marca?: boolean; marcaDescricao?: string; posicao?: string; colecao?: string };
   ficha: { revisao?: {automatica?:string;humana?:string;responsavel?:string;data?:string;motivo?:string}; ideia?: string; texto?: string; assinatura?: string; producao?: { layouts?:Partial<Record<"front"|"back"|"brand",{widthCM:number;heightCM?:number;offsetXCM:number;offsetYCM:number}>>; id?: string; arteCm?: { largura: number; altura: number }; artePx?: { largura: number; altura: number }; arteOriginal?: boolean; marcaCm?: number | null; layout?: { offsetXCM?: number; offsetYCM?: number } | null } };
   prompt: string | null;
   arte_path: string;
@@ -65,6 +65,7 @@ function Criacoes({ criacoes }: { criacoes: CriacaoAdmin[] | null }) {
               {c.status === "em_validacao" && <p className="text-[var(--vinho)]">Responder até {new Date(new Date(c.criada_em).getTime() + PRAZO_VALIDACAO_HORAS * 36e5).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</p>}
               {c.email && !c.cliente && <p className="text-[var(--muted)]">Conta {c.email}</p>}
               {c.painel.fabricName && <p>Malha {c.painel.fabricName.toLowerCase()} · estampa {POSICAO[c.painel.posicao ?? "back"]}{c.painel.marca === false ? " · sem marca no peito" : ""}</p>}
+              {c.painel.marcaDescricao && <p>Marca no peito: {c.painel.marcaDescricao}</p>}
               {producao?.arteCm && <p>Arte {cm(producao.arteCm.largura)} × {cm(producao.arteCm.altura)} cm{producao.marcaCm ? ` · marca ${cm(producao.marcaCm)} cm` : ""}{producao.layout?.offsetYCM != null ? ` · ${cm(producao.layout.offsetYCM)} cm do topo da área` : ""}</p>}
               {producao?.layouts&&Object.entries(producao.layouts).map(([side,layout])=>layout&&<p key={side}>{({front:"Frente",back:"Costas",brand:"Marca frontal"} as Record<string,string>)[side]}: {cm(layout.widthCM)} cm de largura · {cm(layout.offsetXCM)} cm do centro · {cm(layout.offsetYCM)} cm do topo.</p>)}
               {producao?.arteOriginal && <p className="text-[var(--vinho)]">Arte na resolução original (grande demais a 300 DPI): ampliar na confecção para o tamanho acima.</p>}

@@ -37,8 +37,6 @@
  for(const viewer of document.querySelectorAll('.viewer')){const b=document.createElement('button');b.type='button';b.className='zoom-btn';b.setAttribute('aria-label','Tela cheia · '+(viewer.id==='viewer-back'?'costas':'frente'));b.textContent='⛶';b.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await viewer.requestFullscreen();}catch{S.toast('Use o zoom e arraste a prévia para navegar.');}};viewer.querySelector('.viewer__tools').append(b);}
  for(const [id,action]of [['art-smaller','smaller'],['art-larger','larger'],['art-center','center'],['art-delete','delete']])$('#'+id).onclick=async()=>{try{if(S.getEditState().busy)return;await S.preparePrint();const p=S.getPrintState();if(!p.layout)return;if(action==='delete'){await MerannoManual.deleteArtwork();return;}S.setPrintLayout(action==='center'?{...p.layout,offsetXCM:0}:{...p.layout,widthCM:p.layout.widthCM*(action==='larger'?1.1:1/1.1)});}catch(e){S.toast(e.message);}};
  $('#art-placement').onchange=e=>S.setPlacement(e.target.value);
- $('#front-brand-kind').onchange=e=>S.setBrandKind(e.target.value);
- $('#upload-brand').onclick=()=>$('#brand-file').click();
- $('#brand-file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{await S.uploadBrand(file);select('brand');}catch(error){S.toast(error.message);}};
- document.addEventListener('meranno:change',()=>{render();const state=S.getEditState();$('#front-brand-kind').value=state.brand.kind;$('#front-brand-kind').disabled=state.busy;$('#upload-brand').disabled=state.busy;$('#art-placement').disabled=state.busy||!state.design||!!state.design.houseId;if(state.design)$('#art-placement').value=state.design.placement;});render();
+ $('#front-brand-kind').onchange=e=>S.setBrand({kind:e.target.value});
+ document.addEventListener('meranno:change',()=>{render();const state=S.getEditState();$('#front-brand-kind').value=state.brand.kind;$('#front-brand-kind').disabled=state.busy;$('#art-placement').disabled=state.busy||!state.design||!!state.design.houseId;if(state.design)$('#art-placement').value=state.design.placement;});render();
 })();

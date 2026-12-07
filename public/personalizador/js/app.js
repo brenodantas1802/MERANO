@@ -76,7 +76,7 @@
     history: [], // {role:'user'|'assistant', text}
     restoredPrompt: null,
     brandVisible: true,
-    brand: {kind:"wordmark",image:null,dimensions:{width:150,height:24},layout:{widthCM:8,offsetXCM:8,offsetYCM:5}},
+    brand: M.frontBrand(),
     editPart: "back",
     deleted: null,
   };
@@ -253,12 +253,27 @@
     view.refresh();
     return true;
   }
+  // ---------- Marca na frente: tiles drawn on the tee's colour, in the mark's colour ----------
+  let brandOptionsKey='',brandTurn=0;
+  function renderBrandOptions(fabric){
+    // While the editor is busy the whole panel is inert (setBusy), so the tiles need no disabled state of their own.
+    const b=state.brand,key=[fabric,b.kind,b.font,b.color].join('|');
+    if(key===brandOptionsKey)return;brandOptionsKey=key;
+    const color=M.brandColor(b,fabric),svg=art=>`<svg viewBox="0 0 ${art.width} ${art.height}" aria-hidden="true">${art.markup}</svg>`;
+    const tile=(on,label,preview,name,choice)=>{const el=h('button',{type:'button',role:'radio','aria-checked':String(on),'aria-label':label,class:'brand-tile'+(on?' is-on':'')});el.style.setProperty('--malha',fabric);el.style.setProperty('--marca',color);el.innerHTML=`<i>${preview}</i><span>${name}</span>`;el.addEventListener('click',()=>window.MerannoStudio.setBrand(choice));return el;};
+    $('#brand-kinds').replaceChildren(...M.BRAND_KINDS.map(k=>tile(b.kind===k.id,k.name+' MERANNO',svg(M.brandArt({...b,kind:k.id},fabric)),k.name,{kind:k.id})));
+    $('#brand-fonts-row').hidden=b.kind!=='wordmark';
+    if(b.kind==='wordmark')$('#brand-fonts').replaceChildren(...M.BRAND_FONTS.map(f=>tile(b.font===f.id,'Fonte '+f.name,f.family?`<b style="font-family:${f.family};font-weight:${f.weight}">MERANNO</b>`:svg(M.brandArt({kind:'wordmark',font:'oficial',color:b.color},fabric)),f.name,{font:f.id})));
+    $('#brand-font-name').textContent=M.brandFont(b.font).name;
+    $('#brand-colors').replaceChildren(...M.BRAND_COLORS.map(c=>{const id=c.hex||'auto',on=b.color===id,el=h('button',{type:'button',role:'radio','aria-checked':String(on),'aria-label':'Cor '+c.name,title:c.name,class:'brand-color'+(c.hex?'':' brand-color--auto')+(on?' is-on':'')});if(c.hex)el.style.background=c.hex;el.addEventListener('click',()=>window.MerannoStudio.setBrand({color:id}));return el;}));
+    $('#brand-color-name').textContent=M.brandColorName(b);
+  }
   function renderShirts(reveal) {
     const focusPart=document.activeElement?.dataset?.editPart;
-    state.brandVisible=true;state.brand=M.frontBrand(state.brand.kind);
+    state.brandVisible=true;state.brand=M.frontBrand(state.brand);
     invalidateIfChanged();
-    $('#brand-name').checked=state.brand.kind==='wordmark';$('#brand-logo').checked=state.brand.kind==='logo';
     const fabric = hex(state.palette[0]);
+    renderBrandOptions(fabric);
     const fitName = FITS.find((f) => f.id === state.fit).name;
     drawShirt(viewBack, M.shirtSVG({ fit: state.fit, side: 'back', fabric, brandVisible:state.brandVisible,brand:state.brand, design: state.design, label: `Verso da camiseta ${fitName}` }));
     drawShirt(viewFront, M.shirtSVG({ fit: state.fit, side: 'front', fabric, brandVisible:state.brandVisible,brand:state.brand, design: state.design, label: `Frente da camiseta ${fitName}` }));
@@ -342,7 +357,9 @@
     $('#fabric-palette').hidden=!open;
     $('#palette-toggle').setAttribute('aria-expanded',String(open));
   });
-  for(const radio of document.querySelectorAll('[name=brand-choice]'))radio.addEventListener('change',e=>{if(e.target.checked)window.MerannoStudio.setBrandKind(e.target.value);});
+  // Tapping the mark on the tee opens its options.
+  $('#viewer-front .viewer__canvas').addEventListener('click',e=>{if(e.target.closest('.front-wordmark'))window.MerannoStudio.focusBrand();});
+  M.onBrandFont=()=>{brandOptionsKey='';renderShirts();};
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal();});
 
   // =====================================================================
@@ -407,7 +424,7 @@
     $('#carousel').querySelectorAll('.car-arrow').forEach(b=>b.disabled=visibleSuggestions.length<2);
     moveCarousel(0);
     let note=$('#house-note');if(!note){note=h('p',{id:'house-note',class:'house-note'});$('#carousel').after(note);}
-    note.textContent='Personalize as costas. A frente sempre leva o nome ou a logo MERANNO.';
+    note.textContent='Personalize as costas. A frente sempre leva a marca MERANNO: o nome, a logo ou o símbolo.';
   }
   function moveCarousel(dir) {
     const n=visibleSuggestions.length;if(!n){$('#sugg-count').textContent='0 resultados';return;}
@@ -625,7 +642,7 @@
 
   // Conversation and image generation are separate actions and separate endpoints.
   function prefsSummary() {
-    return {marcaFrontal:state.brandVisible,tipoMarca:state.brand.kind,fit: FITS.find(f=>f.id===state.fit).name,
+    return {marcaFrontal:state.brandVisible,tipoMarca:state.brand.kind,marca:M.brandLabel(state.brand),fit: FITS.find(f=>f.id===state.fit).name,
       malha: M.colorById(state.palette[0]).name + ' ' + hex(state.palette[0]),
       coresDasReferencias: referenceColors(),
       escolhas: { modelagem: state.escolhas.fit ? FITS.find(f=>f.id===state.fit).name : null, corDaCamiseta: state.escolhas.cor ? M.colorById(state.palette[0]).name : null, fonte: state.escolhas.fonte ? M.fontById(state.font).name : null },
@@ -635,7 +652,8 @@
       orientacaoReferencias: state.refs.length ? $('#refs-notes').value.trim() : '',
       usarCoresDasReferencias: $('#refs-use-colors').checked};
   }
-  function fingerprint() { return JSON.stringify([prefsSummary(),state.refs.map(r=>r.id),state.design?.aiImage]); }
+  // The front mark is not part of the art: changing it keeps an approved prompt.
+  function fingerprint() { const {tipoMarca,marca,...prefs}=prefsSummary(); return JSON.stringify([prefs,state.refs.map(r=>r.id),state.design?.aiImage]); }
   function invalidateReview() {
     const review=state.review;if(!review)return;
     state.restoredPrompt={prompt:review.element.querySelector('textarea').value,placement:review.element.querySelector('select').value};
@@ -772,7 +790,7 @@
     if (state.busy || state.refsLoading) return;
     invalidateReview();state.design=null;state.brandVisible=true;state.deleted=null;state.history=[];state.creativeBrief={};state.suggestions=[];state.chatReady=false;state.restoredPrompt=null;
     log.innerHTML='';input.value='';grow();
-    state.fit = DEFAULTS.fit; state.palette = ['offwhite',...DEFAULTS.palette.slice(1)]; state.font = DEFAULTS.font; state.escolhas = { fit: false, cor: false, fonte: false };
+    state.fit = DEFAULTS.fit; state.palette = ['offwhite',...DEFAULTS.palette.slice(1)]; state.font = DEFAULTS.font; state.escolhas = { fit: false, cor: false, fonte: false }; state.brand = M.frontBrand();
     viewBack.reset();viewFront.reset();
     state.refs.forEach((r) => URL.revokeObjectURL(r.url)); state.refs = [];
     $('#refs-notes').value = ''; $('#refs-use-colors').checked = true;
@@ -814,11 +832,21 @@
     getState: () => ({ busy:state.busy||state.refsLoading, hasDesign:!!state.design&&!state.design.manualHidden, name:state.design?.houseName||'Minha criação' }),
     setEditPart(part){if(!['back','front'].includes(part)||state.editPart===part)return;state.editPart=part;changed();},
     setPlacement(placement){if(state.busy||!state.design||state.design.houseId||!['back','front','both'].includes(placement))return;state.design.placement=placement;state.editPart=placement==='front'?'front':'back';invalidateReview();renderShirts();},
-    setBrandKind(kind){if(state.busy||state.refsLoading||!['wordmark','logo'].includes(kind)||kind==='logo'&&!M.BRAND_LOGO)return;state.brand=M.frontBrand(kind);state.brandVisible=true;invalidateReview();renderShirts();},
-    async uploadBrand(){},
+    // The front mark: name, logo or symbol, the name's font and the colour (owners, 2026-12-06). It doesn't touch the
+    // print, so an approved prompt stays valid. The front comes into view, to see the change.
+    async setBrand(choice){
+      if(state.busy||state.refsLoading)return;
+      const next={kind:state.brand.kind,font:state.brand.font,color:state.brand.color,...choice},turn=++brandTurn;
+      if(next.kind==='wordmark')await M.loadBrandFont(next.font);
+      if(turn!==brandTurn)return;
+      state.brand=M.frontBrand(next);state.brandVisible=true;
+      if(document.body.dataset.editorSide!=='front')document.querySelector('button[data-side=front]')?.click();
+      renderShirts();
+    },
+    focusBrand(){const box=$('#brand-choice');if(!box)return;box.scrollIntoView({behavior:'smooth',block:'center'});box.classList.remove('is-flash');void box.offsetWidth;box.classList.add('is-flash');},
     getPrintState(){
       const part=state.editPart;
-      if(part==='brand')return {part,busy:state.busy||state.refsLoading,source:state.brandVisible?M.brandSource(hex(state.palette[0]),state.brand):null,layout:MerannoLayout.normalize(state.brand.layout,state.brand.kind==='logo'?state.brand.dimensions:{width:150,height:24}),dimensions:state.brand.kind==='logo'?state.brand.dimensions:{width:150,height:24},bounds:state.brand.kind==='logo'?{x:0,y:0,...state.brand.dimensions}:{x:0,y:0,width:150,height:24},placement:'front'};
+      if(part==='brand')return {part,busy:state.busy||state.refsLoading,source:state.brandVisible?M.brandSource(hex(state.palette[0]),state.brand):null,layout:MerannoLayout.normalize(state.brand.layout,state.brand.dimensions),dimensions:state.brand.dimensions,bounds:{x:0,y:0,...state.brand.dimensions},placement:'front'};
       const exists=state.design&&(state.design.placement===part||state.design.placement==='both');
       return {part,busy:state.busy||state.refsLoading,source:exists?state.design.aiImage:null,placement:state.design?.placement||'back',layout:state.design?.layouts?.[part]||(part==='back'?state.design?.layout:null),dimensions:state.design?.artDimensions||null,bounds:state.design?.printBounds||null};
     },
@@ -852,7 +880,8 @@
       try {
         for(const ref of snapshot.refs){const blob=await(await fetch(ref.dataURL)).blob(),item=await MerannoReferences.prepare(new File([blob],ref.name,{type:blob.type}));item.savedDataURL=ref.dataURL;prepared.push(item);}
         invalidateReview();state.refs.forEach(ref=>URL.revokeObjectURL(ref.url));
-        state.brand=M.frontBrand(snapshot.brand.kind);state.editPart="back";state.brandVisible=true;state.deleted=null;state.fit=snapshot.fit;state.palette=[...snapshot.palette];state.font=snapshot.font;state.escolhas={...snapshot.escolhas};state.fonteObrigatoria=snapshot.fonteObrigatoria;state.pedirEscolhas=false;state.design=snapshot.design;state.refs=prepared;state.history=snapshot.history;state.creativeBrief=snapshot.creativeBrief||{};state.suggestions=[];state.chatReady=false;state.restoredPrompt=snapshot.reviewDraft;
+        if(snapshot.brand.kind==='wordmark')await M.loadBrandFont(snapshot.brand.font);
+        state.brand=M.frontBrand(snapshot.brand);state.editPart="back";state.brandVisible=true;state.deleted=null;state.fit=snapshot.fit;state.palette=[...snapshot.palette];state.font=snapshot.font;state.escolhas={...snapshot.escolhas};state.fonteObrigatoria=snapshot.fonteObrigatoria;state.pedirEscolhas=false;state.design=snapshot.design;state.refs=prepared;state.history=snapshot.history;state.creativeBrief=snapshot.creativeBrief||{};state.suggestions=[];state.chatReady=false;state.restoredPrompt=snapshot.reviewDraft;
         $('#refs-notes').value=snapshot.referenceNotes;$('#refs-use-colors').checked=snapshot.useReferenceColors;input.value=snapshot.messageDraft;grow();
         log.innerHTML='';for(const msg of state.history)pushMsg(msg.role==='user'?'user':'ai',msg.text);if(!state.history.length)pushMsg('ai',INTRO);
         if(state.restoredPrompt){const note=pushMsg('note','Prompt salvo. Peça uma nova revisão no chat antes de gerar.');note.classList.add('saved-prompt');const area=h('textarea',{'aria-label':'Prompt salvo para retomar',readonly:true});area.value=state.restoredPrompt.prompt;note.append(area);}

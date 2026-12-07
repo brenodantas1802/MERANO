@@ -69,7 +69,7 @@
     const label = house ? 'Adicionar ao carrinho' : 'Enviar para validação';
     $('#compra-title', dialog).textContent = label; confirm.textContent = label;
     $('#compra-nota', dialog).textContent = house ? NOTES.house : NOTES.validation;
-    $('#compra-resumo', dialog).textContent = `Camiseta ${FIT_NAMES[snap.fit]} ${fabric.name.toLowerCase()}, ${house ? `${snap.design.houseName} nas costas` : where}${snap.brandVisible ? ' e MERANNO no peito' : ''}. ${money(price)}.`;
+    $('#compra-resumo', dialog).textContent = `Camiseta ${FIT_NAMES[snap.fit]} ${fabric.name.toLowerCase()}, ${house ? `${snap.design.houseName} nas costas` : where}${snap.brandVisible ? ` e ${{ logo: 'a logo', symbol: 'o símbolo' }[snap.brand.kind] || 'o nome'} MERANNO no peito` : ''}. ${money(price)}.`;
     say('');
     form.reset();
     form.hidden = false; done.hidden = true; inCart.hidden = true;
@@ -143,7 +143,7 @@
       arquivos: { mockupFrente: envios[1].caminho, mockupCostas: envios[2].caminho, ...(mark ? { marca: envios[3].caminho } : {}),...(extraFront?{arteFrente:envios[mark?4:3].caminho}:{}) },
       tamanho: size,
       prompt: String(design.prompt || '').slice(0, 6000),
-      painel: { fit: snap.fit, fitName: FIT_NAMES[snap.fit], fabric: fabric.hex, fabricName: fabric.name, paleta: snap.palette.map((id) => M.colorById(id).hex), fonte: snap.font, marca: snap.brandVisible, tipoMarca:snap.brand.kind, posicao: design.houseId ? 'back' : design.placement || 'back', ...(design.houseName ? { colecao: String(design.houseName).slice(0, 100) } : {}) },
+      painel: { fit: snap.fit, fitName: FIT_NAMES[snap.fit], fabric: fabric.hex, fabricName: fabric.name, paleta: snap.palette.map((id) => M.colorById(id).hex), fonte: snap.font, marca: snap.brandVisible, tipoMarca:snap.brand.kind, marcaDescricao:M.brandLabel(snap.brand), marcaCor:M.brandColor(snap.brand, fabric.hex), ...(snap.brand.kind==='wordmark' ? { marcaFonte:M.brandFont(snap.brand.font).name } : {}), posicao: design.houseId ? 'back' : design.placement || 'back', ...(design.houseName ? { colecao: String(design.houseName).slice(0, 100) } : {}) },
       producao: { id: meta.id, arteCm: { largura: +meta.art.widthCM.toFixed(2), altura: +meta.art.heightCM.toFixed(2) }, artePx: { largura: meta.art.width, altura: meta.art.height }, arteOriginal: original, marcaCm: snap.brandVisible ? meta.brand.widthCM : null, layouts:{...meta.applications,...(meta.brand?{brand:meta.brand.layout}:{})}, layout: meta.printLayout ? { offsetXCM: meta.printLayout.offsetXCM, offsetYCM: meta.printLayout.offsetYCM } : null },
     });
     if (!result.aprovada) return false;

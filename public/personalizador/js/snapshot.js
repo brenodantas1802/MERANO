@@ -22,11 +22,10 @@
   const history=value.history||[];if(!Array.isArray(history)||history.length>200)throw Error('A conversa pode ter até 200 mensagens salvas.');const cleanHistory=history.map(m=>{if(!m||!['user','assistant'].includes(m.role))throw Error('Conversa inválida.');return {role:m.role,text:str(m.text,12000,'Mensagem')};});
   const refs=value.refs||[];if(!Array.isArray(refs)||refs.length>3)throw Error('Use até três referências.');const cleanRefs=refs.map(r=>{if(!r||!image(r.dataURL,6000000))throw Error('Uma referência é muito grande para salvar. Use uma imagem menor.');return {name:str(r.name,120,'Nome da referência'),dataURL:r.dataURL};});
   let reviewDraft=null;if(value.reviewDraft){if(!['back','front','both'].includes(value.reviewDraft.placement))throw Error('Posição do prompt inválida.');reviewDraft={prompt:str(value.reviewDraft.prompt,7000,'Prompt salvo'),placement:value.reviewDraft.placement};}
-  const rawBrand=value.brand||{},kind=rawBrand.kind==='logo'?'logo':'wordmark';
-  if(rawBrand.image!=null&&!image(rawBrand.image,4000000))throw Error('Logo inválida. Use PNG de até 3 MB.');
-  const brandDims=rawBrand.image?MerannoLayout.dimensions(rawBrand.dimensions):{width:150,height:24};
-  if(kind==='logo'&&!rawBrand.image)throw Error('Envie a logo antes de selecioná-la.');
-  const brand={kind,image:rawBrand.image||null,dimensions:brandDims,layout:MerannoLayout.normalize(rawBrand.layout||{widthCM:8,offsetXCM:8,offsetYCM:5},kind==='logo'?brandDims:{width:150,height:24})};
+  // The front mark is always MERANNO: name, logo or symbol, a font id and a colour (garments.js redraws it from these).
+  const rawBrand=value.brand||{},kind=['wordmark','logo','symbol'].includes(rawBrand.kind)?rawBrand.kind:'wordmark';
+  let brandDims={width:471,height:52};try{if(rawBrand.dimensions)brandDims=MerannoLayout.dimensions(rawBrand.dimensions);}catch{}
+  const brand={kind,font:typeof rawBrand.font==='string'&&/^[a-z]{2,20}$/.test(rawBrand.font)?rawBrand.font:'oficial',color:/^#[0-9a-f]{6}$/i.test(rawBrand.color||'')?rawBrand.color.toUpperCase():'auto',image:null,dimensions:brandDims,layout:MerannoLayout.normalize(rawBrand.layout||{widthCM:8,offsetXCM:10.5,offsetYCM:5},brandDims)};
   const creativeBrief={};let briefSpace=7000;for(const key of ['theme','style','colors','composition','text','placement','referenceUse','preserve','avoid','assumptions']){const value=valueForBrief(key);if(value){creativeBrief[key]=value;briefSpace-=value.length;}}
   function valueForBrief(key){return typeof value.creativeBrief?.[key]==='string'?value.creativeBrief[key].trim().slice(0,Math.min(1000,briefSpace)):'';}
   const rawChoices=value.escolhas&&typeof value.escolhas==='object'?value.escolhas:{};const escolhas={fit:rawChoices.fit===true,cor:rawChoices.cor===true,fonte:rawChoices.fonte===true};

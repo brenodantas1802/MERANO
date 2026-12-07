@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const context=vm.createContext({btoa:value=>Buffer.from(value).toString('base64')});
-vm.runInContext('window=globalThis;MERANNO={lum:()=>0.2,printArtwork:{back:()=>""}};MerannoWordmarkPath="M0 8H150V32H0Z";',context);
-for(const file of ['layout.js','garments.js','snapshot.js'])vm.runInContext(readFileSync(new URL('../public/personalizador/js/'+file,import.meta.url),'utf8'),context);
+vm.runInContext('window=globalThis;MERANNO={lum:()=>0.2,printArtwork:{back:()=>""}};',context);
+for(const file of ['layout.js','marca-oficial.js','garments.js','snapshot.js'])vm.runInContext(readFileSync(new URL('../public/personalizador/js/'+file,import.meta.url),'utf8'),context);
 const image='data:image/png;base64,aGVsbG8=';
 const design={aiImage:image,placement:'both',artDimensions:{width:100,height:100},printBounds:{x:0,y:0,width:100,height:100},layouts:{back:{widthCM:20,offsetXCM:-3,offsetYCM:5},front:{widthCM:10,offsetXCM:7,offsetYCM:2}}};
 test('front and back have independent positions and widths in the mockup',()=>{
@@ -12,15 +12,17 @@ test('front and back have independent positions and widths in the mockup',()=>{
  const position=s=>s.match(/class="garment-print" x="([^"]+)" y="([^"]+)" width="([^"]+)"/).slice(1).map(Number);
  assert.notDeepEqual(position(front),position(back));assert.equal(position(back)[2],position(front)[2]*2);
 });
-test('brand image is a separate layer and switching the brand never changes the main print',()=>{
- const brand={kind:'logo',image,dimensions:{width:100,height:100},layout:{widthCM:5,offsetXCM:8,offsetYCM:4}};
- const front=context.MERANNO.shirtSVG({side:'front',design,brand});
- assert.match(front,/class="front-wordmark"/);assert.match(front,/class="garment-print"/);assert.equal((front.match(/data:image\/png/g)||[]).length,2);
+test('the brand is a separate layer and switching it never changes the main print',()=>{
+ const print=s=>s.match(/<svg class="garment-print"[^>]*>/)[0];
+ const marks=['wordmark','logo','symbol'].map(kind=>context.MERANNO.shirtSVG({side:'front',design,brand:context.MERANNO.frontBrand({kind,color:'#BA9654'})}));
+ for(const front of marks){assert.equal((front.match(/class="front-wordmark"/g)||[]).length,1);assert.match(front,/fill="#BA9654"/);assert.equal(print(front),print(marks[0]));}
 });
-test('a snapshot retains both layouts and the uploaded logo, without credentials',()=>{
- const raw={version:1,fit:'regular',palette:['preto'],font:'cormorant',design,brand:{kind:'logo',image,dimensions:{width:100,height:100},layout:{widthCM:5,offsetXCM:8,offsetYCM:4}},apiKey:'never-persist-this'};
+test('a snapshot keeps both layouts and the chosen mark, and drops credentials and pictures in place of the mark',()=>{
+ const raw={version:1,fit:'regular',palette:['preto'],font:'cormorant',design,brand:{kind:'symbol',font:'bebas',color:'#ba9654',image,dimensions:{width:185,height:148},layout:{widthCM:3.8,offsetXCM:10.5,offsetYCM:5}},apiKey:'never-persist-this'};
  const saved=context.MerannoSnapshot.normalize(raw);
- assert.equal(saved.design.layouts.front.widthCM,10);assert.equal(saved.design.layouts.back.widthCM,20);assert.equal(saved.brand.image,image);assert.equal(saved.apiKey,undefined);
+ assert.equal(saved.design.layouts.front.widthCM,10);assert.equal(saved.design.layouts.back.widthCM,20);assert.equal(saved.apiKey,undefined);
+ assert.equal(saved.brand.kind,'symbol');assert.equal(saved.brand.font,'bebas');assert.equal(saved.brand.color,'#BA9654');assert.equal(saved.brand.image,null);
+ const odd=context.MerannoSnapshot.normalize({...raw,brand:{kind:'upload',font:'<b>',color:'red'}});assert.equal(odd.brand.kind,'wordmark');assert.equal(odd.brand.font,'oficial');assert.equal(odd.brand.color,'auto');
 });
 test('legacy snapshots still load with the text brand and their saved back layout',()=>{
  const old=context.MerannoSnapshot.normalize({version:1,fit:'regular',palette:['preto'],font:'cormorant',design:{...design,layouts:undefined,layout:design.layouts.back}});
@@ -45,10 +47,14 @@ test('the frontal mark can be absent independently of the print',()=>{const svg=
 
 test('mandatory brand migrates legacy hidden snapshots to a visible name',()=>{const saved=context.MerannoSnapshot.normalize({version:1,fit:'boxy',palette:['chumbo'],font:'cormorant',brandVisible:false});assert.equal(saved.brandVisible,true);assert.equal(saved.brand.kind,'wordmark');});
 
-test('storefront brand selection always has one available option and is further right',()=>{
- const name=context.MERANNO.frontBrand('wordmark');assert.equal(name.kind,'wordmark');assert.equal(name.layout.offsetXCM,10.5);
- assert.equal(context.MERANNO.frontBrand('logo').kind,'wordmark');
- context.MERANNO.BRAND_LOGO={image,dimensions:{width:100,height:80}};
- const logo=context.MERANNO.frontBrand('logo'),svg=context.MERANNO.shirtSVG({side:'front',brand:logo});assert.equal(logo.kind,'logo');assert.equal((svg.match(/class="front-wordmark"/g)||[]).length,1);assert.match(svg,/data:image\/png/);
- assert.equal(context.MERANNO.frontBrand('wordmark').kind,'wordmark');context.MERANNO.BRAND_LOGO=null;
+test('the front mark is the official name, logo or symbol, on the right of the chest',()=>{
+ const M=context.MERANNO,o=context.MerannoMarcaOficial;
+ const name=M.frontBrand(),logo=M.frontBrand('logo'),symbol=M.frontBrand({kind:'symbol'});
+ assert.equal(name.kind,'wordmark');assert.equal(name.font,'oficial');assert.equal(name.color,'auto');assert.equal(name.layout.offsetXCM,10.5);assert.equal(name.layout.widthCM,8);
+ assert.deepEqual({...name.dimensions},{width:o.nome.w,height:o.nome.h});assert.deepEqual({...symbol.dimensions},{width:o.simbolo.w,height:o.simbolo.h});assert.equal(logo.dimensions.width,o.nome.w);
+ assert.equal(M.frontBrand('upload').kind,'wordmark');assert.equal(M.frontBrand({color:'#zzzzzz'}).color,'auto');
+ // Automática: ink on light tees, off-white on dark ones (lum is 0.2 here: a dark tee).
+ assert.match(M.shirtSVG({side:'front',brand:name}),/fill="#F6F2E6"/);
+ assert.equal(M.brandLabel(logo),'Logo · Automática');assert.equal(M.brandLabel({kind:'wordmark',font:'bebas',color:'#551E2B'}),'Nome · Bebas Neue · Vinho');
+ assert.match(Buffer.from(M.brandSource('#0A0A0A',symbol).split(',')[1],'base64').toString(),/^<svg[^>]+width="2035" height="1628" viewBox="0 0 185 148"/);
 });

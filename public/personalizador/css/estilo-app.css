@@ -147,3 +147,30 @@ html body .toast { border-radius: 999px !important; background: var(--app-tinta)
 @media (prefers-reduced-motion: reduce) {
   html body *, html body *::before { animation: none !important; transition: none !important; }
 }
+
+/* Marca na frente (2026-12-06): name, logo or symbol, the name's font and the colour, each tile drawn on the tee's colour. */
+.brand-choice { margin: 14px 0 10px; }
+.brand-choice legend { margin-bottom: 8px; }
+.brand-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.brand-fonts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.brand-row[hidden] { display: none !important; }
+.brand-sub { display: block; margin: 12px 0 6px; font: 600 12px/1.3 'Barlow', sans-serif; color: var(--app-tinta, #171513); }
+.brand-sub b { font-weight: 400; color: #6b6560; margin-left: 4px; }
+.brand-tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; font: 500 11px/1.2 'Barlow', sans-serif; color: #6b6560; text-align: center; }
+.brand-tile i { display: flex; align-items: center; justify-content: center; height: 54px; padding: 9px 8px; border-radius: 8px; background: var(--malha); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); overflow: hidden; font-style: normal; transition: box-shadow .15s; }
+.brand-fonts .brand-tile i { height: 42px; }
+.brand-tile svg { display: block; width: auto; max-width: 100%; height: 100%; }
+.brand-fonts .brand-tile svg { height: 11px; }
+.brand-tile b { font-size: 15px; line-height: 1; color: var(--marca); white-space: nowrap; letter-spacing: .04em; }
+.brand-tile span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand-tile.is-on i { box-shadow: 0 0 0 2px #551e2b; }
+.brand-tile.is-on span { color: #171513; font-weight: 600; }
+.brand-tile:hover:not(:disabled) i { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35); }
+.brand-tile.is-on:hover i { box-shadow: 0 0 0 2px #551e2b; }
+.brand-colors { display: flex; flex-wrap: wrap; gap: 8px; }
+.brand-color { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .2); cursor: pointer; }
+.brand-color--auto { background: linear-gradient(135deg, #171513 50%, #F6F2E6 50%); }
+.brand-color.is-on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #551e2b; }
+.brand-choice.is-flash { animation: marca-destaque 1.2s ease-out; }
+@keyframes marca-destaque { 0%, 40% { box-shadow: 0 0 0 4px rgba(186, 150, 84, .55); border-radius: 10px; } 100% { box-shadow: 0 0 0 4px rgba(186, 150, 84, 0); border-radius: 10px; } }
+.front-wordmark { cursor: pointer; }

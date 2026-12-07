@@ -74,7 +74,11 @@ const registroSchema = z.object({
     paleta: z.array(hexCor).min(1).max(6),
     fonte: texto(30),
     marca: z.boolean(),
-    tipoMarca: z.enum(["wordmark","logo"]).default("wordmark"),
+    // The front mark (owners, 2026-12-06): the name, the logo or the symbol, the name's font and the colour.
+    tipoMarca: z.enum(["wordmark","logo","symbol"]).default("wordmark"),
+    marcaDescricao: texto(120).optional(),
+    marcaFonte: texto(40).optional(),
+    marcaCor: hexCor.optional(),
     posicao: z.enum(["back", "front", "both"]),
     colecao: texto(100).optional(),
   }),
@@ -121,12 +125,12 @@ export async function POST(request: Request) {
       try{daCasa=mesmaArte(await assinaturaDaCasa(casa,process.env.VERCEL?SITE_URL:new URL(request.url).origin),await assinaturaArte(Buffer.from(baixados[0]!)));}
       catch(erro){console.error("Comparing with the house print failed:",erro instanceof Error?erro.message:erro);}
     }
-    // Our own art needs no content check; anything else is checked as before.
-    if(!daCasa){
-      const imagens=await Promise.all(baixados.map((bytes)=>imagemParaVerificar(bytes!,painel.fabric)));
-      if(imagens.some((imagem)=>!imagem))return NextResponse.json({error:"Não foi possível conferir a arte enviada. Tente de novo."},{status:422});
-      await Promise.all(caminhos.map((caminho,indice)=>checkContent({text:prompt+(caminho===arquivos.marca?" Marca própria MERANNO.":""),images:[imagens[indice]!],artworkOnly:true},key)));
-    }
+    // Our own house art needs no content check; the front mark, a picture drawn in the customer's browser, always gets one,
+    // and anything else is checked as before.
+    const aConferir=caminhos.map((caminho,indice)=>({caminho,bytes:baixados[indice]!})).filter(({caminho})=>!daCasa||caminho===arquivos.marca);
+    const imagens=await Promise.all(aConferir.map(({bytes})=>imagemParaVerificar(bytes,painel.fabric)));
+    if(imagens.some((imagem)=>!imagem))return NextResponse.json({error:"Não foi possível conferir a arte enviada. Tente de novo."},{status:422});
+    await Promise.all(aConferir.map(({caminho},indice)=>checkContent({text:prompt+(caminho===arquivos.marca?" Marca própria MERANNO.":""),images:[imagens[indice]!],artworkOnly:true},key)));
   } catch(error) {
     return NextResponse.json({error:error instanceof ContentProblem?error.message:"Não foi possível verificar o conteúdo. A peça não foi liberada."},{status:error instanceof ContentProblem?error.status:503});
   }
