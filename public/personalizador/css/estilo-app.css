@@ -161,7 +161,7 @@ html body .toast { border-radius: 999px !important; background: var(--app-tinta)
 .brand-fonts .brand-tile i { height: 42px; }
 .brand-tile svg { display: block; width: auto; max-width: 100%; height: 100%; }
 .brand-fonts .brand-tile svg { height: 11px; }
-.brand-tile b { font-size: 15px; line-height: 1; color: var(--marca); white-space: nowrap; letter-spacing: .04em; }
+.brand-tile b { font-size: calc(17px * var(--k, 1)); line-height: 1; color: var(--marca); white-space: nowrap; letter-spacing: .04em; }
 .brand-tile span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand-tile.is-on i { box-shadow: 0 0 0 2px #551e2b; }
 .brand-tile.is-on span { color: #171513; font-weight: 600; }
@@ -171,9 +171,7 @@ html body .toast { border-radius: 999px !important; background: var(--app-tinta)
 .brand-color { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .2); cursor: pointer; }
 .brand-color--auto { background: linear-gradient(135deg, #171513 50%, #F6F2E6 50%); }
 .brand-color.is-on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #551e2b; }
-.brand-choice.is-flash { animation: marca-destaque 1.2s ease-out; }
-@keyframes marca-destaque { 0%, 40% { box-shadow: 0 0 0 4px rgba(186, 150, 84, .55); border-radius: 10px; } 100% { box-shadow: 0 0 0 4px rgba(186, 150, 84, 0); border-radius: 10px; } }
-.front-wordmark { cursor: pointer; }
+.front-wordmark { cursor: move; }
 
 /* Phones (owners, 2026-12-06: "exatamente no mesmo estilo" as the Personalizador screen on the home page): the tee in a
    white card, Costas / Frente over it with the cut and colour on the right, and under it the tee's colours and
@@ -196,4 +194,57 @@ html body .toast { border-radius: 999px !important; background: var(--app-tinta)
   .stage-cor { flex: none; width: 28px; height: 28px; padding: 0; border-radius: 50%; background: var(--c); border: 1px solid rgba(0, 0, 0, .18); cursor: pointer; }
   .stage-cor[aria-checked=true] { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #BA9654; }
   .stage-dica { flex: none; font: 500 11px/1.2 'Barlow', sans-serif; color: #8a847e; }
+}
+
+/* Phones (owners, 2026-12-06): one page that scrolls, in this order: the tee with its colours, the choices of
+   "Sua peça" (folded, js/dobras.js), the chat at its own height, then "Estampas da casa" (open), then the folded
+   "Monte sua estampa" and "Referências". No bottom tabs (Safari's bar covered them); the cart button floats alone.
+   .prefs lends its sections to the page (display: contents), each section its own white card. */
+.dobra { display: none; }
+@media (max-width: 960px) {
+  html body > .studio-nav { display: none !important; }
+  html body .studio, html body[data-editor-panel] .studio { display: flex !important; flex-direction: column !important; height: auto !important; padding-bottom: 96px !important; }
+  html body .prefs, html body[data-editor-panel] .prefs { display: contents !important; }
+  html body .stage { order: 1 !important; }
+  html body .prefs__head { order: 2; }
+  html body #garment-options { order: 3; }
+  html body #font-options { order: 4; }
+  html body .chat, html body[data-editor-panel] .chat { order: 5 !important; height: auto !important; min-height: 0 !important; max-height: none !important; display: flex; flex-direction: column; }
+  html body #house-section { order: 6; }
+  html body #manual-tools { order: 7; }
+  html body #refs-section { order: 8; }
+  html body .prefs > .block, html body .prefs__head { background: var(--app-cartao) !important; box-shadow: var(--app-sombra); border: 0 !important; margin: 0 !important; }
+  html body .prefs .block { padding: 14px 18px !important; border-radius: var(--app-raio) !important; }
+  /* "Sua peça": the heading and the two choice sections read as one card */
+  html body .prefs__head { padding: 16px 18px 4px !important; border-radius: var(--app-raio) var(--app-raio) 0 0 !important; }
+  html body #garment-options { margin-top: -10px !important; border-radius: 0 !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+  html body .prefs__head, html body #garment-options, html body #font-options { box-shadow: none !important; }
+  html body .prefs__head .panel-title, html body .chat .panel-title { font-size: 18px !important; }
+  html body #font-options { margin-top: -10px !important; border-radius: 0 0 var(--app-raio) var(--app-raio) !important; border-top: 1px solid var(--app-linha) !important; }
+  html body #garment-options > .block__title { display: none; }
+  /* the tee's colours are under the tee: no second palette here */
+  html body #fabric-heading, html body #palette-toggle, html body #fabric-palette { display: none !important; }
+  /* folding headings: the whole row opens, the arrow turns */
+  .dobra-cab { display: flex !important; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .dobra { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; margin-left: auto; padding: 0; border: 0; border-radius: 50%; background: var(--app-campo); cursor: pointer; }
+  .dobra span { width: 8px; height: 8px; margin-top: -4px; border-right: 1.6px solid var(--app-tinta); border-bottom: 1.6px solid var(--app-tinta); transform: rotate(45deg); transition: transform .2s var(--app-curva), margin .2s; }
+  .dobra[aria-expanded=true] span { transform: rotate(-135deg); margin-top: 4px; }
+  html body .brand-choice > legend.dobra-cab { width: 100%; float: left; margin: 0 !important; font: 600 15px/1.2 'Barlow', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--app-tinta) !important; }
+  html body .brand-choice > legend.dobra-cab + * { clear: both; }
+  html body .brand-choice { margin: 0 !important; }
+  html body #fit-heading.dobra-cab { margin: 0 !important; border-top: 1px solid var(--app-linha); font: 600 15px/1.2 'Barlow', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--app-tinta) !important; }
+  html body #font-options .block__title, html body #manual-tools .block__title, html body #refs-section .block__title, html body #house-section .block__title { font: 600 15px/1.2 'Barlow', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; margin: 0 !important; }
+  .brand-choice.fechada > :not(legend), #fit-heading.fechada + #fits, #font-options.fechada > :not(.block__row), #manual-tools.fechada > :not(.block__title), #refs-section.fechada > :not(.block__row) { display: none !important; }
+  /* the chat: a short head, the messages in a box of their own height, the field always at hand */
+  html body .chat__head { padding: 14px 16px 6px !important; }
+  html body .chat .panel-sub, html body .chat__steps { display: none !important; }
+  html body #chat-reset { width: 34px; height: 34px; }
+  html body .chat__log { flex: none !important; max-height: 46dvh; min-height: 0; overflow-y: auto; overscroll-behavior-y: auto; }
+  html body .chat > .block__desc[role=note] { padding: 0 16px; font-size: 10.5px; line-height: 1.4; }
+  html body .chat__form, html body[data-editor-panel] .chat__form { margin: 6px 12px 12px !important; }
+  html body #chat-input { min-height: 44px; max-height: 120px; font-size: 16px; }
+  /* the tee lets a swipe scroll the page; the print, the mark and their handles still move with the finger (app.js) */
+  html body .viewer__canvas { touch-action: pan-y; }
+  /* the cart button floats alone at the bottom, clear of Safari's bar */
+  html body > .creation-actions .comprar-peca { bottom: max(14px, env(safe-area-inset-bottom)) !important; }
 }

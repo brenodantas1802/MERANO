@@ -51,7 +51,8 @@
     if(cropped){const c=document.createElement('canvas');c.width=bounds.width;c.height=bounds.height;c.getContext('2d',{colorSpace:'srgb'}).drawImage(image,bounds.x,bounds.y,bounds.width,bounds.height,0,0,bounds.width,bounds.height);const url=c.toDataURL('image/png');c.width=c.height=1;image=await loadImage(url);}
     return {image,original,bounds,cropped,width:bounds.width,height:bounds.height};
   }
-  async function prepareBrand(fabric,brand){return prepareArt(await loadImage(window.MERANNO.brandSource(fabric,brand)));}
+  // The mark drawn at least as wide as it is printed at 300 DPI.
+  async function prepareBrand(fabric,brand){return prepareArt(await loadImage(window.MERANNO.brandSource(fabric,brand,Math.ceil((Number(brand?.layout?.widthCM)||8)/2.54*300))));}
 
   function zip(files){
     const local=[],central=[];let offset=0;const now=new Date();const time=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1),date=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();

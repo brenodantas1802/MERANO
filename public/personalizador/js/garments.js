@@ -84,7 +84,7 @@
   const HEX=/^#[0-9a-f]{6}$/i;
   M.BRAND_KINDS=[{id:'wordmark',name:'Nome'},{id:'logo',name:'Logo'},{id:'symbol',name:'Símbolo'}];
   M.BRAND_FONTS=[{id:'oficial',name:'Oficial'},
-    ...(M.FONTS||[]).map(f=>({id:f.id,name:f.name,family:f.family,weight:f.weight,track:f.id==='pinyon'?0:.04})),
+    ...(M.FONTS||[]).map(f=>({id:f.id,name:f.name,family:f.family,weight:f.weight,k:f.k,track:f.id==='pinyon'?0:.04})),
     {id:'barlow',name:'Barlow Condensed',family:"'Barlow Condensed', sans-serif",weight:600,track:.06},
     {id:'montserrat',name:'Montserrat',family:"'Montserrat', sans-serif",weight:700,track:.06},
     {id:'roboto',name:'Roboto',family:"'Roboto', sans-serif",weight:700,track:.06},
@@ -116,7 +116,7 @@
     if(right<0){left=0;right=99;top=0;bottom=19;}
     const pad=10,canvas=document.createElement('canvas');canvas.width=right-left+1+2*pad;canvas.height=bottom-top+1+2*pad;
     canvas.getContext('2d').drawImage(draft,left-pad,top-pad,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
-    const mask={canvas,width:canvas.width,height:canvas.height,ready};if(ready)masks.set(font.id,mask);return mask;
+    const mask={canvas,width:canvas.width,height:canvas.height,ox:left-pad,oy:top-pad,ready};if(ready)masks.set(font.id,mask);return mask;
   }
   function brandText(font,color){
     const key=font.id+'|'+color;if(painted.has(key))return painted.get(key);
@@ -141,15 +141,28 @@
     const font=brandFont(brand?.font);if(!font.family)return {...dims,markup:path(o.nome.d)};
     const text=brandText(font,color);return {width:text.width,height:text.height,image:text.href,markup:`<image href="${text.href}" width="${text.width}" height="${text.height}"/>`};
   };
-  // The production picture: the PNG for a font, else the vectors drawn about 2000 px wide.
-  M.brandSource=(fabric,brand)=>{const art=M.brandArt(brand,fabric);if(art.image)return art.image;const scale=Math.max(1,Math.round(2000/art.width));return 'data:image/svg+xml;base64,'+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="${art.width*scale}" height="${art.height*scale}" viewBox="0 0 ${art.width} ${art.height}">${art.markup}</svg>`);};
-  // The brand's choices with its size and place on the chest (fixed: the customer picks the mark, not where it goes).
-  // A name in a font keeps the letters about 1 cm tall, between 5 and 8 cm wide.
+  // The name in a font, drawn again at the size it is printed (the mark can grow up to the whole print area).
+  function brandTextAt(font,color,widthPx){
+    const mask=brandMask(font),k=widthPx/mask.width,canvas=document.createElement('canvas');canvas.width=Math.round(mask.width*k);canvas.height=Math.round(mask.height*k);
+    const x=canvas.getContext('2d');x.font=`${font.weight} ${300*k}px ${font.family}`;if('letterSpacing' in x)x.letterSpacing=Math.round((font.track||0)*300*k)+'px';x.textBaseline='middle';x.fillStyle=color;x.fillText('MERANNO',(120-mask.ox)*k,(380-mask.oy)*k);
+    return canvas.toDataURL('image/png');
+  }
+  // The production picture, at least widthPx wide: the name in a font as a PNG, the official marks as vectors.
+  M.brandSource=(fabric,brand,widthPx=2000)=>{
+    const art=M.brandArt(brand,fabric);
+    if(art.image)return widthPx>art.width*1.05?brandTextAt(brandFont(brand?.font),M.brandColor(brand,fabric),widthPx):art.image;
+    const scale=Math.max(1,Math.ceil(widthPx/art.width));return 'data:image/svg+xml;base64,'+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="${art.width*scale}" height="${art.height*scale}" viewBox="0 0 ${art.width} ${art.height}">${art.markup}</svg>`);
+  };
+  // The brand's choices with its size and place on the chest. The customer moves and resizes it anywhere in the same
+  // 36 × 45 cm area as the back print (owners, 2026-12-06); a new mark starts on the chest. A name in a font starts
+  // with letters about 1 cm tall (more for the script ones, font.k), between 5 and 8 cm wide.
+  M.brandStartWidth=(kind,dimensions,font)=>kind==='logo'?6:kind==='symbol'?3.8:Math.max(5,Math.min(8,dimensions.width/dimensions.height*(font?.k||1)));
   M.frontBrand=choice=>{
     const c=typeof choice==='string'?{kind:choice}:(choice||{}),kind=M.BRAND_KINDS.some(k=>k.id===c.kind)?c.kind:'wordmark';
     const brand={kind,font:brandFont(c.font).id,color:HEX.test(c.color||'')?c.color.toUpperCase():'auto',image:null},dimensions=brandDims(brand);
-    const widthCM=kind==='logo'?6:kind==='symbol'?3.8:Math.max(5,Math.min(8,dimensions.width/dimensions.height));
-    return {...brand,dimensions,layout:{widthCM:Math.round(widthCM*100)/100,offsetXCM:10.5,offsetYCM:5}};
+    const l=c.layout||{},pick=(value,fallback)=>typeof value==='number'&&Number.isFinite(value)?value:fallback;
+    const layout=MerannoLayout.normalize({widthCM:pick(l.widthCM,Math.round(M.brandStartWidth(kind,dimensions,brandFont(brand.font))*100)/100),offsetXCM:pick(l.offsetXCM,10.5),offsetYCM:pick(l.offsetYCM,5)},dimensions);
+    return {...brand,dimensions,layout};
   };
   M.shirtSVG = shirtSVG;
   M.printBox = printBox;
