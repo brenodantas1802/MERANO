@@ -150,3 +150,26 @@
 /* "Entrar ou criar conta" inside the save dialog: a real pill, centred, no ring left by the dialog's own focus. */
 .creations-dialog .creations-signin { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; margin: 12px 0 0; padding: 0 24px; border-radius: 999px; text-decoration: none; line-height: 1; }
 .creations-dialog a:focus:not(:focus-visible), .creations-dialog button:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+/* Aviso no celular e feedback ao fim (avisos.js, owners 2026-12-07). */
+.aviso-dialog { width: min(400px, calc(100vw - 40px)); }
+.aviso-dialog h2 { margin: 0 0 10px; }
+.aviso-dialog p { font-size: 14.5px; line-height: 1.55; color: var(--pz-tinta); margin: 0 0 14px; }
+.aviso-dialog .aviso-selo { display: inline-block; margin: 0 0 12px; padding: 5px 10px; border-radius: 999px; background: var(--pz-creme); color: var(--pz-vinho); font: 600 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+.feedback { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--pz-linha); }
+.feedback h3 { margin: 0 0 4px; font: 600 16px/1.3 var(--sans); color: var(--pz-tinta); }
+.feedback .feedback-sub { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; color: var(--pz-suave); }
+.feedback-notas { display: flex; gap: 6px; margin: 0; padding: 0; border: 0; }
+.feedback-notas legend { margin-bottom: 6px; font: 500 13px/1.4 var(--sans); color: var(--pz-tinta); }
+.feedback-notas label { position: relative; margin: 0; }
+.feedback-notas input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.feedback-notas span { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; font-size: 26px; line-height: 1; color: var(--pz-borda); cursor: pointer; }
+.feedback-notas label.is-on span { color: #BA9654; }
+.feedback-notas input:focus-visible + span { outline: 2px solid var(--pz-vinho); outline-offset: 1px; border-radius: 8px; }
+.feedback .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.feedback .feedback-nome { min-height: 1.4em; margin: 2px 0 8px; font-size: 13px; color: var(--pz-suave); }
+.feedback-texto { display: block; }
+.feedback-texto span { display: block; margin-bottom: 6px; font-size: 13px; color: var(--pz-tinta); }
+.feedback-texto textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--pz-borda); border-radius: 12px; background: #fff; font: 16px/1.4 var(--sans); color: var(--pz-tinta); resize: vertical; }
+.feedback .feedback-status { min-height: 1.4em; margin: 8px 0 0; font-size: 13px; color: var(--pz-suave); }
+.feedback .feedback-status.is-error { color: #8a3a2c; }
+.compra-dialog { max-height: 90dvh; overflow-y: auto; }

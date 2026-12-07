@@ -51,6 +51,11 @@
     <div class="compra-acoes"><button type="button" class="btn btn--ghost compra-voltar">Continuar criando</button><a class="btn btn--solid" href="/carrinho" target="_top">Ver o carrinho</a></div>
   </div>`;
   document.body.append(dialog);
+  // The feedback question (avisos.js) at the end, under the confirmation, in both endings (owners, 2026-12-07).
+  if (window.MerannoFeedback) {
+    $('#compra-ok .compra-acoes', dialog).after(window.MerannoFeedback.block('validacao'));
+    $('#compra-carrinho .compra-acoes', dialog).after(window.MerannoFeedback.block('carrinho'));
+  }
   const form = $('#compra-form', dialog), status = $('#compra-status', dialog), confirm = $('#compra-confirmar', dialog), cancel = $('#compra-cancelar', dialog), done = $('#compra-ok', dialog), inCart = $('#compra-carrinho', dialog), login = $('#compra-entrar', dialog);
   // Anyone may create (2026-12-06); the piece is kept in an account, so sending or buying asks to sign in first. The
   // editor's own session check says whether there is one; the server checks again (401 below).
