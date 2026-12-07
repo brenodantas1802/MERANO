@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { salvarLimites, type RespostaLimites } from "./limites-acoes";
+import { mandarEmailTeste, salvarLimites, type RespostaLimites } from "./limites-acoes";
 
 // The day's limits of what spends OpenRouter credit (owners, 2026-12-06), today's use, and the OpenRouter balance.
 // Read in page.tsx. At 80% and at 100% of a day's limit, and with under US$ 5 of balance, the team gets an e-mail.
@@ -23,6 +23,19 @@ function Barra({ titulo, usado, limite, unidade }: { titulo: string; usado: numb
     <p className="display mt-2 text-4xl tabular-nums">{usado}<span className="text-[var(--muted)]"> / {limite}</span></p>
     <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--trilho)]"><div className={`h-full rounded-full ${parte >= 0.8 ? "bg-[var(--perda)]" : "bg-[var(--vinho)]"}`} style={{ width: `${parte * 100}%` }} /></div>
     <p className="sans mt-2 text-xs text-[var(--muted)]">{unidade} · {limite > 0 ? `${Math.round(parte * 100)}% do limite` : "desligado (limite 0)"}</p>
+  </div>;
+}
+
+// Whether the site's e-mails are on, and a button that sends one to the brand's inbox to prove it.
+function EmailDoSite({ ligado }: { ligado: boolean }) {
+  const [resposta, testar, testando] = useActionState<RespostaLimites>(mandarEmailTeste, null);
+  return <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[var(--line)] p-5">
+    <div>
+      <p className="sans text-xs uppercase tracking-[.14em] text-[var(--muted)]">E-mails do site</p>
+      <p className="sans mt-1 text-[15px]">{ligado ? "Ligados: saem pelo contato.meranno@gmail.com" : "Desligados: falta a senha de app do Gmail na Vercel"}</p>
+      {resposta && <p role={resposta.tipo === "erro" ? "alert" : "status"} className={`sans mt-1 text-sm ${resposta.tipo === "erro" ? "text-[var(--perda)]" : "text-[var(--ganho)]"}`}>{resposta.texto}</p>}
+    </div>
+    <form action={testar}><button type="submit" disabled={testando || !ligado} className="press sans h-11 rounded-full border border-[var(--line)] px-5 text-[11px] uppercase tracking-[.12em] hover:bg-[var(--realce)] disabled:opacity-50">{testando ? "Enviando…" : "Mandar e-mail de teste"}</button></form>
   </div>;
 }
 
@@ -60,5 +73,6 @@ export function LimitesAdmin({ dados }: { dados: LimitesAdminDados }) {
       {resposta && <p role={resposta.tipo === "erro" ? "alert" : "status"} className={`sans mt-3 text-sm ${resposta.tipo === "erro" ? "text-[var(--vinho)]" : "text-[var(--ganho)]"}`}>{resposta.texto}</p>}
       {limites.atualizado_por && <p className="sans mt-3 text-xs text-[var(--muted)]">Mudado por {limites.atualizado_por}{limites.atualizado_em ? ` em ${new Date(limites.atualizado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}.</p>}
     </form>
+    <EmailDoSite ligado={emailLigado} />
   </section>;
 }

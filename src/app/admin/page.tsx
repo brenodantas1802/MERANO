@@ -22,6 +22,8 @@ import { LIMITES_PADRAO } from "@/lib/limites";
 import { saldosOpenRouter } from "@/lib/avisos";
 import { emailLigado } from "@/lib/email";
 import { diaEmSaoPaulo } from "@/lib/entrega";
+import { isOwner } from "@/lib/owners";
+import type { EntradaCofre } from "./cofre-admin";
 
 const PAGOS: StatusPedido[] = ["pago", "em_separacao", "enviado", "entregue"];
 
@@ -149,6 +151,14 @@ async function carregarLimites(): Promise<LimitesAdminDados> {
   };
 }
 
+// The company's passwords, without the passwords (cofre-acoes): name, login, link and notes. Fixed owners only.
+async function carregarCofre(): Promise<EntradaCofre[]> {
+  const supabase = createSecretClient();
+  if (!supabase) return [];
+  const { data } = await supabase.from("cofre_senhas").select("id, nome, usuario, link, notas, segredo, atualizado_em, atualizado_por, vista_em, vista_por").order("nome");
+  return (data ?? []).map(({ segredo, ...linha }) => ({ ...linha, temSenha: !!segredo }) as EntradaCofre);
+}
+
 export const metadata: Metadata = { title: "Equipe · MERANNO", robots: { index: false, follow: false } };
 
 // Owners only. The proxy already turns everyone else away; this checks again against Supabase itself, since the
@@ -169,7 +179,8 @@ export default async function AdminPage() {
     ...products.map((product) => ({ id: product.id, nome: product.name, imagem: product.image, preco: getProductPrice(product), cheio: getPrecoCheio(product) })),
     { id: "personalizada", nome: "Personalizada (Personalizador)", imagem: null, preco: precoPersonalizada(), cheio: cheioPersonalizada() },
   ];
-  const [pedidos, descontos, criacoes, cadastros, { config, despesas }, admins, contas, linhasPreVenda, limites] = await Promise.all([carregarPedidos(), carregarCuponsDesconto(), carregarCriacoes(), carregarCupons(), carregarFinanceiro(), carregarAdmins(), carregarContas(), carregarListaPreVenda(), carregarLimites()]);
+  const dono = isOwner(user.email);
+  const [pedidos, descontos, criacoes, cadastros, { config, despesas }, admins, contas, linhasPreVenda, limites, cofre] = await Promise.all([carregarPedidos(), carregarCuponsDesconto(), carregarCriacoes(), carregarCupons(), carregarFinanceiro(), carregarAdmins(), carregarContas(), carregarListaPreVenda(), carregarLimites(), dono ? carregarCofre() : null]);
   const financeiro = { resumo: resumoFinanceiro(pedidos ?? [], config, despesas), config, despesas, disponivel: pedidos !== null };
-  return <AdminDashboard email={user.email} pedidos={pedidos} listaPreVenda={rotulosPreVenda(linhasPreVenda, contas)} descontos={descontos && cuponsComUsos(pedidos, descontos)} criacoes={criacoes} cupons={cadastros} origem={origem} siteFechado={siteFechado()} abreEm={siteFechado() ? aberturaAgendada()?.toISOString() ?? null : null} financeiro={financeiro} contas={contas} precos={precos} limites={limites} admins={{ fixos: donosFixos(), painel: admins, voce: user.email.toLowerCase() }} />;
+  return <AdminDashboard email={user.email} pedidos={pedidos} listaPreVenda={rotulosPreVenda(linhasPreVenda, contas)} descontos={descontos && cuponsComUsos(pedidos, descontos)} criacoes={criacoes} cupons={cadastros} origem={origem} siteFechado={siteFechado()} abreEm={siteFechado() ? aberturaAgendada()?.toISOString() ?? null : null} financeiro={financeiro} contas={contas} precos={precos} limites={limites} admins={{ fixos: donosFixos(), painel: admins, voce: user.email.toLowerCase() }} cofre={cofre} agora={new Date().toISOString()} />;
 }

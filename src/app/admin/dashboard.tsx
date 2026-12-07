@@ -2,8 +2,13 @@
 
 import Link from "next/link";
 import { RevisaoEstampa } from "./revisao-estampa";
-import { useSyncExternalStore } from "react";
-import { Moon, Sun } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
+import { Gauge, KeyRound, LayoutDashboard, LayoutTemplate, Menu, Moon, Package, Palette, Store, Sun, Tag, Ticket, Users, Wallet, X, type LucideIcon } from "lucide-react";
+import "./admin.css";
+import { LogoNome, LogoSimbolo } from "@/components/logo-meranno";
+import { VisaoGeral, type Vista } from "./visao-geral";
+import { CofreAdmin, type EntradaCofre } from "./cofre-admin";
+import { VisualSite } from "./visual-site";
 import { SignOutButton } from "@/components/auth-buttons";
 import type { ConfigFinanceira, Despesa, ResumoFinanceiro } from "@/lib/financeiro";
 import { FinanceiroAdmin } from "./financeiro-admin";
@@ -53,10 +58,9 @@ function naCamiseta(c: CriacaoAdmin) {
 // "Pedida" ones are in an order. "No carrinho" is the old flow (a cart before validation existed).
 function Criacoes({ criacoes }: { criacoes: CriacaoAdmin[] | null }) {
   const pendentes = criacoes?.filter((c) => c.status === "em_validacao").length ?? 0;
-  return <section id="estampas" className="mt-24 scroll-mt-28">
-    <div className="flex items-end justify-between"><div><p className="sans mb-4 text-[11px] uppercase tracking-[.2em] text-[var(--muted)]">Personalizador</p><h2 className="display text-6xl">Estampas criadas.</h2></div></div>
-    {pendentes > 0 && <p className="sans mt-4 inline-block rounded-full bg-[var(--vinho)] px-4 py-2 text-[13px] text-white">{pendentes === 1 ? "1 estampa esperando" : `${pendentes} estampas esperando`} a validação da equipe</p>}
-    <p className="sans mt-4 max-w-2xl text-sm text-[var(--muted)]">Cada estampa enviada pelo Personalizador espera a equipe conferir à mão (o cliente vê “em até 24 a 48 horas”). Aprovada, ela aparece em Minha conta do cliente, pronta para comprar; recusada, ele vê o motivo, se você escrever um. Os arquivos para a confecção: arte em PNG a 300 DPI no tamanho da ficha, marca do peito e mockups só de referência. Envie os PNGs como documento no WhatsApp, nunca como foto.</p>
+  return <section>
+    {pendentes > 0 && <p className="sans mb-4 inline-block rounded-full bg-[var(--vinho)] px-4 py-2 text-[13px] text-white">{pendentes === 1 ? "1 estampa esperando" : `${pendentes} estampas esperando`} a validação da equipe</p>}
+    <p className="sans max-w-2xl text-sm text-[var(--muted)]">Cada estampa enviada pelo Personalizador espera a equipe conferir à mão (o cliente vê “em até 24 a 48 horas”). Aprovada, ela aparece em Minha conta do cliente, pronta para comprar; recusada, ele vê o motivo, se você escrever um. Os arquivos para a confecção: arte em PNG a 300 DPI no tamanho da ficha, marca do peito e mockups só de referência. Envie os PNGs como documento no WhatsApp, nunca como foto.</p>
     {criacoes === null ? <p className="sans mt-8 max-w-2xl text-sm text-[var(--muted)]">Para ver as estampas aqui, cadastre a variável <code>SUPABASE_SECRET_KEY</code> (chave secreta do Supabase) na Vercel. Enquanto isso, elas ficam no Supabase: tabela <code>criacoes_estampa</code> e pasta <code>estampas</code> no Storage.</p>
       : criacoes.length === 0 ? <p className="sans mt-8 text-sm text-[var(--muted)]">Nenhuma estampa salva ainda.</p>
       : <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -102,12 +106,10 @@ export type CadastroCupom = { id: string; criado_em: string; email: string; cupo
 
 // E-mails left on the first-purchase popup. "Viu o cupom" when the popup showed a code to that person.
 function Cupons({ cupons }: { cupons: CadastroCupom[] | null }) {
-  return <section id="emails" className="mt-24 scroll-mt-28">
-    <p className="sans mb-4 text-[11px] uppercase tracking-[.2em] text-[var(--muted)]">Pop-up de primeira compra</p>
-    <h2 className="display text-6xl">E-mails cadastrados.</h2>
+  return <section>
     {cupons === null ? <p className="sans mt-8 max-w-2xl text-sm text-[var(--muted)]">Para ver a lista aqui, cadastre <code>SUPABASE_SECRET_KEY</code> na Vercel. Enquanto isso, ela fica no Supabase, tabela <code>cadastros_cupom</code>.</p>
-      : cupons.length === 0 ? <p className="sans mt-8 text-sm text-[var(--muted)]">Nenhum e-mail ainda.</p>
-      : <ul className="sans mt-8 divide-y divide-[var(--line)] border-y border-[var(--line)] text-sm">
+      : cupons.length === 0 ? <p className="sans text-sm text-[var(--muted)]">Nenhum e-mail ainda.</p>
+      : <ul className="sans divide-y divide-[var(--line)] border-y border-[var(--line)] text-sm">
         {cupons.map((c) => <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span>{c.email}</span><span className="text-xs text-[var(--muted)]">{new Date(c.criado_em).toLocaleDateString("pt-BR")} · {c.cupom_enviado ? "viu o cupom" : "sem cupom"}</span></li>)}
       </ul>}
   </section>;
@@ -136,38 +138,132 @@ function useTema() {
   return { tema, trocar };
 }
 
-const SECOES = [["pedidos", "Pedidos"], ["financeiro", "Financeiro"], ["contas", "Equipe e contas"], ["precos", "Preços"], ["limites", "Limites"], ["cupons", "Cupons"], ["estampas", "Estampas"], ["emails", "E-mails"]] as const;
+
+// The panel's views (owners, 2026-12-07: side menu, a big title per screen, frosted cards). The view lives in the
+// address (#pedidos, #estampas...), so e-mail links like /admin#estampas still open the right screen; #contas and
+// #emails, the old anchors, open Clientes.
+const VISTAS: Vista[] = ["visao", "pedidos", "financeiro", "estampas", "clientes", "cupons", "precos", "limites", "senhas", "visual"];
+const ANTIGAS: Record<string, Vista> = { contas: "clientes", emails: "clientes" };
+const ouvintesVista = new Set<() => void>();
+function lerVista(): Vista {
+  const pedida = window.location.hash.slice(1);
+  const vista = ANTIGAS[pedida] ?? pedida;
+  return (VISTAS as string[]).includes(vista) ? vista as Vista : "visao";
+}
+function useVista() {
+  const vista = useSyncExternalStore((avisar) => {
+    ouvintesVista.add(avisar);
+    window.addEventListener("popstate", avisar);
+    window.addEventListener("hashchange", avisar);
+    return () => { ouvintesVista.delete(avisar); window.removeEventListener("popstate", avisar); window.removeEventListener("hashchange", avisar); };
+  }, lerVista, (): Vista => "visao");
+  const ir = (nova: Vista) => {
+    window.history.pushState(null, "", nova === "visao" ? window.location.pathname : `#${nova}`);
+    ouvintesVista.forEach((avisar) => avisar());
+    window.scrollTo({ top: 0 });
+  };
+  return { vista, ir };
+}
+
+type ItemMenu = { id: Vista; nome: string; icone: LucideIcon };
+const MENU: { grupo: string; itens: ItemMenu[] }[] = [
+  { grupo: "Loja", itens: [{ id: "visao", nome: "Visão geral", icone: LayoutDashboard }, { id: "pedidos", nome: "Pedidos", icone: Package }, { id: "financeiro", nome: "Financeiro", icone: Wallet }, { id: "estampas", nome: "Estampas", icone: Palette }, { id: "clientes", nome: "Clientes e equipe", icone: Users }] },
+  { grupo: "Ajustes", itens: [{ id: "cupons", nome: "Cupons", icone: Ticket }, { id: "precos", nome: "Preços", icone: Tag }, { id: "limites", nome: "Uso e limites", icone: Gauge }, { id: "senhas", nome: "Senhas", icone: KeyRound }] },
+  { grupo: "Ideias", itens: [{ id: "visual", nome: "Visual do site", icone: LayoutTemplate }] },
+];
+const GRUPO_DE = Object.fromEntries(MENU.flatMap(({ grupo, itens }) => itens.map((item) => [item.id, { grupo, nome: item.nome }]))) as Record<Vista, { grupo: string; nome: string }>;
+const TEXTOS: Partial<Record<Vista, string>> = {
+  pedidos: "Do pagamento à entrega, com os dados de envio de cada um.",
+  financeiro: "Só os pedidos pagos entram na conta.",
+  estampas: "O que chega do Personalizador para a equipe validar.",
+  clientes: "Quem tem conta no site, quem entra no painel e os e-mails do pop-up.",
+  cupons: "Códigos de desconto e quantas vezes cada um foi usado.",
+  precos: "O preço de cada camiseta na loja.",
+  limites: "O que o Provador e o Personalizador gastaram hoje, e os e-mails do site.",
+  senhas: "As contas da empresa. Só os donos abrem; a senha fica guardada criptografada.",
+  visual: "Ideias de visual para a loja, para conversar depois do lançamento.",
+};
 
 export type Financeiro = { resumo: ResumoFinanceiro; config: ConfigFinanceira; despesas: Despesa[]; disponivel: boolean };
 
-export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criacoes, cupons, origem, siteFechado, abreEm, financeiro, contas, precos, limites, admins }: { email: string; pedidos: Pedido[] | null; listaPreVenda: ListaPreVenda; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; origem: string; siteFechado: boolean; abreEm: string | null; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; limites: LimitesAdminDados; admins: Admins }) {
+export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criacoes, cupons, origem, siteFechado, abreEm, financeiro, contas, precos, limites, admins, cofre, agora }: { email: string; pedidos: Pedido[] | null; listaPreVenda: ListaPreVenda; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; origem: string; siteFechado: boolean; abreEm: string | null; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; limites: LimitesAdminDados; admins: Admins; cofre: EntradaCofre[] | null; agora: string }) {
   const { tema, trocar } = useTema();
-  return <div className="painel min-h-screen" data-tema={tema || undefined}>
-    <header className="sans sticky top-0 z-40 bg-[var(--paper)]/85 backdrop-blur-xl">
-      <div className="flex items-center justify-between gap-4 px-6 py-4 md:px-12">
-        <Link href="/" className="font-bold tracking-[.28em]">MERANNO / equipe</Link>
-        <div className="flex items-center gap-2 text-[13px] text-[var(--muted)] sm:gap-4">
-          <span className="hidden truncate md:inline">{email}</span>
-          <button type="button" onClick={trocar} aria-label={tema === "escuro" ? "Mudar para o modo claro" : "Mudar para o modo escuro"} className="press flex h-10 items-center justify-center gap-2 rounded-full border border-[var(--line)] px-3 text-[var(--ink)] hover:bg-[var(--realce)] sm:px-4">
-            <Moon size={16} className="tema-lua" /><Sun size={16} className="tema-sol" /><span className="max-sm:hidden">{tema === "escuro" ? "Modo claro" : "Modo escuro"}</span>
-          </button>
-          <SignOutButton className="rounded-full border border-[var(--line)] px-4 py-2 text-[var(--ink)] transition-colors hover:bg-[var(--realce)]" />
-        </div>
+  const { vista, ir } = useVista();
+  const [menuAberto, setMenuAberto] = useState(false);
+  const pendentes = criacoes?.filter((c) => c.status === "em_validacao").length ?? 0;
+  const despachar = pedidos?.filter((p) => p.status === "pago" || p.status === "em_separacao").length ?? 0;
+  const contadores: Partial<Record<Vista, number>> = { pedidos: despachar, estampas: pendentes };
+  const saldo = limites.saldos?.length ? Math.min(...limites.saldos.map((s) => Math.min(s.credito, s.limiteChave ?? Infinity))) : null;
+  const precoPorNome = Object.fromEntries(precos.map((p) => [p.nome, p.preco.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 })]));
+  const hoje = new Date(agora).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
+  const textoVisao = `${hoje.charAt(0).toUpperCase()}${hoje.slice(1)} · site ${siteFechado ? "fechado" : "aberto"} · ${financeiro.resumo.pedidosPagos} pedidos pagos`;
+  const escolher = (nova: Vista) => { setMenuAberto(false); ir(nova); };
+  const { grupo, nome } = GRUPO_DE[vista];
+  const temaBotao = <button type="button" onClick={trocar} aria-label={tema === "escuro" ? "Mudar para o modo claro" : "Mudar para o modo escuro"} className="adm-icone"><Moon size={17} className="tema-lua" /><Sun size={17} className="tema-sol" /></button>;
+
+  return <div className="adm" data-tema={tema || undefined}>
+    {menuAberto && <div className="adm-veu" onClick={() => setMenuAberto(false)} aria-hidden />}
+    <aside className="adm-lateral" data-aberta={menuAberto} aria-label="Menu do painel">
+      <div className="flex items-center justify-between px-2">
+        <Link href="/" aria-label="Ir para a loja" className="flex items-center gap-2.5"><LogoSimbolo className="h-6 w-auto" /><LogoNome className="h-[13px] w-auto" /></Link>
+        <button type="button" onClick={() => setMenuAberto(false)} aria-label="Fechar o menu" className="adm-icone lg:hidden"><X size={17} /></button>
       </div>
-      <nav aria-label="Seções do painel" className="shelf gap-1 px-4 pb-3 md:px-10">
-        {SECOES.map(([id, nome]) => <a key={id} href={`#${id}`} className="shrink-0 whitespace-nowrap rounded-full bg-[var(--cartao)] px-3.5 py-2 text-[12px] uppercase tracking-[.12em] text-[var(--muted)] hover:text-[var(--ink)]">{nome}</a>)}
+      <div className="mx-1 mt-4 flex items-center gap-3 rounded-[14px] border border-[var(--line)] bg-[var(--vidro-solido)] px-3 py-2.5">
+        <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--ink)] text-[13px] font-medium text-[var(--vidro-solido)]">M</span>
+        <span className="min-w-0 flex-1"><span className="block text-[13px] font-medium">Equipe Meranno</span><span className="block text-[11px] text-[var(--muted)]">Site {siteFechado ? "fechado" : "aberto"}</span></span>
+        <span className={`h-2 w-2 rounded-full ${siteFechado ? "bg-[var(--perda)]" : "bg-[var(--ganho)]"}`} aria-hidden />
+      </div>
+      <nav className="mt-1 flex-1">
+        {MENU.map(({ grupo: titulo, itens }) => <div key={titulo}>
+          <p className="adm-nav-grupo">{titulo}</p>
+          {itens.map(({ id, nome: rotulo, icone: Icone }) => <button key={id} type="button" onClick={() => escolher(id)} aria-current={vista === id ? "page" : undefined} className="adm-nav-item">
+            <Icone />{rotulo}{contadores[id] ? <span className="adm-contador">{contadores[id]}</span> : null}
+          </button>)}
+        </div>)}
       </nav>
-    </header>
-    {/* Each part in its own ice card, like the cart and the checkout summary (owners, 2026-11-25); orders first. */}
-    <main className="mx-auto max-w-360 space-y-4 px-3 pb-16 pt-4 md:px-8">
-      <div id="pedidos" className="painel-bloco"><PedidosAdmin pedidos={pedidos} listaPreVenda={listaPreVenda} /></div>
-      <div className="painel-bloco"><FinanceiroAdmin {...financeiro} /></div>
-      <div id="contas" className="painel-bloco"><ContasAdmin contas={contas} admins={admins} origem={origem} siteFechado={siteFechado} abreEm={abreEm} /></div>
-      <div id="precos" className="painel-bloco"><PrecosAdmin precos={precos} /></div>
-      <div id="limites" className="painel-bloco"><LimitesAdmin dados={limites} /></div>
-      <div id="cupons" className="painel-bloco"><CuponsAdmin cupons={descontos} /></div>
-      <div className="painel-bloco"><Criacoes criacoes={criacoes} /></div>
-      <div className="painel-bloco"><Cupons cupons={cupons} /></div>
-    </main>
+      <button type="button" onClick={() => escolher("limites")} className="mx-1 mt-4 block rounded-[16px] border border-[var(--line)] bg-[var(--vidro-solido)] p-3.5 text-left">
+        <span className="adm-rotulo block text-[10px]">Saldo do OpenRouter</span>
+        <span className={`adm-num mt-1 block text-[22px] leading-none ${saldo !== null && saldo < 5 ? "text-[var(--perda)]" : ""}`}>{saldo === null ? "—" : `US$ ${saldo.toFixed(2).replace(".", ",")}`}</span>
+        <span className="mt-1 block text-[11px] text-[var(--muted)]">Provador {limites.hoje.provador}/{limites.limites.provador_dia} · Personalizador {limites.hoje.personalizador}/{limites.limites.personalizador_dia}</span>
+      </button>
+      <div className="mx-1 mt-3 flex items-center gap-2.5 px-1">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--trilho)] text-[13px] font-medium uppercase">{email.charAt(0)}</span>
+        <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--muted)]">{email}</span>
+        <SignOutButton className="adm-link shrink-0" />
+      </div>
+    </aside>
+
+    <div className="adm-principal">
+      <div className="adm-conteudo-max">
+        <div className="adm-topo-movel adm-vidro mb-4 flex items-center justify-between px-3 py-2">
+          <button type="button" onClick={() => setMenuAberto(true)} aria-label="Abrir o menu" className="adm-icone"><Menu size={18} /></button>
+          <LogoNome className="h-[13px] w-auto" />
+          {temaBotao}
+        </div>
+        <div className="flex items-center justify-between gap-3 pt-2 max-lg:hidden">
+          <p className="text-[13px] text-[var(--muted)]">Painel <span className="mx-1.5 opacity-50">/</span> <span className="text-[var(--ink)]">{nome}</span></p>
+          <div className="flex items-center gap-1">{temaBotao}<Link href="/" className="adm-link ml-2"><Store size={15} /> Ver a loja</Link></div>
+        </div>
+        <header className="mb-6 mt-6 lg:mt-10">
+          <p className="adm-rotulo">{grupo}</p>
+          <h1 className="adm-titulo mt-2">{nome}.</h1>
+          <p className="mt-2 max-w-2xl text-[14px] text-[var(--muted)]">{vista === "visao" ? textoVisao : TEXTOS[vista]}</p>
+        </header>
+
+        {vista === "visao" && <VisaoGeral pedidos={pedidos} resumo={financeiro.resumo} config={financeiro.config} pendentesEstampa={pendentes} limites={limites} contas={contas} cadastros={cupons?.length ?? 0} agora={agora} irPara={ir} />}
+        {vista === "pedidos" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><PedidosAdmin pedidos={pedidos} listaPreVenda={listaPreVenda} /></div>}
+        {vista === "financeiro" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><FinanceiroAdmin {...financeiro} /></div>}
+        {vista === "estampas" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><Criacoes criacoes={criacoes} /></div>}
+        {vista === "clientes" && <div className="space-y-4">
+          <div className="adm-vidro adm-conteudo p-5 md:p-8"><ContasAdmin contas={contas} admins={admins} origem={origem} siteFechado={siteFechado} abreEm={abreEm} /></div>
+          <div className="adm-vidro adm-conteudo p-5 md:p-8"><h2 className="adm-rotulo mb-4">E-mails do pop-up de primeira compra</h2><Cupons cupons={cupons} /></div>
+        </div>}
+        {vista === "cupons" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><CuponsAdmin cupons={descontos} /></div>}
+        {vista === "precos" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><PrecosAdmin precos={precos} /></div>}
+        {vista === "limites" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><LimitesAdmin dados={limites} /></div>}
+        {vista === "senhas" && <div className="adm-vidro p-5 md:p-8"><CofreAdmin entradas={cofre} /></div>}
+        {vista === "visual" && <VisualSite precos={precoPorNome} />}
+      </div>
+    </div>
   </div>;
 }
