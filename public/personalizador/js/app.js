@@ -345,6 +345,17 @@
       });
       root.append(button);
     });
+    renderStageColors(colors);
+  }
+  // The same colours under the tee on phones, with the cut and colour over it (index.html .stage-foot).
+  function renderStageColors(colors) {
+    const fabric = M.colorById(state.palette[0]);
+    $('#stage-fabric').textContent = `${FITS.find(f => f.id === state.fit).name} · ${fabric.name}`;
+    $('#stage-colors').replaceChildren(...colors.map(color => h('button', {
+      type: 'button', class: 'stage-cor', role: 'radio', 'aria-label': 'Camiseta ' + color.name, title: color.name,
+      'aria-checked': String(color.id === state.palette[0]), style: `--c:${color.hex}`,
+      onclick: () => { if (!state.busy && !state.refsLoading) chooseFabric(color.id); },
+    })));
   }
 
   // =====================================================================

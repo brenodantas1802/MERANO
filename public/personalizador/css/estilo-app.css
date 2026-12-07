@@ -174,3 +174,26 @@ html body .toast { border-radius: 999px !important; background: var(--app-tinta)
 .brand-choice.is-flash { animation: marca-destaque 1.2s ease-out; }
 @keyframes marca-destaque { 0%, 40% { box-shadow: 0 0 0 4px rgba(186, 150, 84, .55); border-radius: 10px; } 100% { box-shadow: 0 0 0 4px rgba(186, 150, 84, 0); border-radius: 10px; } }
 .front-wordmark { cursor: pointer; }
+
+/* Phones (owners, 2026-12-06: "exatamente no mesmo estilo" as the Personalizador screen on the home page): the tee in a
+   white card, Costas / Frente over it with the cut and colour on the right, and under it the tee's colours and
+   "Arraste para mover". Undo and redo shrink to two small arrows; zoom stays on two fingers. */
+.stage-foot, .stage-malha { display: none; }
+@media (max-width: 960px) {
+  html body .stage { display: flex !important; flex-direction: column !important; height: auto !important; min-height: 0 !important; background: #fff !important; }
+  html body .stage::after { display: none !important; }
+  html body .side-switch { flex-wrap: nowrap !important; align-items: center !important; gap: 6px !important; padding: 12px 12px 10px !important; border-bottom: 1px solid #ecebe8 !important; }
+  html body .side-switch button { min-height: 34px !important; padding: 0 14px !important; font-size: 12px !important; flex: none; }
+  html body .side-switch #editor-undo, html body .side-switch #editor-redo { order: 4; width: 34px; padding: 0 !important; background: transparent !important; color: var(--app-tinta) !important; font-size: 0 !important; }
+  html body .side-switch #editor-redo { order: 5; }
+  html body .side-switch #editor-undo::before { content: '↶'; font-size: 19px; line-height: 1; }
+  html body .side-switch #editor-redo::before { content: '↷'; font-size: 19px; line-height: 1; }
+  .stage-malha { order: 3; display: block; min-width: 0; margin-left: auto; font: 500 11px/1.2 'Barlow', sans-serif; color: #6b6560; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html body .viewer__bar { display: none !important; }
+  html body .viewer { flex: none !important; height: min(58dvh, 520px); min-height: 340px; padding: 4px 6px !important; }
+  .stage-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 12px; border-top: 1px solid #ecebe8; }
+  .stage-cores { display: flex; gap: 8px; min-width: 0; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: none; }
+  .stage-cor { flex: none; width: 28px; height: 28px; padding: 0; border-radius: 50%; background: var(--c); border: 1px solid rgba(0, 0, 0, .18); cursor: pointer; }
+  .stage-cor[aria-checked=true] { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #BA9654; }
+  .stage-dica { flex: none; font: 500 11px/1.2 'Barlow', sans-serif; color: #8a847e; }
+}

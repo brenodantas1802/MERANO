@@ -64,7 +64,7 @@
     </section>
 
     <!-- PRÉVIA -->
-    <section class="stage" aria-label="Prévia da camiseta"><nav class="side-switch" aria-label="Lado da camiseta"><button type="button" data-side="back" aria-pressed="true">Costas</button><button type="button" data-side="front" aria-pressed="false">Frente</button><button type="button" id="editor-undo" disabled>Desfazer</button><button type="button" id="editor-redo" disabled>Refazer</button></nav>
+    <section class="stage" aria-label="Prévia da camiseta"><nav class="side-switch" aria-label="Lado da camiseta"><button type="button" data-side="back" aria-pressed="true">Costas</button><button type="button" data-side="front" aria-pressed="false">Frente</button><button type="button" id="editor-undo" disabled>Desfazer</button><button type="button" id="editor-redo" disabled>Refazer</button><span class="stage-malha" id="stage-fabric"></span></nav>
       <div class="viewer" id="viewer-back">
         <div class="viewer__bar">
           <span class="viewer__name">Verso</span>
@@ -97,6 +97,8 @@
           <div class="veil" aria-hidden="true"><span>Gerando estampa</span></div>
         </div>
       </div>
+      <!-- Phones (2026-12-06): under the tee, its colours and how to move the print, like the screen on the home page. -->
+      <div class="stage-foot"><div class="stage-cores" id="stage-colors" role="radiogroup" aria-label="Cor da camiseta"></div><span class="stage-dica" id="stage-hint">Arraste para mover</span></div>
     </section>
 
     <!-- PREFERÊNCIAS -->
