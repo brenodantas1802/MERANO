@@ -10,11 +10,17 @@ export const EMPRESA = {
   endereco: "Avenida Engenheiro Alberto de Zagottis, 897, Jardim Taquaral, São Paulo/SP, CEP 04675-085",
   enderecoCurto: "Av. Eng. Alberto de Zagottis, 897, Jardim Taquaral, São Paulo/SP, CEP 04675-085",
   email: "contato.meranno@gmail.com",
+  // The brand's own WhatsApp, official since 2026-12-07 (owners: "esse é o número da Merano, agora oficial"), shown
+  // with the e-mail wherever the site says how to reach the brand, in the floating button and in the order e-mails.
+  whatsapp: "+55 (11) 94059-2179",
   site: "merannoclothing.com.br",
 };
+const WHATSAPP_NUMERO = "5511940592179";
 
-// Customers reach the brand by e-mail: it has no WhatsApp number of its own yet (owners, 2026-12-06: "a gente não tem
-// um número da Merano ainda... substituir pelo e-mail, qualquer parte do site"). The floating WhatsApp button went too.
+// A link that opens a WhatsApp chat with the brand, with the first message written (the customer can change it).
+export const linkWhatsApp = (mensagem = "Olá, Meranno! Vim pelo site e queria tirar uma dúvida.") =>
+  `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensagem)}`;
+
 // A link that opens the customer's e-mail app addressed to the brand, with the subject (and text) filled in.
 export const linkEmail = (assunto: string, mensagem?: string) =>
   `mailto:${EMPRESA.email}?subject=${encodeURIComponent(assunto)}${mensagem ? `&body=${encodeURIComponent(mensagem)}` : ""}`;

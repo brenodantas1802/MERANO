@@ -6,7 +6,7 @@ import { PrecosDoSite } from "@/components/precos-do-site";
 import { usarPrecos } from "@/lib/precos-servidor";
 import { FirstPurchasePopupTardio } from "@/components/first-purchase-popup-tardio";
 import { SiteFooter } from "@/components/site-footer";
-import { InstagramButton } from "@/components/instagram-button";
+import { BotoesContato } from "@/components/botoes-contato";
 import { ConsentimentoAnalise } from "@/components/consentimento-analise";
 import { POPUP_PRIMEIRA_COMPRA } from "@/lib/consentimento";
 import { EntradaEquipe } from "@/components/entrada-equipe";
@@ -40,7 +40,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: SCRIPT_TEMA and SCRIPT_ENTRADA may change <html> before React hydrates.
     <html lang="pt-BR" data-tema={TEMA_PADRAO} data-scroll-behavior="smooth" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
-      <body><script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA + SCRIPT_ENTRADA }} /><EntradaEquipe /><PrecosDoSite precos={precos}><CartProvider>{children}<SiteFooter /><InstagramButton />{POPUP_PRIMEIRA_COMPRA && <FirstPurchasePopupTardio />}<ConsentimentoAnalise /></CartProvider></PrecosDoSite></body>
+      <body><script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA + SCRIPT_ENTRADA }} /><EntradaEquipe /><PrecosDoSite precos={precos}><CartProvider>{children}<SiteFooter /><BotoesContato />{POPUP_PRIMEIRA_COMPRA && <FirstPurchasePopupTardio />}<ConsentimentoAnalise /></CartProvider></PrecosDoSite></body>
     </html>
   );
 }

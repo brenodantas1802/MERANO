@@ -28,7 +28,8 @@ export async function avisarClientePedido(admin: SupabaseClient, id: string, eve
       assunto: `Pedido ${pedido.numero} confirmado`,
       paragrafos: [ola, `Recebemos o pagamento do pedido ${pedido.numero}: ${pecas}, total de ${formatPrice(Number(pedido.total))}.`,
         ...(chegada ? [`Entrega ${esperaProducao(pagoEm) ? "estimada" : "prevista"} até ${formatarDia(chegada)}.`] : []),
-        "A cada etapa (preparo, envio e entrega) você recebe um e-mail. O andamento também fica na página do pedido."] });
+        "A cada etapa (preparo, envio e entrega) você recebe um e-mail. O andamento também fica na página do pedido.",
+        `Dúvidas? Chame no WhatsApp ${EMPRESA.whatsapp} ou responda este e-mail.`] });
   }
   if (evento === "em_separacao") {
     return enviarEmail({ ...base,
@@ -46,14 +47,14 @@ export async function avisarClientePedido(admin: SupabaseClient, id: string, eve
   if (evento === "entregue") {
     return enviarEmail({ ...base,
       assunto: `Pedido ${pedido.numero} entregue`,
-      paragrafos: [ola, `O pedido ${pedido.numero} foi entregue. Esperamos que goste.`, "Se não ficou como esperava, você pode devolver em até 7 dias: pelo botão Desistir da compra, na página do pedido, ou respondendo este e-mail."] });
+      paragrafos: [ola, `O pedido ${pedido.numero} foi entregue. Esperamos que goste.`, "Se não ficou como esperava, você pode devolver em até 7 dias: pelo botão Desistir da compra, na página do pedido, ou respondendo este e-mail.", `Qualquer dúvida, chame no WhatsApp ${EMPRESA.whatsapp}.`] });
   }
   const estorno = pedido.pagamento?.estorno;
   return enviarEmail({ ...base,
     assunto: `Pedido ${pedido.numero} cancelado`,
     paragrafos: [ola, `O pedido ${pedido.numero} foi cancelado.`,
       estorno ? `O valor de ${formatPrice(estorno.valor)} voltou para onde você pagou (no Pix, para a mesma conta; no cartão, como crédito na fatura).` : "Se houve pagamento, a equipe fala com você sobre a devolução.",
-      "Se foi engano ou tiver dúvida, é só responder este e-mail."] });
+      `Se foi engano ou tiver dúvida, é só responder este e-mail ou chamar no WhatsApp ${EMPRESA.whatsapp}.`] });
 }
 
 // The customer asked to give the purchase back on the order's page (app/pedido/[id]/acoes, desistirDaCompra): the

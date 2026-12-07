@@ -45,6 +45,7 @@ export const DADOS_DA_MARCA = {
       sameAs: [INSTAGRAM],
       hasMerchantReturnPolicy: DEVOLUCAO,
       email: EMPRESA.email,
+      telephone: "+55-11-94059-2179",
       taxID: EMPRESA.cnpj,
       address: { "@type": "PostalAddress", streetAddress: "Avenida Engenheiro Alberto de Zagottis, 897, Jardim Taquaral", addressLocality: "São Paulo", addressRegion: "SP", postalCode: "04675-085", addressCountry: "BR" },
     },

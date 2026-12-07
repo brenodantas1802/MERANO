@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { NOME_PROVEDOR, pagamentoOnline, type Provedor } from "@/lib/pagamento";
 import { mensagemPedido, type Pedido, type StatusPedido } from "@/lib/pedidos";
-import { EMPRESA, linkEmail } from "@/lib/empresa";
+import { EMPRESA, linkEmail, linkWhatsApp } from "@/lib/empresa";
 import { dataChegada, esperaProducao, formatarDia } from "@/lib/entrega";
 import { cheioPersonalizada, formatPrice, getPrecoCheio, getProduct } from "@/lib/products";
 import { usarPrecos } from "@/lib/precos-servidor";
@@ -39,6 +39,8 @@ export async function PedidoVista({ pedido }: { pedido: Pedido }) {
   // Orders closed by hand (metodo "whatsapp", when online payment is off) are sent by e-mail with the order written.
   const porEmail = status === "aguardando_pagamento" && pedido.metodo === "whatsapp";
   const contato = linkEmail(`Pedido ${pedido.numero}`, porEmail ? mensagemPedido(pedido, forma) : `Olá, Meranno! Tenho uma dúvida sobre o pedido ${pedido.numero}.`);
+  // After buying, the customer can also talk to the brand on WhatsApp (owners, 2026-12-07), the order number written.
+  const whatsapp = linkWhatsApp(`Olá, Meranno! Tenho uma dúvida sobre o pedido ${pedido.numero}.`);
   const recusado = status === "aguardando_pagamento" && ["rejected", "cancelled"].includes(pedido.pagamento?.status ?? "");
   const emAnalise = status === "aguardando_pagamento" && ["in_process", "pending", "authorized", "AWAITING_RISK_ANALYSIS"].includes(pedido.pagamento?.status ?? "");
   const provedor = NOME_PROVEDOR[pedido.pagamento?.provedor as Provedor] ?? "pagamento";
@@ -108,6 +110,9 @@ export async function PedidoVista({ pedido }: { pedido: Pedido }) {
       <a href={contato} className={`press label inline-flex min-h-12 items-center gap-2 rounded-full px-7 text-[12px] ${porEmail ? "bg-[var(--ink)] text-[var(--paper)]" : "border border-[var(--line)] text-[var(--ink)]"}`}>
         {porEmail ? "Enviar por e-mail" : "Falar por e-mail"} <ArrowRight size={14} />
       </a>
+      <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="press label inline-flex min-h-12 items-center gap-2 rounded-full bg-[#1f9e55] px-7 text-[12px] text-white">
+        Falar no WhatsApp <ArrowRight size={14} />
+      </a>
       {podeCancelar && <CancelarPedido id={pedido.id} pago={status !== "aguardando_pagamento"} prazo={prazoCancelar} />}
       {podeDesistir && <DesistirDaCompra id={pedido.id} />}
     </div>
@@ -130,6 +135,6 @@ export async function PedidoVista({ pedido }: { pedido: Pedido }) {
       {pedido.endereco && <p className="sans mt-6 flex items-start gap-2 text-[13px] text-[var(--muted)]"><Check size={14} className="mt-0.5 shrink-0" />Entrega em {pedido.endereco.cidade}/{pedido.endereco.uf}, CEP {pedido.endereco.cep}</p>}
     </section>
 
-    <p className="sans mt-8 text-[12px] text-[var(--muted)]">A cada etapa você recebe um e-mail com o link desta página. Com a conta, os pedidos também ficam em <Link href="/meus-pedidos" className="underline underline-offset-2">Meus pedidos</Link>. Dúvidas: <a href={contato} className="underline underline-offset-2">{EMPRESA.email}</a>.</p>
+    <p className="sans mt-8 text-[12px] text-[var(--muted)]">A cada etapa você recebe um e-mail com o link desta página. Com a conta, os pedidos também ficam em <Link href="/meus-pedidos" className="underline underline-offset-2">Meus pedidos</Link>. Dúvidas: WhatsApp <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{EMPRESA.whatsapp}</a> ou e-mail <a href={contato} className="underline underline-offset-2">{EMPRESA.email}</a>.</p>
   </div></main>;
 }

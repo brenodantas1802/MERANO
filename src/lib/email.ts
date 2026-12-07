@@ -1,6 +1,6 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { EMPRESA, SITE_URL } from "@/lib/empresa";
+import { EMPRESA, SITE_URL, linkWhatsApp } from "@/lib/empresa";
 
 // E-mails the site sends itself (owners, 2026-12-05), from the brand's Gmail (contato.meranno@gmail.com), so a reply
 // lands in the team's inbox. Gmail lets a site send only with an app password: GMAIL_SENHA_APP in Vercel (Google
@@ -36,9 +36,9 @@ ${foto ? `<tr><td style="padding-bottom:24px"><img src="cid:foto" alt="" width="
 ${paragrafos.map((p) => `<tr><td style="font-size:15px;line-height:1.55;padding-bottom:14px">${escapar(p)}</td></tr>`).join("\n")}
 ${destaque ? `<tr><td style="padding:4px 0 18px"><div style="border:1px solid #e6e4e0;border-radius:12px;padding:14px 18px"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6b6560">${escapar(destaque.rotulo)}</div><div style="font-size:20px;letter-spacing:.06em;font-weight:700;padding-top:4px">${escapar(destaque.valor)}</div></div></td></tr>` : ""}
 ${botao ? `<tr><td style="padding:10px 0 6px"><a href="${escapar(botao.link)}" style="display:inline-block;background:#141110;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:.14em;text-transform:uppercase;padding:14px 22px">${escapar(botao.texto)}</a></td></tr>` : ""}
-<tr><td style="font-size:12px;color:#6b6560;padding-top:26px;border-top:1px solid #e6e4e0">MERANNO · <a href="${SITE_URL}" style="color:#6b6560">${EMPRESA.site}</a> · ${EMPRESA.email}</td></tr>
+<tr><td style="font-size:12px;color:#6b6560;padding-top:26px;border-top:1px solid #e6e4e0">MERANNO · <a href="${SITE_URL}" style="color:#6b6560">${EMPRESA.site}</a> · ${EMPRESA.email} · WhatsApp <a href="${escapar(linkWhatsApp())}" style="color:#6b6560">${EMPRESA.whatsapp}</a></td></tr>
 </table></td></tr></table></body></html>`;
-  const texto = [...paragrafos, ...(destaque ? [`${destaque.rotulo}: ${destaque.valor}`] : []), ...(botao ? [`${botao.texto}: ${botao.link}`] : []), "", `MERANNO · ${EMPRESA.site}`].join("\n\n");
+  const texto = [...paragrafos, ...(destaque ? [`${destaque.rotulo}: ${destaque.valor}`] : []), ...(botao ? [`${botao.texto}: ${botao.link}`] : []), "", `MERANNO · ${EMPRESA.site} · ${EMPRESA.email} · WhatsApp ${EMPRESA.whatsapp}`].join("\n\n");
   return { html, texto };
 }
 
