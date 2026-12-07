@@ -108,7 +108,7 @@ Lista para ir marcando, com as fotos que estão hoje no site separadas por model
 
 ## Feito em 6/12 (noite)
 
-- [x] **Pop-up do cupom de boas-vindas desligado**: aparecia para todo visitante novo mesmo sem cupom, só pedindo o e-mail. Os cupons continuam valendo no pagamento. Para voltar: `POPUP_PRIMEIRA_COMPRA` em `src/lib/consentimento.ts`.
+- [x] **Pop-up do cupom agora é por cupom** (07/12): em /admin → Cupons, ao criar ou editar, marque “Mostrar como pop-up quando alguém entra no site”. Só um cupom por vez; sem nenhum marcado (ou com ele desligado), o site não mostra pop-up. O visitante deixa o e-mail e vê o código na hora. Antes era uma chave fixa no código (`POPUP_PRIMEIRA_COMPRA`), desligada em 06/12.
 - [x] **Acompanhamento do pedido**:
   - O cliente recebe um e-mail a cada etapa (pagamento confirmado, em preparo, enviado com o código de rastreio, entregue, cancelado pela equipe), sempre com o link da página do pedido. Os e-mails saem quando vocês mudam o status ou salvam o rastreio no `/admin`.
   - A página do pedido mostra as etapas ("Separação" virou "Em preparo") e, com o rastreio, um botão para copiar o código e outro para o site dos Correios ou da Jadlog, onde aparece postado, em trânsito, saiu para entrega.

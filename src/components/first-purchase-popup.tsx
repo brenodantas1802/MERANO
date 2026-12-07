@@ -5,13 +5,17 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { avisoDeCookiesPendente, EVENTO_CONSENTIMENTO } from "@/lib/consentimento";
+import type { CupomPopup } from "@/lib/cupom-popup";
 
-const SEEN_KEY = "merano-discount-popup-seen";
+// Closed or answered once per coupon: when the owners put another coupon in the popup, the visitor sees it once more.
+const SEEN_KEY = "meranno-popup-visto";
 const ACCOUNT_KEY = "merano-account-exists";
 // The code shown here comes back filled in on the payment page.
 export const CUPOM_KEY = "meranno-cupom";
 
-export function FirstPurchasePopup() {
+// Only rendered (app/layout) while a coupon is marked "Mostrar como pop-up" in /admin → Cupons.
+export function FirstPurchasePopup({ percentual, primeiraCompra, chave }: CupomPopup) {
+  const visto = `${SEEN_KEY}:${chave}`;
   // Never over the checkout: it waits for the next page.
   const naCompra = usePathname().startsWith("/pagamento");
   const [visible, setVisible] = useState(false);
@@ -24,7 +28,8 @@ export function FirstPurchasePopup() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const seen = window.localStorage.getItem(SEEN_KEY);
+    let seen: string | null = null;
+    try { seen = window.localStorage.getItem(visto); } catch { /* private mode: shows each visit */ }
     const hasAccount = window.localStorage.getItem(ACCOUNT_KEY);
     if (seen || hasAccount) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -38,11 +43,11 @@ export function FirstPurchasePopup() {
     if (!avisoDeCookiesPendente()) start();
     else window.addEventListener(EVENTO_CONSENTIMENTO, aoConsentir, { once: true });
     return () => { clearTimeout(timer); window.removeEventListener(EVENTO_CONSENTIMENTO, aoConsentir); };
-  }, []);
+  }, [visto]);
 
   function close() {
     setVisible(false);
-    window.localStorage.setItem(SEEN_KEY, "1");
+    try { window.localStorage.setItem(visto, "1"); } catch { /* nothing to remember */ }
   }
 
   // The e-mail goes to the team (Supabase, listed in /admin) only with the visitor's consent (LGPD).
@@ -55,7 +60,7 @@ export function FirstPurchasePopup() {
       const response = await fetch("/api/cupom", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, consentimento: true }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Não consegui guardar seu e-mail agora.");
-      window.localStorage.setItem(SEEN_KEY, "1");
+      try { window.localStorage.setItem(visto, "1"); } catch { /* nothing to remember */ }
       setSent(true);
       if (data.codigo) {
         setCodigo({ codigo: data.codigo, percentual: data.percentual });
@@ -90,7 +95,7 @@ export function FirstPurchasePopup() {
             {sent ? (
               codigo ? <div>
                 <p className="sans mb-3 text-[11px] uppercase tracking-[.2em] text-[var(--muted)]">Seu cupom</p>
-                <h2 className="display text-4xl leading-none md:text-5xl">{codigo.percentual}% na primeira compra.</h2>
+                <h2 className="display text-4xl leading-none md:text-5xl">{codigo.percentual}% {primeiraCompra ? "na primeira compra" : "de desconto"}.</h2>
                 <button type="button" onClick={() => { navigator.clipboard?.writeText(codigo.codigo).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2000); }).catch(() => {}); }} className="press mt-6 flex w-full items-center justify-between rounded-2xl border border-dashed border-[var(--vinho)]/50 bg-white/60 px-5 py-4" aria-label={`Copiar o cupom ${codigo.codigo}`}>
                   <span className="display text-3xl tracking-[.08em] text-[var(--vinho)]">{codigo.codigo}</span>
                   <span className="sans text-[11px] uppercase tracking-[.14em] text-[var(--muted)]">{copiado ? "Copiado" : "Copiar"}</span>
@@ -99,12 +104,12 @@ export function FirstPurchasePopup() {
                 <button onClick={() => setVisible(false)} className="press sans mt-6 min-h-11 w-full rounded-full bg-[var(--vinho)] text-[11px] uppercase tracking-[.15em] text-[var(--creme)]">Ver a coleção</button>
               </div> : <div>
                 <h2 className="display text-4xl">Combinado.</h2>
-                <p className="mt-4 text-[var(--muted)]">Recebemos seu e-mail. A equipe Meranno envia o cupom de 10% para ele. Obrigado por chegar cedo.</p>
+                <p className="mt-4 text-[var(--muted)]">Recebemos seu e-mail. A equipe Meranno envia o cupom para ele. Obrigado por chegar cedo.</p>
               </div>
             ) : (
               <>
                 <p className="sans mb-3 text-[11px] uppercase tracking-[.2em] text-[var(--muted)]">Só para quem está chegando agora</p>
-                <h2 className="display text-4xl leading-none md:text-5xl">10% na sua<br />primeira compra.</h2>
+                <h2 className="display text-4xl leading-none md:text-5xl">{percentual}% {primeiraCompra ? <>na sua<br />primeira compra.</> : <>de<br />desconto.</>}</h2>
                 <p className="mt-4 text-[var(--muted)]">Deixe seu e-mail e receba o cupom na hora. Sem spam, só as novidades da coleção.</p>
                 <form onSubmit={submit} className="sans mt-7 flex flex-col gap-3 sm:flex-row">
                   <input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="seu@email.com" className="h-11 w-full border-b border-[var(--ink)] bg-transparent text-sm outline-none" />

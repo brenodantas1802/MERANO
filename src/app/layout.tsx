@@ -8,7 +8,7 @@ import { FirstPurchasePopupTardio } from "@/components/first-purchase-popup-tard
 import { SiteFooter } from "@/components/site-footer";
 import { InstagramButton } from "@/components/instagram-button";
 import { ConsentimentoAnalise } from "@/components/consentimento-analise";
-import { POPUP_PRIMEIRA_COMPRA } from "@/lib/consentimento";
+import { cupomDoPopupAtual } from "@/lib/cupom-popup";
 import { EntradaEquipe } from "@/components/entrada-equipe";
 import { SCRIPT_ENTRADA } from "@/lib/site-fechado";
 import { SCRIPT_TEMA, TEMA_PADRAO } from "@/lib/tema";
@@ -36,11 +36,12 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // The owners' prices (/admin, "Preços"), cached; handed to the browser before the cart and the pages read them.
-  const precos = await usarPrecos();
+  // The welcome popup shows only while a coupon is marked "Mostrar como pop-up" in /admin → Cupons (lib/cupom-popup).
+  const [precos, popup] = await Promise.all([usarPrecos(), cupomDoPopupAtual()]);
   return (
     // suppressHydrationWarning: SCRIPT_TEMA and SCRIPT_ENTRADA may change <html> before React hydrates.
     <html lang="pt-BR" data-tema={TEMA_PADRAO} data-scroll-behavior="smooth" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
-      <body><script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA + SCRIPT_ENTRADA }} /><EntradaEquipe /><PrecosDoSite precos={precos}><CartProvider>{children}<SiteFooter /><InstagramButton />{POPUP_PRIMEIRA_COMPRA && <FirstPurchasePopupTardio />}<ConsentimentoAnalise /></CartProvider></PrecosDoSite></body>
+      <body><script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA + SCRIPT_ENTRADA }} /><EntradaEquipe /><PrecosDoSite precos={precos}><CartProvider>{children}<SiteFooter /><InstagramButton />{popup && <FirstPurchasePopupTardio {...popup} />}<ConsentimentoAnalise /></CartProvider></PrecosDoSite></body>
     </html>
   );
 }

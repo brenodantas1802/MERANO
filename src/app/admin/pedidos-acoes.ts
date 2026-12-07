@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidateTag } from "next/cache";
 import { dono } from "./dono";
 import { STATUS_PEDIDO, TAMANHOS_PERSONALIZADA, cpfValido, normalizarCupom, type Pedido, type StatusPedido } from "@/lib/pedidos";
 import { cancelarPedido } from "@/lib/cancelamento";
@@ -8,6 +8,7 @@ import { formatPrice, getProduct } from "@/lib/products";
 import { depois } from "@/lib/avisos";
 import { emailLigado } from "@/lib/email";
 import { avisarClientePedido, type EventoPedido } from "@/lib/email-pedido";
+import { TAG_CUPOM_POPUP } from "@/lib/cupom-popup";
 
 // Status changes the customer hears about by e-mail (the tracking code goes with salvarRastreio).
 const AVISADOS = ["pago", "em_separacao", "enviado", "entregue", "cancelado"] as const;
@@ -55,22 +56,41 @@ export async function salvarRastreio(id: string, codigo: string): Promise<Respos
   return { tipo: "ok", texto: rastreio ? (status === "enviado" && pedido.status !== "enviado" ? `Rastreio salvo e pedido marcado como enviado.${email}` : `Rastreio salvo.${email}`) : "Rastreio apagado." };
 }
 
-// The coupon form (create and edit): code, discount, note and "first purchase only", checked the same way the
-// database does (table cupons).
-function lerCupom(form: FormData): { erro: string } | { erro: null; dados: { codigo: string; percentual: number; descricao: string | null; primeira_compra: boolean } } {
+// The coupon form (create and edit): code, discount, note, "first purchase only" and "show as popup", checked the same
+// way the database does (table cupons). The popup choice is saved apart (marcarPopup), after the coupon itself.
+function lerCupom(form: FormData): { erro: string } | { erro: null; dados: { codigo: string; percentual: number; descricao: string | null; primeira_compra: boolean }; popup: boolean } {
   const codigo = normalizarCupom(String(form.get("codigo") ?? ""));
   const percentual = Number(form.get("percentual"));
   const descricao = String(form.get("descricao") ?? "").trim().slice(0, 200) || null;
   const primeira_compra = form.get("primeira_compra") === "on";
+  const popup = form.get("boas_vindas") === "on";
   if (!/^[A-Z0-9_-]{3,30}$/.test(codigo)) return { erro: "O código precisa ter de 3 a 30 letras ou números, sem espaço." };
   if (!Number.isInteger(percentual) || percentual < 1 || percentual > 99) return { erro: "O desconto vai de 1% a 99%." };
-  return { erro: null, dados: { codigo, percentual, descricao, primeira_compra } };
+  return { erro: null, dados: { codigo, percentual, descricao, primeira_compra }, popup };
+}
+
+type Admin = NonNullable<Awaited<ReturnType<typeof dono>>>["admin"];
+
+// Puts the coupon in the welcome popup (taking out whichever was there: only one at a time, the database enforces it
+// too) or takes it out. With no coupon in it, the site shows no popup (lib/cupom-popup).
+async function marcarPopup(admin: Admin, codigo: string, popup: boolean) {
+  if (popup) {
+    await admin.from("cupons").update({ boas_vindas: false }).eq("boas_vindas", true).neq("codigo", codigo);
+    return admin.from("cupons").update({ boas_vindas: true }).eq("codigo", codigo);
+  }
+  return admin.from("cupons").update({ boas_vindas: false }).eq("codigo", codigo);
+}
+
+// After any coupon change: the panel reloads and every page reads the popup coupon again on the next visit.
+function cuponsMudaram() {
+  revalidateTag(TAG_CUPOM_POPUP, { expire: 0 });
+  refresh();
 }
 
 export async function criarCupom(_anterior: Resposta, form: FormData): Promise<Resposta> {
   const lido = lerCupom(form);
   if (lido.erro !== null) return { tipo: "erro", texto: lido.erro };
-  const { dados } = lido;
+  const { dados, popup } = lido;
   const sessao = await dono();
   if (!sessao) return { tipo: "erro", texto: "Só os donos podem criar cupons." };
   const { error } = await sessao.admin.from("cupons").insert({ ...dados, ativo: true });
@@ -79,8 +99,12 @@ export async function criarCupom(_anterior: Resposta, form: FormData): Promise<R
     console.error("criarCupom failed:", error.message);
     return { tipo: "erro", texto: "Não consegui criar o cupom. Tente de novo." };
   }
-  refresh();
-  return { tipo: "ok", texto: `Cupom ${dados.codigo} criado: ${dados.percentual}% de desconto${dados.primeira_compra ? ", só na primeira compra" : ""}.` };
+  const noPopup = popup ? await marcarPopup(sessao.admin, dados.codigo, true) : null;
+  if (noPopup?.error) console.error("criarCupom popup failed:", noPopup.error.message);
+  cuponsMudaram();
+  const texto = `Cupom ${dados.codigo} criado: ${dados.percentual}% de desconto${dados.primeira_compra ? ", só na primeira compra" : ""}`;
+  if (noPopup?.error) return { tipo: "erro", texto: `${texto}, mas não consegui colocar no pop-up. Tente pelo “Editar”.` };
+  return { tipo: "ok", texto: `${texto}${popup ? ". Ele aparece no pop-up para quem entra no site" : ""}.` };
 }
 
 // Edits a coupon, code included. Orders that used it follow the new code (the foreign key cascades) and keep the
@@ -88,18 +112,23 @@ export async function criarCupom(_anterior: Resposta, form: FormData): Promise<R
 export async function editarCupom(codigoAtual: string, _anterior: Resposta, form: FormData): Promise<Resposta> {
   const lido = lerCupom(form);
   if (lido.erro !== null) return { tipo: "erro", texto: lido.erro };
-  const { dados } = lido;
+  const { dados, popup } = lido;
   const sessao = await dono();
   if (!sessao) return { tipo: "erro", texto: "Só os donos podem mexer nos cupons." };
-  const { data, error } = await sessao.admin.from("cupons").update(dados).eq("codigo", normalizarCupom(codigoAtual)).select("codigo").maybeSingle();
+  const { data, error } = await sessao.admin.from("cupons").update(dados).eq("codigo", normalizarCupom(codigoAtual)).select("codigo, ativo").maybeSingle();
   if (error) {
     if (error.code === "23505") return { tipo: "erro", texto: `Já existe um cupom ${dados.codigo}.` };
     console.error("editarCupom failed:", error.message);
     return { tipo: "erro", texto: "Não consegui salvar. Tente de novo." };
   }
   if (!data) return { tipo: "erro", texto: "Esse cupom não existe mais." };
-  refresh();
-  return { tipo: "ok", texto: `Cupom ${dados.codigo} salvo.` };
+  const noPopup = await marcarPopup(sessao.admin, dados.codigo, popup);
+  cuponsMudaram();
+  if (noPopup.error) {
+    console.error("editarCupom popup failed:", noPopup.error.message);
+    return { tipo: "erro", texto: `Cupom ${dados.codigo} salvo, mas não consegui mudar o pop-up. Tente de novo.` };
+  }
+  return { tipo: "ok", texto: `Cupom ${dados.codigo} salvo.${popup ? (data.ativo ? " Ele aparece no pop-up." : " Está marcado para o pop-up, mas só aparece quando você ligar o cupom.") : ""}` };
 }
 
 // Deletes a coupon for good. Orders that used it keep their discount (desconto_cupom) but lose the code
@@ -114,7 +143,7 @@ export async function excluirCupom(codigo: string): Promise<Resposta> {
     return { tipo: "erro", texto: "Não consegui excluir. Tente de novo." };
   }
   if (!data) return { tipo: "erro", texto: "Esse cupom já tinha sido excluído." };
-  refresh();
+  cuponsMudaram();
   return { tipo: "ok", texto: `Cupom ${alvo} excluído.` };
 }
 
@@ -123,7 +152,7 @@ export async function ligarCupom(codigo: string, ativo: boolean): Promise<Respos
   if (!sessao) return { tipo: "erro", texto: "Só os donos podem mexer nos cupons." };
   const { error } = await sessao.admin.from("cupons").update({ ativo }).eq("codigo", normalizarCupom(codigo));
   if (error) return { tipo: "erro", texto: "Não consegui salvar. Tente de novo." };
-  refresh();
+  cuponsMudaram();
   return { tipo: "ok", texto: ativo ? "Cupom ligado." : "Cupom desligado." };
 }
 
@@ -134,6 +163,7 @@ export async function cupomDoPopup(codigo: string): Promise<Resposta> {
   const alvo = normalizarCupom(codigo);
   await sessao.admin.from("cupons").update({ boas_vindas: false }).eq("boas_vindas", true).neq("codigo", alvo);
   const { error } = await sessao.admin.from("cupons").update({ boas_vindas: true, ativo: true }).eq("codigo", alvo);
+  revalidateTag(TAG_CUPOM_POPUP, { expire: 0 });
   if (error) {
     console.error("cupomDoPopup failed:", error.message);
     return { tipo: "erro", texto: "Não consegui salvar. Tente de novo." };
