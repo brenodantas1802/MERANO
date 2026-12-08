@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { assinaturaArte, mesmaArte } from "@/lib/personalizador/assinatura-arte.mjs";
 import { SITE_URL } from "@/lib/empresa";
 import { ARQUIVO_REMIX } from "@/lib/personalizador/medidas-camiseta";
+import { comporCasa, coresDaCasa } from "@/lib/personalizador/cores-casa.mjs";
 
 // "Enviar para validação" in the Personalizador, step 2: records the creation (choices, size and where each production
 // file is) once its files are in Storage, for the signed-in account. It waits for the team (owners, 2026-12-05: every
@@ -60,9 +61,31 @@ function assinaturaDaCasa(id: string, origem: string) {
   }
   return assinaturasDaCasa.get(id)!;
 }
+// A house print with its parts in other colours (lib/personalizador/cores-casa): rebuilt from the layers with the same
+// colours, once per combination.
+const assinaturasColoridas = new Map<string, ReturnType<typeof assinaturaArte>>();
+function assinaturaDaCasaColorida(id: string, cores: Record<string, string>, origem: string) {
+  const chave = id + JSON.stringify(cores);
+  if (!assinaturasColoridas.has(chave)) {
+    if (assinaturasColoridas.size >= 300) assinaturasColoridas.clear();
+    const pronta = (async () => {
+      const ler = async (arte: string) => {
+        const resposta = await fetch(`${origem}/personalizador/${arte}`, { signal: AbortSignal.timeout(10000) });
+        if (!resposta.ok) throw new Error(`house layer ${arte}: ${resposta.status}`);
+        return Buffer.from(await resposta.arrayBuffer());
+      };
+      return assinaturaArte(await comporCasa(id, cores, ler));
+    })();
+    pronta.catch(() => assinaturasColoridas.delete(chave));
+    assinaturasColoridas.set(chave, pronta);
+  }
+  return assinaturasColoridas.get(chave)!;
+}
 
 const registroSchema = z.object({
   casa: z.enum(Object.keys(ESTAMPAS_DA_CASA) as [string, ...string[]]).optional(),
+  // The colours of the house print's parts the customer changed, part id → #RRGGBB (only Vodka & Friends has parts).
+  coresCasa: z.record(z.string().regex(/^[a-z0-9-]{1,30}$/), z.string().regex(/^#[0-9a-fA-F]{6}$/)).optional(),
   arte: z.string().regex(/^[0-9a-f-]{36}\.png$/, "Arte inválida."),
   arquivos: z.object({ mockupFrente: arquivo("jpg"), mockupCostas: arquivo("jpg"), marca: arquivo("png").optional(), arteFrente: arquivo("png").optional() }),
   tamanho: z.enum(TAMANHOS_PERSONALIZADA),
@@ -109,7 +132,8 @@ export async function POST(request: Request) {
   const admin = createSecretClient();
   if (!admin) return NextResponse.json({ error: "A compra do Personalizador não está disponível agora." }, { status: 503 });
 
-  const { arte, arquivos, tamanho, prompt, painel, producao, casa } = corpo.data;
+  const { arte, arquivos, tamanho, prompt, painel, producao, casa, coresCasa } = corpo.data;
+  const cores = casa ? coresDaCasa(casa, coresCasa) : null;
   if(painel.posicao==="both"&&!arquivos.arteFrente)return NextResponse.json({error:"Envie o arquivo de estampa da frente também."},{status:400});
   if(painel.marca&&!arquivos.marca)return NextResponse.json({error:"Envie o arquivo da marca frontal."},{status:400});
   const ideia = painel.colecao || prompt.slice(0, 280);
@@ -127,7 +151,7 @@ export async function POST(request: Request) {
     if(baixados.some((bytes)=>!bytes))return NextResponse.json({error:"Não foi possível conferir a arte enviada. Tente de novo."},{status:422});
     // A house print on the back only, with the brand's own mark on the front, and the very house art.
     if(casa&&painel.posicao==="back"&&!arquivos.arteFrente){
-      try{daCasa=mesmaArte(await assinaturaDaCasa(casa,process.env.VERCEL?SITE_URL:new URL(request.url).origin),await assinaturaArte(Buffer.from(baixados[0]!)));}
+      try{const origem=process.env.VERCEL?SITE_URL:new URL(request.url).origin;daCasa=mesmaArte(await (cores?.mudou?assinaturaDaCasaColorida(casa,cores.cores,origem):assinaturaDaCasa(casa,origem)),await assinaturaArte(Buffer.from(baixados[0]!)));}
       catch(erro){console.error("Comparing with the house print failed:",erro instanceof Error?erro.message:erro);}
     }
     // Our own house art needs no content check; the front mark, a picture drawn in the customer's browser, always gets one,
@@ -142,7 +166,7 @@ export async function POST(request: Request) {
   // painel.modelagem / paleta / fonte keep the panel's older fields working; fitName / fabricName name the order line.
   const verificadaEm = new Date().toISOString();
   const { data: id, error } = await admin.rpc("registrar_criacao", {
-    p_painel: { ...painel, modelagem: painel.fitName, ...(daCasa ? { colecao: ESTAMPAS_DA_CASA[casa!], estampaDaCasa: casa } : {}) },
+    p_painel: { ...painel, modelagem: painel.fitName, ...(daCasa ? { colecao: ESTAMPAS_DA_CASA[casa!], estampaDaCasa: casa, ...(cores?.mudou ? { coresDaEstampa: cores.cores } : {}) } : {}) },
     p_ficha: { ideia, arquivos, producao, revisao: daCasa ? { automatica: "aprovada", humana: "aprovada", responsavel: "estampa da casa", data: verificadaEm, politica: "meranno-v1", verificadaEm } : { automatica: "aprovada", humana: "pendente", politica:"meranno-v1", verificadaEm } },
     p_prompt: prompt,
     p_arte_path: arte,

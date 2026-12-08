@@ -157,7 +157,7 @@
     say(house ? 'Conferindo a estampa…' : 'Verificando o conteúdo e enviando para a equipe…');
     const meta = pack.meta;
     const result = await api('/api/estampa/registrar', {
-      ...(house ? { casa: house } : {}),
+      ...(house ? { casa: house, ...(design.houseColors ? { coresCasa: design.houseColors } : {}) } : {}),
       arte: envios[0].caminho,
       arquivos: { mockupFrente: envios[1].caminho, mockupCostas: envios[2].caminho, ...(mark ? { marca: envios[3].caminho } : {}),...(extraFront?{arteFrente:envios[mark?4:3].caminho}:{}) },
       tamanho: size,

@@ -855,6 +855,21 @@
     async downloadCurrent(){if(!state.design||state.busy||state.refsLoading)return;try{await this.preparePrint();await MerannoProduction.open({design:state.design,brandVisible:state.brandVisible,brand:state.brand,fit:state.fit,fitName:FITS.find(f=>f.id===state.fit).name,fabric:hex(state.palette[0]),fabricName:M.colorById(state.palette[0]).name});}catch(error){toast(error.message);}},
     getState: () => ({ busy:state.busy||state.refsLoading, hasDesign:!!state.design&&!state.design.manualHidden, name:state.design?.houseName||'Minha criação' }),
     setEditPart(part){if(!['back','front','brand'].includes(part)||state.editPart===part)return;state.editPart=part;changed();},
+    // The colours of the parts of a house print that has them (house-colors.js; owners, 2026-12-07: Vodka & Friends with
+    // the phrase and the drink each in its own colour). Only the colours change: the art keeps its size and its place.
+    async setHouseColors(pedidas){
+      const C=window.MerannoHouseColors,design=state.design,item=design?.houseId&&!design.manualLayers&&(window.MerannoHousePrints||[]).find(p=>p.id===design.houseId);
+      if(state.busy||state.refsLoading||!item||!C?.coloriveis(item).length)return false;
+      const cores=C.normalizar(item,pedidas),mudou=C.mudou(item,cores);setBusy(true);
+      try{
+        let aiImage;
+        if(mudou){const image=new Image();image.src=await C.compor(item,cores);await image.decode();aiImage=(await window.MerannoProduction.prepareArt(image)).image.src;}
+        else aiImage=(await loadHouse(item)).aiImage;
+        if(state.design!==design)return false;
+        design.aiImage=aiImage;if(mudou)design.houseColors={...cores};else delete design.houseColors;
+        renderShirts();return true;
+      }catch(error){toast(error.message);return false;}finally{setBusy(false);changed();}
+    },
     setPlacement(placement){if(state.busy||!state.design||state.design.houseId||!['back','front','both'].includes(placement))return;state.design.placement=placement;state.editPart=placement==='front'?'front':'back';invalidateReview();renderShirts();},
     // The front mark: name, logo or symbol, the name's font and the colour (owners, 2026-12-06). It doesn't touch the
     // print, so an approved prompt stays valid. The front comes into view, to see the change.

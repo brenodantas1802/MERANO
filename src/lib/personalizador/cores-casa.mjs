@@ -1,0 +1,56 @@
+// House prints whose parts the customer recolours (owners, 2026-12-07: Vodka & Friends with the phrase and the drink in
+// the colours the customer wants), on the server. The layers are the ones of public/personalizador/js/house-prints.js
+// (a test keeps both the same). A recoloured house print is still the house art: the registration rebuilds it from
+// the layers with the colours asked and compares it with the art received (lib/personalizador/assinatura-arte), so it
+// goes straight to the cart like any house print.
+const MARCA = ["#171513", "#FFFFFF", "#F6F2E6", "#551E2B", "#BA9654", "#31426B", "#4D5D55", "#71452F", "#C20000", "#1B55A4"];
+
+export const CAMADAS_DA_CASA = {
+  "vodka-friends": [
+    { id: "garrafa", nome: "Garrafa", arte: "assets/house/camadas/vodka-friends/garrafa.png", cor: null },
+    { id: "frase", nome: "Frase", arte: "assets/house/camadas/vodka-friends/frase.png", cor: "#FFFFFF", opcoes: ["#FFFFFF", ...MARCA.filter((c) => c !== "#FFFFFF")] },
+    { id: "drink", nome: "Drink Vodka e rótulo", arte: "assets/house/camadas/vodka-friends/drink.png", cor: "#0151F9", opcoes: ["#0151F9", ...MARCA] },
+  ],
+};
+
+const HEX = /^#[0-9A-F]{6}$/;
+
+// The colours to draw for a house print with layers, from what the browser sent: each layer that takes a colour gets the
+// one asked when that layer offers it, else its starting colour. null for a house print without layers.
+/** @param {string} id @param {Record<string, string> | undefined} pedidas @returns {{ cores: Record<string, string>, mudou: boolean } | null} */
+export function coresDaCasa(id, pedidas) {
+  const camadas = Object.hasOwn(CAMADAS_DA_CASA, id) ? CAMADAS_DA_CASA[id] : null;
+  if (!camadas) return null;
+  /** @type {Record<string, string>} */
+  const cores = {};
+  let mudou = false;
+  for (const camada of camadas) {
+    if (!camada.cor) continue;
+    const pedida = typeof pedidas?.[camada.id] === "string" ? pedidas[camada.id].toUpperCase() : "";
+    cores[camada.id] = HEX.test(pedida) && camada.opcoes.includes(pedida) ? pedida : camada.cor;
+    if (cores[camada.id] !== camada.cor) mudou = true;
+  }
+  return { cores, mudou };
+}
+
+// The house print drawn with these colours, as a PNG: each layer bottom to top, the coloured ones in one flat colour with
+// the layer's own opacity (as MerannoHouseColors.compor does in the browser). ler(arte) gives a layer file's bytes.
+/** @param {string} id @param {Record<string, string>} cores @param {(arte: string) => Buffer | Promise<Buffer>} ler @returns {Promise<Buffer>} */
+export async function comporCasa(id, cores, ler) {
+  const { default: sharp } = await import("sharp");
+  const camadas = CAMADAS_DA_CASA[id];
+  if (!camadas) throw new Error(`house print without layers: ${id}`);
+  const partes = await Promise.all(camadas.map(async (camada) => {
+    const bytes = await ler(camada.arte);
+    if (!camada.cor) return { input: bytes };
+    const { width, height } = await sharp(bytes).metadata();
+    const opacidade = await sharp(bytes).ensureAlpha().extractChannel(3).raw().toBuffer();
+    const cor = cores[camada.id] || camada.cor;
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(cor.slice(i, i + 2), 16));
+    const pintada = await sharp({ create: { width, height, channels: 3, background: { r, g, b } } })
+      .joinChannel(opacidade, { raw: { width, height, channels: 1 } }).png().toBuffer();
+    return { input: pintada };
+  }));
+  const { width, height } = await sharp(partes[0].input).metadata();
+  return sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(partes).png().toBuffer();
+}
