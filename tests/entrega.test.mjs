@@ -12,7 +12,7 @@ require.extensions['.ts'] = (module, filename) => {
   });
   module._compile(outputText, filename);
 };
-const { avisoPostagem, dataChegada, dataPostagem, diaEmSaoPaulo, esperaProducao, formatarDia, PRIMEIRA_POSTAGEM, somarDiasUteis } = require('../src/lib/entrega.ts');
+const { avisoPostagem, dataChegada, dataPostagem, diaEmSaoPaulo, esperaProducao, formatarDia, POSTAGEM_PERSONALIZADA_DIAS_UTEIS, PRIMEIRA_POSTAGEM, somarDiasUteis, temPersonalizada } = require('../src/lib/entrega.ts');
 
 // Thursday 26 November 2026, 15h in Brasília (pre-sale), and Thursday 7 January 2027 (shirts in hand).
 const quinta = new Date('2026-11-26T18:00:00Z');
@@ -62,4 +62,37 @@ test('formats the day in Portuguese', () => {
   assert.equal(formatarDia('2026-12-03'), 'quinta, 3/12');
   assert.equal(formatarDia('2026-12-03', { semana: false }), '3/12');
   assert.equal(formatarDia('2026-11-28'), 'sábado, 28/11');
+});
+
+// A personalized shirt is made at Remix only after the payment (owners, 2026-12-08): the team sends the art (1), Remix
+// validates it (1) and makes it (up to 5), it reaches the team (1), the team posts it (1). 9 business days in all.
+const terca = new Date('2026-12-08T18:00:00Z');
+
+test('a personalized shirt is posted 9 business days after the payment, after Remix makes it', () => {
+  assert.equal(POSTAGEM_PERSONALIZADA_DIAS_UTEIS, 9);
+  assert.equal(dataPostagem(terca, { personalizada: true }), '2026-12-21');
+  assert.equal(dataPostagem(janeiro, { personalizada: true }), '2027-01-20');
+  // A shirt from the stock, paid the same day, still goes in 2 business days.
+  assert.equal(dataPostagem(terca), '2026-12-10');
+});
+
+test('the arrival of a personalized shirt adds the carrier deadline after its own posting day', () => {
+  assert.equal(dataChegada(3, terca, { personalizada: true }), '2026-12-24');
+  // Christmas (Fri 25/12) and the weekend do not count.
+  assert.equal(dataChegada(4, terca, { personalizada: true }), '2026-12-28');
+  assert.equal(dataChegada(0, terca, { personalizada: true }), null);
+});
+
+test('a personalized order is always told as an estimate, with its own posting line', () => {
+  assert.equal(esperaProducao(janeiro, { personalizada: true }), true);
+  assert.equal(esperaProducao(janeiro), false);
+  assert.match(avisoPostagem(janeiro, { personalizada: true }), /personalizada/i);
+  assert.match(avisoPostagem(janeiro, { personalizada: true }), /até 9 dias úteis/);
+  assert.match(avisoPostagem(janeiro), /até 2 dias úteis/);
+});
+
+test('an order with one personalized shirt among stock ones takes the personalized deadline', () => {
+  assert.equal(temPersonalizada([{ criacaoId: null }, { criacaoId: '6f1c2f5e-0000-4000-8000-000000000001' }]), true);
+  assert.equal(temPersonalizada([{ criacaoId: null }, {}]), false);
+  assert.equal(temPersonalizada([]), false);
 });

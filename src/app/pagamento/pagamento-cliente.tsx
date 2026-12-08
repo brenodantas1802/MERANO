@@ -14,7 +14,7 @@ import { saveOrder } from "@/lib/orders";
 import { percentualDescontoItens, formatPrice, products, currentImage, parcelado } from "@/lib/products";
 import { Illustration } from "@/components/illustration";
 import { CEP_KEY, chegadaTexto, useFrete, type OpcaoFrete } from "@/lib/use-frete";
-import { avisoPostagem } from "@/lib/entrega";
+import { avisoPostagem, temPersonalizada } from "@/lib/entrega";
 import type { DadosSalvos } from "@/lib/dados-salvos";
 import { TrocarTamanho } from "@/components/trocar-tamanho";
 import { EMPRESA } from "@/lib/empresa";
@@ -370,13 +370,13 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
                   {frete.erro && <p className="rounded-[10px] bg-[var(--gelo)] px-5 py-4 text-[14px] text-[var(--muted)]">{frete.erro}</p>}
                   {frete.opcoes.length > 0 && <div className="overflow-hidden rounded-[10px] border border-[var(--borda-campo)]">
                     {frete.opcoes.map((option, indice) => <label key={option.id} className={`flex min-h-[60px] cursor-pointer items-center justify-between gap-4 px-4 py-3 transition-colors ${indice ? "border-t border-[var(--borda-campo)]" : ""} ${freteSelecionado(option) ? "bg-[var(--vinho)]/[.05] shadow-[inset_0_0_0_1px_var(--vinho)]" : ""}`}>
-                      <span className="flex items-center gap-3.5"><input type="radio" name="frete" required checked={freteSelecionado(option)} onChange={() => setShippingId(option.id)} className="h-[18px] w-[18px] accent-[var(--vinho)]" /><span><span className="block text-[14px] font-medium">{option.nome}{option.empresa && option.empresa !== "Correios" ? ` · ${option.empresa}` : ""}</span><span className="block text-[13px] text-[var(--muted)]">{chegadaTexto(option)}</span></span></span>
+                      <span className="flex items-center gap-3.5"><input type="radio" name="frete" required checked={freteSelecionado(option)} onChange={() => setShippingId(option.id)} className="h-[18px] w-[18px] accent-[var(--vinho)]" /><span><span className="block text-[14px] font-medium">{option.nome}{option.empresa && option.empresa !== "Correios" ? ` · ${option.empresa}` : ""}</span><span className="block text-[13px] text-[var(--muted)]">{chegadaTexto(option, { personalizada: temPersonalizada(items) })}</span></span></span>
                       <span className="text-[14px] font-medium tabular-nums">{formatPrice(option.preco)}</span>
                     </label>)}
                   </div>}
                   {frete.exemplo && <p className="mt-2 text-[12px] uppercase tracking-[.12em] text-[var(--latao)]">Valores de exemplo</p>}
                 </div>}
-              <p className="mt-3 text-[13px] text-[var(--muted)]">{avisoPostagem()}</p>
+              <p className="mt-3 text-[13px] text-[var(--muted)]">{avisoPostagem(new Date(), { personalizada: temPersonalizada(items) })}</p>
             </section>
 
             <section>

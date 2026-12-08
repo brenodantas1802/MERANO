@@ -6,7 +6,7 @@ import { Check, Copy, Download, Package, Search } from "lucide-react";
 import { STATUS_PEDIDO, type StatusPedido } from "@/lib/pedido-status";
 import type { Pedido } from "@/lib/pedidos";
 import { formatPrice, getProduct, TAMANHOS_LOJA, TAMANHOS_PERSONALIZADA } from "@/lib/products";
-import { dataChegada, dataPostagem, formatarDia } from "@/lib/entrega";
+import { dataChegada, dataPostagem, formatarDia, temPersonalizada } from "@/lib/entrega";
 import { ABERTURA_VENDA } from "@/lib/financeiro";
 import { cancelarPedidoEquipe, editarPedido, excluirPedido, mudarStatusPedido, salvarRastreio, type Resposta } from "./pedidos-acoes";
 
@@ -108,11 +108,13 @@ function baixarCsv(pedidos: Pedido[], listaPreVenda: ListaPreVenda) {
   URL.revokeObjectURL(link.href);
 }
 
-// What the customer was promised (lib/entrega), counted from the payment: the team posts by the first date.
+// What the customer was promised (lib/entrega), counted from the payment: the team posts by the first date. With a
+// personalized shirt the order waits for Remix to make it, so both dates are later.
 function Prazos({ pedido }: { pedido: Pedido }) {
   const pagoEm = new Date(pedido.pagamento?.pago_em ?? pedido.criado_em);
-  const chegada = dataChegada(pedido.frete?.prazoMax, pagoEm);
-  return <p className="font-medium text-[var(--vinho)]">Postar até {formatarDia(dataPostagem(pagoEm))}{chegada ? ` · chega até ${formatarDia(chegada)}` : ""}</p>;
+  const tipo = { personalizada: temPersonalizada(pedido.itens) };
+  const chegada = dataChegada(pedido.frete?.prazoMax, pagoEm, tipo);
+  return <p className="font-medium text-[var(--vinho)]">Postar até {formatarDia(dataPostagem(pagoEm, tipo))}{chegada ? ` · chega até ${formatarDia(chegada)}` : ""}</p>;
 }
 
 function Copiar({ texto, nome }: { texto: string; nome: string }) {

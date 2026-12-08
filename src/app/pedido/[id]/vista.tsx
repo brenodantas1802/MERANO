@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { NOME_PROVEDOR, pagamentoOnline, type Provedor } from "@/lib/pagamento";
 import { mensagemPedido, type Pedido, type StatusPedido } from "@/lib/pedidos";
 import { EMPRESA, linkEmail, linkWhatsApp } from "@/lib/empresa";
-import { dataChegada, esperaProducao, formatarDia } from "@/lib/entrega";
+import { dataChegada, esperaProducao, formatarDia, temPersonalizada } from "@/lib/entrega";
 import { cheioPersonalizada, formatPrice, getPrecoCheio, getProduct } from "@/lib/products";
 import { usarPrecos } from "@/lib/precos-servidor";
 import { PagarAgora } from "./pagar-agora";
@@ -64,10 +64,11 @@ export async function PedidoVista({ pedido }: { pedido: Pedido }) {
   const economia = precoCheio + Number(pedido.desconto_cupom ?? 0) + Number(pedido.desconto_pix ?? 0);
   const expirado = passouDeDoisDias(pedido.criado_em);
   const primeiroNome = pedido.cliente?.nome?.split(" ")[0] ?? "";
-  // Latest arrival for the shipping they chose, counted from the payment (lib/entrega).
-  const chegada = dataChegada(pedido.frete?.prazoMax, new Date(pedido.pagamento?.pago_em ?? pedido.criado_em));
-  // During the pre-sale the date depends on Remix making the shirts: said as an estimate (owners, 2026-11-26).
-  const estimada = esperaProducao(new Date(pedido.pagamento?.pago_em ?? pedido.criado_em));
+  // Latest arrival for the shipping they chose, counted from the payment (lib/entrega); longer with a personalized shirt.
+  const tipo = { personalizada: temPersonalizada(pedido.itens) };
+  const chegada = dataChegada(pedido.frete?.prazoMax, new Date(pedido.pagamento?.pago_em ?? pedido.criado_em), tipo);
+  // While the date depends on Remix making the shirts it is said as an estimate (owners, 2026-11-26 and 2026-12-08).
+  const estimada = esperaProducao(new Date(pedido.pagamento?.pago_em ?? pedido.criado_em), tipo);
 
   return <main><SiteHeader /><div className="mx-auto max-w-5xl px-6 pb-24 pt-10 md:px-12">
     {/* On phones the header's own "Voltar para o início" sits just above, so this one is for wider screens. */}

@@ -12,11 +12,12 @@ export const CEP_KEY = "meranno-cep";
 
 export const prazoTexto = (opcao: OpcaoFrete) => opcao.prazoMin === opcao.prazoMax ? `${opcao.prazoMax} ${opcao.prazoMax === 1 ? "dia útil" : "dias úteis"}` : `${opcao.prazoMin} a ${opcao.prazoMax} dias úteis`;
 
-// "Chega até quinta, 3/12" if paid today (lib/entrega); during the pre-sale the date is said as an estimate (owners,
-// 2026-11-26), since it depends on Remix making the shirts. The carrier's own deadline when the quote has no date.
-export const chegadaTexto = (opcao: OpcaoFrete) => {
-  const dia = dataChegada(opcao.prazoMax);
-  return dia ? `${esperaProducao() ? "Estimamos a entrega até" : "Chega até"} ${formatarDia(dia)}` : `${prazoTexto(opcao)} após o envio`;
+// "Chega até quinta, 3/12" if paid today (lib/entrega); during the pre-sale, and always with a personalized shirt in the
+// order, the date is said as an estimate (owners, 2026-11-26 and 2026-12-08), since it depends on Remix making the
+// shirts. The carrier's own deadline when the quote has no date.
+export const chegadaTexto = (opcao: OpcaoFrete, tipo: { personalizada?: boolean } = {}) => {
+  const dia = dataChegada(opcao.prazoMax, new Date(), tipo);
+  return dia ? `${esperaProducao(new Date(), tipo) ? "Estimamos a entrega até" : "Chega até"} ${formatarDia(dia)}` : `${prazoTexto(opcao)} após o envio`;
 };
 
 // Quotes the shipping once the CEP is complete (8 digits) and again when the number of pieces changes.

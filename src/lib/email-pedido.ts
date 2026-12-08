@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { EMPRESA, SITE_URL } from "@/lib/empresa";
 import { enviarEmail } from "@/lib/email";
-import { dataChegada, esperaProducao, formatarDia } from "@/lib/entrega";
+import { dataChegada, esperaProducao, formatarDia, temPersonalizada } from "@/lib/entrega";
 import { formatPrice } from "@/lib/products";
 import { transportadoraDoPedido } from "@/lib/rastreio";
 import type { Pedido } from "@/lib/pedidos";
@@ -23,11 +23,12 @@ export async function avisarClientePedido(admin: SupabaseClient, id: string, eve
 
   if (evento === "pago") {
     const pagoEm = new Date(pedido.pagamento?.pago_em ?? pedido.criado_em);
-    const chegada = dataChegada(pedido.frete?.prazoMax, pagoEm);
+    const tipo = { personalizada: temPersonalizada(pedido.itens) };
+    const chegada = dataChegada(pedido.frete?.prazoMax, pagoEm, tipo);
     return enviarEmail({ ...base,
       assunto: `Pedido ${pedido.numero} confirmado`,
       paragrafos: [ola, `Recebemos o pagamento do pedido ${pedido.numero}: ${pecas}, total de ${formatPrice(Number(pedido.total))}.`,
-        ...(chegada ? [`Entrega ${esperaProducao(pagoEm) ? "estimada" : "prevista"} até ${formatarDia(chegada)}.`] : []),
+        ...(chegada ? [`Entrega ${esperaProducao(pagoEm, tipo) ? "estimada" : "prevista"} até ${formatarDia(chegada)}.`] : []),
         "A cada etapa (preparo, envio e entrega) você recebe um e-mail. O andamento também fica na página do pedido.",
         `Dúvidas? Chame no WhatsApp ${EMPRESA.whatsapp} ou responda este e-mail.`] });
   }

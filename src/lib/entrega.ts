@@ -45,24 +45,44 @@ const ENTREGA_REMIX_DIAS = 1;
 export const PRONTAS_NA_FABRICA = somarDiasUteis(PEDIDO_REMIX, PRODUCAO_REMIX_DIAS);
 export const PRIMEIRA_POSTAGEM = somarDiasUteis(PRONTAS_NA_FABRICA, ENTREGA_REMIX_DIAS);
 
+// Personalized shirts (owners, 2026-12-08: "a personalizada então separa o prazo"). Each one is made at Remix only
+// after the payment; the team has already approved the art before it reached the cart. Business days, each step at
+// its longest so the date shown holds: the team sends the art to Remix (1, ours), Remix's design team validates it
+// (1, our estimate: Remix publishes no time for it), Remix makes it ("produção de até 5 dias úteis", Remix's site,
+// read 2026-11-26), it reaches the team ("entrega em São Paulo em 1 dia útil", same page), the team posts it (1).
+// Change a step here and the cart, payment page, order page, e-mail and panel all follow.
+const ENVIO_ARTE_DIAS = 1;
+const VALIDACAO_REMIX_DIAS = 1;
+const POSTAGEM_APOS_CHEGAR_DIAS = 1;
+export const POSTAGEM_PERSONALIZADA_DIAS_UTEIS =
+  ENVIO_ARTE_DIAS + VALIDACAO_REMIX_DIAS + PRODUCAO_REMIX_DIAS + ENTREGA_REMIX_DIAS + POSTAGEM_APOS_CHEGAR_DIAS;
+
+// `personalizada`: the order has at least one personalized shirt, so the whole order waits for it.
+type Tipo = { personalizada?: boolean };
+export const temPersonalizada = (itens: readonly { criacaoId?: string | null }[]) => itens.some((item) => Boolean(item.criacaoId));
+const diasParaPostar = ({ personalizada = false }: Tipo = {}) => personalizada ? POSTAGEM_PERSONALIZADA_DIAS_UTEIS : POSTAGEM_DIAS_UTEIS;
+
 // Last day the team has to post an order paid at `pagoEm`: never before the first posting day of the pre-sale.
-export function dataPostagem(pagoEm: Date = new Date()) {
-  const normal = somarDiasUteis(diaEmSaoPaulo(pagoEm), POSTAGEM_DIAS_UTEIS);
+export function dataPostagem(pagoEm: Date = new Date(), tipo: Tipo = {}) {
+  const normal = somarDiasUteis(diaEmSaoPaulo(pagoEm), diasParaPostar(tipo));
   return normal < PRIMEIRA_POSTAGEM ? PRIMEIRA_POSTAGEM : normal;
 }
 
-// While an order paid now still waits for the shirts to be made (pre-sale).
-export const esperaProducao = (agora: Date = new Date()) => somarDiasUteis(diaEmSaoPaulo(agora), POSTAGEM_DIAS_UTEIS) < PRIMEIRA_POSTAGEM;
+// While an order paid now still waits for shirts to be made: the pre-sale, and always a personalized one.
+export const esperaProducao = (agora: Date = new Date(), tipo: Tipo = {}) =>
+  Boolean(tipo.personalizada) || somarDiasUteis(diaEmSaoPaulo(agora), POSTAGEM_DIAS_UTEIS) < PRIMEIRA_POSTAGEM;
 
 // The posting line shown next to the shipping options and on the product page. While the shirts are still being made
 // it only speaks of the delivery, as an estimate (owners, 2026-11-26: "não coloca a fábrica, só coloca a entrega").
-export const avisoPostagem = (agora: Date = new Date()) => esperaProducao(agora)
-  ? "A data de entrega é uma estimativa, calculada pelo seu CEP até a sua casa."
-  : `Postamos em até ${POSTAGEM_DIAS_UTEIS} dias úteis depois do pagamento. A data de chegada já conta com isso.`;
+export const avisoPostagem = (agora: Date = new Date(), tipo: Tipo = {}) => tipo.personalizada
+  ? `A peça personalizada é feita depois do pagamento: postamos em até ${POSTAGEM_PERSONALIZADA_DIAS_UTEIS} dias úteis. A data de entrega é uma estimativa e já conta com isso.`
+  : esperaProducao(agora)
+    ? "A data de entrega é uma estimativa, calculada pelo seu CEP até a sua casa."
+    : `Postamos em até ${POSTAGEM_DIAS_UTEIS} dias úteis depois do pagamento. A data de chegada já conta com isso.`;
 
 // Latest arrival day for a carrier taking up to `prazoMax` business days; null when the quote has no deadline.
-export function dataChegada(prazoMax: number | undefined, pagoEm: Date = new Date()) {
-  return prazoMax && prazoMax > 0 ? somarDiasUteis(dataPostagem(pagoEm), prazoMax) : null;
+export function dataChegada(prazoMax: number | undefined, pagoEm: Date = new Date(), tipo: Tipo = {}) {
+  return prazoMax && prazoMax > 0 ? somarDiasUteis(dataPostagem(pagoEm, tipo), prazoMax) : null;
 }
 
 // "quinta, 3/12", or "3/12" with { semana: false }.
