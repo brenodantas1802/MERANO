@@ -11,6 +11,19 @@ export const CAMADAS_DA_CASA = {
     { id: "frase", nome: "Frase", arte: "assets/house/camadas/vodka-friends/frase.png", cor: "#FFFFFF", opcoes: ["#FFFFFF", ...MARCA.filter((c) => c !== "#FFFFFF")] },
     { id: "drink", nome: "Drink Vodka e rótulo", arte: "assets/house/camadas/vodka-friends/drink.png", cor: "#0151F9", opcoes: ["#0151F9", ...MARCA] },
   ],
+  "lirio-azul": [
+    { id: "flor", nome: "Lírio", arte: "assets/house/camadas/lirio-azul/flor.png", cor: null },
+    { id: "texto", nome: "MERANNO™ e EST. 2026", arte: "assets/house/camadas/lirio-azul/texto.png", cor: "#12181D", opcoes: ["#12181D", ...MARCA.filter((c) => c !== "#12181D")] },
+  ],
+  "verano": [
+    { id: "lettering", nome: "Lettering", arte: "assets/house/camadas/verano/lettering.png", cor: "#690109", opcoes: ["#690109", ...MARCA.filter((c) => c !== "#690109")] },
+  ],
+  "already-late": [
+    { id: "texto", nome: "Números e frase", arte: "assets/house/camadas/already-late/texto.png", cor: "#F81728", opcoes: ["#F81728", ...MARCA.filter((c) => c !== "#F81728")] },
+  ],
+  "surf": [
+    { id: "desenho", nome: "Desenho", arte: "assets/house/camadas/surf/desenho.png", cor: "#040403", opcoes: ["#040403", ...MARCA.filter((c) => c !== "#040403")] },
+  ],
 };
 
 const HEX = /^#[0-9A-F]{6}$/;

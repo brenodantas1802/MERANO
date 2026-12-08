@@ -3,7 +3,7 @@
 Pedido dos donos em 7/12/2026: na estampa da casa, o cliente troca a cor de partes dela. Exemplos:
 
 - Vodka & Friends: a frase numa cor, o Drink Vodka (e o rótulo da garrafa) em outra. Cada uma muda sozinha.
-- Surf, Verano, Already Late, Lírio azul.
+- Surf, Verano, Already Late e Lírio azul: a cor do desenho ou do texto (no Lírio, só o texto).
 - As costas seguem a mesma ideia.
 
 ## Vodka & Friends: pronta (7/12/2026)
@@ -26,6 +26,22 @@ Como funciona:
 - **O pedido no painel** mostra as cores escolhidas (`coresDaEstampa`).
 
 A lista de partes existe em dois lugares: `house-prints.js` (navegador) e `cores-casa.mjs` (servidor). O teste `tests/estampa-casa-cores-servidor.test.mjs` confere que os dois são iguais.
+
+## Verano, Already Late, Surf e Lírio azul: prontas (8/12/2026)
+
+Mesmo PDF de variações. As três primeiras são de uma cor só; no Lírio, a flor em aquarela fica e só o texto muda.
+
+| Estampa | Parte | Cor inicial (a de hoje) | Arquivo |
+|---|---|---|---|
+| Verano | Lettering | `#690109` | `camadas/verano/lettering.png` |
+| Already Late | Números e frase | `#F81728` | `camadas/already-late/texto.png` |
+| Surf | Desenho | `#040403` | `camadas/surf/desenho.png` |
+| Lírio azul | Lírio (não muda) | as dela | `camadas/lirio-azul/flor.png` |
+| Lírio azul | MERANNO™ e EST. 2026 | `#12181D` | `camadas/lirio-azul/texto.png` |
+
+Todas oferecem a cor de hoje + as 10 da marca. Cada camada de uma cor só é a própria arte da casa, no mesmo tamanho, guardando só a opacidade. No Lírio, a flor embaixo das letras foi refeita a partir dos vizinhos. Os veios da flor que passam por cima das letras continuam por cima, como na variação branca do PDF.
+
+Match Point não está no PDF de variações, então continua numa cor só.
 
 ## Como preparar os PNGs das próximas (para o ChatGPT ou o designer)
 

@@ -21,21 +21,36 @@ const vodka = {
 // The brand's 10 colours (garments.js BRAND_COLORS), the ones the owners used for the variations (Meranno_variacoes.pdf).
 const MARCA = ['#171513', '#FFFFFF', '#F6F2E6', '#551E2B', '#BA9654', '#31426B', '#4D5D55', '#71452F', '#C20000', '#1B55A4'];
 
-test('only Vodka & Friends has parts to recolour; the other house prints load as before', () => {
+// The house prints in Meranno_variacoes.pdf (owners, 2026-12-08: "faz funcionar todas as cores, todas as estampas"):
+// each colour part, with the colour it has today first and then the brand's 10. Match Point has no variations.
+const PARTES = {
+  'vodka-friends': [['garrafa', null], ['frase', '#FFFFFF'], ['drink', '#0151F9']],
+  verano: [['lettering', '#690109']],
+  'already-late': [['texto', '#F81728']],
+  surf: [['desenho', '#040403']],
+  'lirio-azul': [['flor', null], ['texto', '#12181D']],
+};
+
+test('every house print of the variations has its parts to recolour; Match Point loads as before', () => {
   for (const item of context.MerannoHousePrints) {
     assert.equal(C.conferir(item), true);
-    assert.equal(C.camadas(item).length > 0, item.id === 'vodka-friends', item.id);
+    assert.deepEqual(JSON.parse(JSON.stringify(C.camadas(item).map((c) => [c.id, c.cor]))), PARTES[item.id] || [], item.id);
+    for (const c of C.coloriveis(item)) {
+      assert.equal(c.opcoes[0], c.cor, `${item.id}/${c.id}: the original colour comes first`);
+      for (const hex of MARCA) assert.ok(c.opcoes.includes(hex), `${item.id}/${c.id} offers ${hex}`);
+      assert.equal(new Set(c.opcoes).size, c.opcoes.length, `${item.id}/${c.id}: no colour twice`);
+    }
   }
+});
+
+test('Lírio azul: the text changes colour, the watercolour lily never', () => {
+  const item = context.MerannoHousePrints.find((p) => p.id === 'lirio-azul');
+  assert.deepEqual({ ...C.normalizar(item, { texto: '#ba9654', flor: '#FFFFFF' }) }, { texto: '#BA9654' });
+  assert.equal(C.mudou(item, { texto: '#12181D' }), false);
 });
 
 test('Vodka & Friends: the phrase and the drink change apart, the bottle never', () => {
   const item = context.MerannoHousePrints.find((p) => p.id === 'vodka-friends');
-  assert.deepEqual(JSON.parse(JSON.stringify(C.camadas(item).map((c) => [c.id, c.cor]))), [['garrafa', null], ['frase', '#FFFFFF'], ['drink', '#0151F9']]);
-  for (const c of C.coloriveis(item)) {
-    assert.equal(c.opcoes[0], c.cor, c.id + ': the original colour comes first');
-    for (const hex of MARCA) assert.ok(c.opcoes.includes(hex), c.id + ' offers ' + hex);
-    assert.equal(new Set(c.opcoes).size, c.opcoes.length, c.id + ': no colour twice');
-  }
   // Any combination: a wine phrase with the drink kept blue, or both changed.
   assert.deepEqual({ ...C.normalizar(item, { frase: '#551e2b' }) }, { frase: '#551E2B', drink: '#0151F9' });
   assert.deepEqual({ ...C.normalizar(item, { frase: '#551E2B', drink: '#BA9654' }) }, { frase: '#551E2B', drink: '#BA9654' });

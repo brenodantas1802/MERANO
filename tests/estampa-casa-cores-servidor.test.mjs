@@ -21,14 +21,26 @@ test('the server knows the same layers as the Personalizador', () => {
 });
 
 test('only colours a layer offers are taken; the starting ones are not a change', () => {
-  assert.equal(coresDaCasa('surf', { frase: '#551E2B' }), null);
+  assert.equal(coresDaCasa('match-point', { frase: '#551E2B' }), null);
+  assert.deepEqual(coresDaCasa('surf', { desenho: '#c20000' }), { cores: { desenho: '#C20000' }, mudou: true });
   assert.deepEqual(coresDaCasa('vodka-friends', {}), { cores: { frase: '#FFFFFF', drink: '#0151F9' }, mudou: false });
   assert.deepEqual(coresDaCasa('vodka-friends', { frase: '#551e2b', drink: '#123456', outra: '#000000' }), { cores: { frase: '#551E2B', drink: '#0151F9' }, mudou: true });
 });
 
-test('the layers in their starting colours are the house file', async () => {
-  const casa = await assinaturaArte(ler('assets/house/vodka-friends.png'));
-  assert.ok(mesmaArte(casa, await assinaturaArte(await comporCasa('vodka-friends', { frase: '#FFFFFF', drink: '#0151F9' }, ler))));
+test('the layers in their starting colours are the house file, for every print with layers', async () => {
+  for (const id of Object.keys(CAMADAS_DA_CASA)) {
+    const casa = await assinaturaArte(ler(`assets/house/${id}.png`));
+    assert.ok(mesmaArte(casa, await assinaturaArte(await comporCasa(id, coresDaCasa(id, {}).cores, ler))), id);
+  }
+});
+
+test('each of the four new prints, recoloured, is recognised; the house file in its own colour is not', async () => {
+  for (const [id, cores] of [['verano', { lettering: '#F6F2E6' }], ['already-late', { texto: '#BA9654' }], ['surf', { desenho: '#1B55A4' }], ['lirio-azul', { texto: '#FFFFFF' }]]) {
+    const enviada = await sharp(await comporCasa(id, cores, ler)).resize({ width: 3000 }).png().toBuffer();
+    const recebida = await assinaturaArte(enviada);
+    assert.ok(mesmaArte(await assinaturaArte(await comporCasa(id, cores, ler)), recebida), id);
+    assert.equal(mesmaArte(await assinaturaArte(ler(`assets/house/${id}.png`)), recebida), false, id);
+  }
 });
 
 test('a recoloured Vodka & Friends is recognised, redrawn at print size; another combination is not', async () => {
