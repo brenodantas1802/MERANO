@@ -38,10 +38,16 @@ export function semOpcoesPiores(opcoes: OpcaoFrete[]): OpcaoFrete[] {
     && (outra.preco < opcao.preco || outra.prazoMin < opcao.prazoMin || outra.prazoMax < opcao.prazoMax)));
 }
 
-export async function cotarFrete(cep: string, pecas: number): Promise<OpcaoFrete[]> {
+// SuperFrete can be slow: on 2026-12-08, from 22:30 UTC, it took over 8 s (the old limit) and every quote failed with
+// "aborted due to timeout", so no customer could see the shipping. Each try now waits up to 15 s, and a timeout, a
+// dropped connection or a 5xx is tried once more; a refused CEP (4xx) is the customer's to fix, so it isn't retried.
+const TEMPO_POR_TENTATIVA_MS = 15_000;
+const TENTATIVAS = 2;
+
+async function pedirCotacao(cep: string, pecas: number): Promise<Response> {
   const base = process.env.SUPERFRETE_URL ?? "https://api.superfrete.com";
   const contato = process.env.SUPERFRETE_CONTATO || "contato.meranno@gmail.com";
-  const response = await fetch(`${base}/api/v0/calculator`, {
+  return fetch(`${base}/api/v0/calculator`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${process.env.SUPERFRETE_TOKEN}`,
@@ -56,9 +62,27 @@ export async function cotarFrete(cep: string, pecas: number): Promise<OpcaoFrete
       options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false },
       products: [{ quantity: pecas, ...PACOTE_CAMISETA }],
     }),
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(TEMPO_POR_TENTATIVA_MS),
     cache: "no-store",
   });
+}
+
+export async function cotarFrete(cep: string, pecas: number): Promise<OpcaoFrete[]> {
+  let response: Response | null = null;
+  let falha: unknown = null;
+  for (let tentativa = 1; tentativa <= TENTATIVAS; tentativa++) {
+    try {
+      response = await pedirCotacao(cep, pecas);
+      falha = null;
+      if (response.status < 500) break;
+      falha = new Error(`SuperFrete ${response.status}`);
+    } catch (error) {
+      response = null;
+      falha = error;
+    }
+    if (tentativa < TENTATIVAS) console.warn(`SuperFrete try ${tentativa} failed, trying again:`, falha instanceof Error ? falha.message : falha);
+  }
+  if (falha || !response) throw falha ?? new Error("SuperFrete sem resposta");
   if ([400, 404, 422].includes(response.status)) {
     const motivo = await response.text().catch(() => "");
     throw new CepRecusado(`SuperFrete ${response.status} para o CEP ${cep}: ${motivo.slice(0, 200)}`);

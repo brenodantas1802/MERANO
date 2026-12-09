@@ -8,6 +8,9 @@ import { origemDe } from "@/lib/origem";
 import { usarPrecos } from "@/lib/precos-servidor";
 import { EMPRESA, linkEmail } from "@/lib/empresa";
 
+// A slow SuperFrete quote can take two 15 s tries (lib/frete), so the function gets room to finish.
+export const maxDuration = 60;
+
 // Creates an order from the payment page. Prices, coupon, shipping and total are worked out here. Then either the
 // Asaas payment link (lib/pagamento) or, without Asaas, an e-mail to the brand to close the sale by hand.
 const isRateLimited = createRateLimiter(12);

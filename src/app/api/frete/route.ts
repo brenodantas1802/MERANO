@@ -3,6 +3,9 @@ import { z } from "zod";
 import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { AVISO_CEP_RECUSADO, CepRecusado, cotarFrete, freteConfigurado, freteExemplo } from "@/lib/frete";
 
+// A slow SuperFrete quote can take two 15 s tries (lib/frete), so the function gets room to finish.
+export const maxDuration = 60;
+
 // Shipping quote for the cart and the payment page. The SuperFrete token stays on the server.
 const isRateLimited = createRateLimiter(40);
 const freteSchema = z.object({

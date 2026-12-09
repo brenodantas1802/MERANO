@@ -65,3 +65,51 @@ test('a CEP SuperFrete refuses becomes CepRecusado; an outage stays a plain erro
     globalThis.fetch = fetchOriginal;
   }
 });
+
+// 2026-12-08, from 22:30 UTC: SuperFrete took over 8 s to answer and every quote ended in "aborted due to timeout", so
+// the cart and the payment page said "Não deu para calcular o frete agora" to every customer.
+const respostaOk = () => new Response(JSON.stringify([
+  { id: 1, name: 'PAC', price: 20, delivery_range: { min: 4, max: 6 }, company: { name: 'Correios' } },
+  { id: 2, name: 'SEDEX', price: 30, delivery_range: { min: 1, max: 2 }, company: { name: 'Correios' } },
+]), { status: 200 });
+
+// A fetch that answers after `ms`, or fails like the real one when its signal aborts first.
+const fetchLento = (ms, resposta) => (_url, init) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => resolve(resposta()), ms);
+  init.signal?.addEventListener('abort', () => { clearTimeout(timer); reject(init.signal.reason); });
+});
+
+test('a slow SuperFrete (9 s) still gets a quote', async () => {
+  const fetchOriginal = globalThis.fetch;
+  process.env.FRETE_CEP_ORIGEM = '01310100';
+  try {
+    globalThis.fetch = fetchLento(9000, respostaOk);
+    const opcoes = await cotarFrete('04757000', 1);
+    assert.equal(opcoes.length, 2);
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
+});
+
+test('a timeout or an outage is tried once more; a refused CEP is not', async () => {
+  const fetchOriginal = globalThis.fetch;
+  process.env.FRETE_CEP_ORIGEM = '01310100';
+  try {
+    let chamadas = 0;
+    globalThis.fetch = async () => { chamadas += 1; if (chamadas === 1) throw new DOMException('The operation was aborted due to timeout', 'TimeoutError'); return respostaOk(); };
+    assert.equal((await cotarFrete('04757000', 1)).length, 2);
+    assert.equal(chamadas, 2);
+
+    chamadas = 0;
+    globalThis.fetch = async () => { chamadas += 1; return chamadas === 1 ? new Response('', { status: 503 }) : respostaOk(); };
+    assert.equal((await cotarFrete('04757000', 1)).length, 2);
+    assert.equal(chamadas, 2);
+
+    chamadas = 0;
+    globalThis.fetch = async () => { chamadas += 1; return new Response('{"message":"CEP de destino não encontrado"}', { status: 400 }); };
+    await assert.rejects(cotarFrete('69900000', 1), (erro) => erro instanceof CepRecusado);
+    assert.equal(chamadas, 1);
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
+});
