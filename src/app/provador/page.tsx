@@ -14,7 +14,7 @@ import { getProvadorProduct as getProduct, getSizeChart, provadorProducts as pro
 import { measure, useBodyProfile } from "@/lib/body-profile";
 import { recommendSize } from "@/lib/size-recommendation";
 
-type GenerateSuccess = { image: string; cost: number; model: string; pose: string; poseLabel: string; shown: string; productId: string; size?: string };
+type GenerateSuccess = { image: string; model: string; pose: string; poseLabel: string; shown: string; productId: string; size?: string };
 type GenerateResult = GenerateSuccess | { error: string };
 type People = { boxes: PersonBox[]; total: number };
 type Run = { status: "idle" } | { status: "loading" } | { status: "done"; result: GenerateResult };
@@ -75,10 +75,6 @@ async function cropPerson(dataUrl: string, box: PersonBox): Promise<string> {
   canvas.height = Math.max(1, Math.round(height));
   canvas.getContext("2d")!.drawImage(image, left, top, width, height, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL("image/jpeg", 0.9);
-}
-
-function money(value: number) {
-  return `$${value.toFixed(4)}`;
 }
 
 // Goes through a blob: `download` on a huge data: URL is ignored by some mobile browsers.
@@ -245,7 +241,7 @@ function TryOnViewer({ frames, index, onIndex, product }: { frames: Frame[]; ind
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[var(--superficie)] px-5 py-4">
             <div>
               <p className="text-lg leading-tight">{product?.name}{success.size ? ` · tamanho ${success.size}` : ""}</p>
-              <p className="sans mt-1 text-[11px] text-[var(--muted)]">Pose: {success.poseLabel.toLowerCase()} · vestimos {success.shown} · <span title="custo real da geração">{money(success.cost)}</span></p>
+              <p className="sans mt-1 text-[11px] text-[var(--muted)]">Pose: {success.poseLabel.toLowerCase()} · vestimos {success.shown}</p>
             </div>
             <button type="button" onClick={() => void downloadImage(success.image, `merano-${success.productId}-${success.pose}`)} className="sans flex items-center gap-2 rounded-full border border-[var(--ink)] px-4 py-2 text-[11px] uppercase tracking-[.12em] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"><Download size={13} /> Baixar foto</button>
           </div>

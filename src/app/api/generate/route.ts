@@ -201,10 +201,10 @@ export async function POST(request: Request) {
       cota.devolver();
       return NextResponse.json({ error: "A API não devolveu uma imagem." }, { status: 502 });
     }
+    // The cost stays in the server log (Vercel) for the owners; customers never see it (owners, 2026-12-10).
+    console.info(`provador: imagem gerada, custo $${(Number(data?.usage?.cost || 0) + detection.cost).toFixed(4)}`);
     return NextResponse.json({
       image: `data:${image.media_type || "image/png"};base64,${image.b64_json}`,
-      cost: Number(data?.usage?.cost || 0) + detection.cost,
-      usage: data?.usage || {},
       model: IMAGE_MODEL,
       pose,
       size: row?.size,
