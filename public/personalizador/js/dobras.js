@@ -10,7 +10,6 @@
  // cab: the heading that holds the arrow; alvo: what carries .fechada (the CSS hides what follows it).
  const grupos=[
   {nome:'Marca na frente',cab:'#brand-choice > legend',alvo:'#brand-choice'},
-  {nome:'Modelagem',cab:'#fit-heading',alvo:'#fit-heading',corpo:'#fits'},
   {nome:'Fonte da escrita',cab:'#font-options > .block__row',alvo:'#font-options'},
   {nome:'Montar à mão',cab:'#manual-tools > .block__title',alvo:'#manual-tools'},
   {nome:'Referências',cab:'#refs-section > .block__row',alvo:'#refs-section'},

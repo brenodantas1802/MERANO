@@ -80,7 +80,7 @@ html body .prompt-review textarea, html body .prompt-review select { border-radi
 .regras p { margin: 4px 0 8px; }
 
 /* ---------- "Sua peça": Estampas da casa, Modelagem, Cor (always open), then the folded ones ---------- */
-html body .prefs:not([hidden]) { display: flex !important; flex-direction: column; }
+@media (min-width: 961px) { html body .prefs:not([hidden]) { display: flex !important; flex-direction: column; } }
 html body .prefs > * { flex-shrink: 0; }
 html body #garment-options { display: contents !important; }
 html body .prefs .block, html body .prefs__head { border: 0 !important; border-bottom: 1px solid var(--lp-linha) !important; border-radius: 0 !important; box-shadow: none !important; background: #fff !important; margin: 0 !important; }
@@ -151,7 +151,7 @@ html body .compra-tamanhos span { border-radius: 0 !important; }
   html body .chat-extra { order: 4 !important; padding: 8px 16px !important; }
   html body .chat-extra .regras { padding: 0; }
   html body .prefs__head { order: 5 !important; padding: 16px 16px 0 !important; border-bottom: 0 !important; }
-  html body #fit-heading { order: 6 !important; padding: 8px 16px !important; border-top: 0 !important; }
+  html body #fit-heading, html body #fit-heading.dobra-cab { order: 6 !important; padding: 8px 16px !important; border-top: 0 !important; font: var(--lp-rotulo) !important; text-transform: uppercase !important; letter-spacing: .08em !important; }
   html body #fits { order: 7 !important; padding: 0 16px 16px !important; border-bottom: 1px solid var(--lp-linha); }
   html body #fit-heading.fechada + #fits { display: grid !important; }
   html body #brand-choice { order: 8 !important; padding: 0 16px !important; }
