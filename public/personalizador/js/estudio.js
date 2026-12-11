@@ -1,39 +1,101 @@
-/* Estúdio (2026-12-10, direction chosen by the owners, after the Oura site): one page that scrolls.
-   Only presentation: the house prints as circles, the caption under the tee and the bottom bar with the summary, the
-   price the page already passes (data-preco) and the store's own button from meranno-compra.js, moved into the bar.
-   No change to the AI, moderation, price, validation, production or purchase. */
+/* Estúdio + painel (2026-12-10, approved by the owners; prototype v1b). Only layout: the editor's own pieces (house
+   prints, Costas/Frente, the tee, the chat, the fit, colours, front mark, references, manual layers and the store's buy
+   button) are moved into the new frame; their listeners go with them. The size picked here is pre-selected in the
+   buy dialog (meranno-compra.js), which still asks for it. No change to the AI, moderation, price, validation,
+   production or purchase. */
 (() => {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
-  const S = window.MerannoStudio;
-  if (!S) return;
+  const S = window.MerannoStudio, M = window.MERANNO;
+  if (!S || !M) return;
   const price = Number(window.frameElement?.dataset.preco) || 215;
-  const money = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const money = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 });
+  const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+  const move = (node, into) => { if (node && into) into.append(node); return node; };
+  const unfold = (node) => { node?.classList.remove('fechada'); node?.querySelectorAll(':scope > .dobra-cab .dobra, :scope > legend .dobra').forEach((b) => b.remove()); };
 
-  // House prints: a white circle with the light preview of the art, the name under it. All load at once (6 small WebP).
-  document.querySelectorAll('#car-track .slide[data-house-id]').forEach((slide) => {
-    const id = slide.dataset.houseId, item = (window.MerannoHousePrints || []).find((p) => p.id === id);
+  // ---------- left card ----------
+  const casa = $('#es-casa'), track = $('#car-track');
+  move(track, casa);
+  track.querySelectorAll('.slide[data-house-id]').forEach((slide) => {
+    const item = (window.MerannoHousePrints || []).find((p) => p.id === slide.dataset.houseId);
     if (!item?.art) return;
-    const circle = document.createElement('span'); circle.className = 'estudio-circulo'; circle.setAttribute('aria-hidden', 'true');
-    const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.src = item.art.replace('assets/house/', 'assets/house/previas/').replace(/\.png$/, '.webp');
-    circle.append(img); slide.prepend(circle);
+    const c = el('span', 'es-circulo'); c.setAttribute('aria-hidden', 'true');
+    const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.src = item.art.replace('assets/house/', 'assets/house/previas/').replace(/\.png$/, '.webp');
+    c.append(img); slide.prepend(c);
   });
+  const bar = $('#es-bar');
+  bar.prepend($('.side-switch'));
+  const floor = $('#es-floor');
+  floor.append(el('small', 'es-legenda'));
+  move($('#viewer-back'), floor); move($('#viewer-front'), floor);
+  const ia = $('#es-ia');
+  move($('.chat'), ia);
+  // The image button inside the field, the send button says "Criar".
+  const form = $('#chat-form'), send = $('.send-btn');
+  const img = el('button', 'es-img', '<span class="es-mais" aria-hidden="true">＋</span><span class="es-tx">Imagem</span>');
+  img.type = 'button'; img.setAttribute('aria-label', 'Enviar imagem');
+  img.addEventListener('click', () => { if (!send.disabled) $('#refs-input').click(); });
+  form.insertBefore(img, send);
+  send.innerHTML = 'Criar'; send.classList.add('es-criar');
 
-  const bar = $('#barra-compra');
+  // ---------- the dark panel ----------
+  const panel = $('#es-panel');
+  const head = el('div', 'es-head', '<div class="es-tag">Sua peça</div><p class="es-ctx" id="es-ctx"></p>');
+  const cor = el('div', 'es-bloco', '<div class="es-row">Cor da camiseta <b id="es-cor"></b></div>');
+  move($('#fabric-colors'), cor);
+  const fit = el('div', 'es-bloco', '<div class="es-row">Modelagem <b id="es-fit"></b></div>');
+  move($('#fits'), fit);
+  const SIZES = ['P', 'M', 'G', 'GG'];
+  let size = 'M';
+  const tam = el('div', 'es-bloco', '<div class="es-row">Tamanho <b id="es-tam"></b></div>');
+  const sizes = el('div', 'es-g4'); sizes.setAttribute('role', 'radiogroup'); sizes.setAttribute('aria-label', 'Tamanho');
+  for (const s of SIZES) { const b = el('button', 'es-opt', s); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.size = s; b.addEventListener('click', () => { size = s; paint(); }); sizes.append(b); }
+  tam.append(sizes);
+  const camadas = el('details', 'es-det es-camadas'); camadas.open = true;
+  camadas.innerHTML = '<summary>Cores da estampa</summary>';
+  const camadasBox = el('div'); move($('#house-colors'), camadasBox); camadas.append(camadasBox);
+  const marca = el('details', 'es-det'); marca.id = 'es-marca';
+  marca.innerHTML = '<summary>Marca na frente <b id="es-marca-resumo"></b></summary>';
+  const marcaBox = el('div'); const brand = $('#brand-choice'); unfold(brand); move(brand, marcaBox); marca.append(marcaBox);
+  const extra = (title, node) => { const d = el('details', 'es-det'); d.innerHTML = `<summary>${title}</summary>`; const box = el('div'); unfold(node); move(node, box); d.append(box); return d; };
+  const fonte = extra('Fonte da escrita', $('#font-options'));
+  const refs = extra('Referências', $('#refs-section'));
+  const manual = extra('Montar à mão', $('#manual-tools'));
   const buy = $('#comprar-peca');
-  if (buy && bar) bar.append(buy);
-  $('#barra-preco').textContent = money(price);
+  buy.dataset.preco = money(price);
+  const parc = el('p', 'es-parc', 'em até 3x sem juros');
+  const note = el('p', 'es-note');
+  const links = el('div', 'es-links');
+  for (const id of ['save-creation', 'my-creations', 'new-creation', 'prefs-reset']) move(document.getElementById(id), links);
+  panel.append(head, cor, fit, tam, camadas, marca, fonte, refs, manual, buy, parc, note, links);
 
-  function sync() {
-    const edit = S.getEditState(), st = S.getState();
-    const peca = $('#stage-fabric')?.textContent || '';
-    const estampa = st.hasDesign ? (edit.design?.houseName || 'Sua estampa') : 'Sem estampa';
-    const texto = [estampa, ...peca.split(' · ')].filter(Boolean).join(' · ');
-    $('#stage-legenda').textContent = texto;
-    $('#barra-resumo').textContent = texto;
-    const casa = edit.design?.houseId || null;
-    document.querySelectorAll('#car-track .slide[data-house-id]').forEach((s) => s.classList.toggle('is-on', s.dataset.houseId === casa));
+  // Going to the front shows the mark's choices.
+  document.querySelectorAll('.side-switch [data-side]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.side === 'front') marca.open = true; }));
+
+  // The size picked here is ticked in the buy dialog (it still asks, and the customer can change it there).
+  new MutationObserver(() => {
+    const d = $('.compra-dialog');
+    if (d?.open) { const r = d.querySelector(`input[name=size][value="${size}"]`); if (r && !d.querySelector('input[name=size]:checked')) r.checked = true; }
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+
+  function paint() {
+    const edit = S.getEditState(), st = S.getState(), d = edit.design;
+    const house = d?.houseId && !d.manualLayers && d.placement === 'back';
+    const peca = ($('#stage-fabric')?.textContent || '').split(' · ');
+    $('#es-ctx').textContent = !st.hasDesign ? 'Escolha uma estampa ou crie com IA' : house ? `${d.houseName} · estampa da casa` : 'Criação sua · a equipe aprova em até 48 h';
+    $('#es-fit').textContent = peca[0] || '';
+    $('#es-cor').textContent = peca[1] || '';
+    $('#es-tam').textContent = size;
+    sizes.querySelectorAll('.es-opt').forEach((b) => { const on = b.dataset.size === size; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+    $('.es-legenda').textContent = `${peca[1] || ''} · ${document.body.dataset.editorSide === 'front' ? 'Frente' : 'Costas'}`;
+    camadas.hidden = $('#house-colors').hidden || !$('#house-colors').childElementCount;
+    $('#es-marca-resumo').textContent = M.brandLabel(edit.brand).split(' · ').slice(0, 2).join(' · ');
+    note.textContent = (house ? 'Estampa da casa: vai direto ao carrinho.' : 'A equipe aprova a estampa em até 48 h antes de produzir.') + ' Postagem em até 9 dias úteis.';
+    track.querySelectorAll('.slide[data-house-id]').forEach((s) => s.classList.toggle('on', !!house && s.dataset.houseId === d.houseId));
   }
-  document.addEventListener('meranno:change', sync);
-  sync();
+  document.addEventListener('meranno:change', paint);
+  document.addEventListener('click', () => setTimeout(paint, 0));
+  paint();
+  document.body.classList.add('es-pronto');
 })();

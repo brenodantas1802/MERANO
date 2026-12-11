@@ -37,6 +37,11 @@ export function PersonalizadorFrame() {
     return () => window.removeEventListener("message", receber);
   }, [addItem, openDrawer]);
   const [pronto, setPronto] = useState(false);
+  // A frame that finished loading before React was ready never fires onLoad here (seen on phones, 2026-12-10): check it.
+  useEffect(() => {
+    const doc = frame.current?.contentDocument;
+    if (doc?.readyState === "complete" && doc.location.href.includes("/personalizador/")) setPronto(true);
+  }, []);
 
   return <div className={`relative ${ALTURA}`}>
     {!pronto && <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-[var(--muted)]">
