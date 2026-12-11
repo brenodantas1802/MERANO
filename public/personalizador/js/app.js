@@ -109,6 +109,8 @@
     bind() {
       const cv = this.canvas;
       cv.addEventListener('wheel', (e) => {
+        // One scrolling page (2026-12-10): the wheel scrolls it; pinch or Ctrl + wheel zooms the tee.
+        if (!e.ctrlKey) return;
         e.preventDefault();
         const k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018));
         this.zoomAt(this.local(e), this.t.s * k);

@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="css/simple-editor.css">
 <link rel="stylesheet" href="css/ajustes-loja.css">
 <link rel="stylesheet" href="css/estilo-app.css">
-<link rel="stylesheet" href="css/loja-previa.css">
+<link rel="stylesheet" href="css/estudio.css">
 </head>
 <body>
   <div class="preview-bar" role="status"><span><i></i>Protótipo MERANNO</span><span id="preview-status">IA aguardando conexão</span></div>
@@ -33,6 +33,7 @@
     <h1 class="wordmark">MERANNO</h1>
     <span class="topbar__side topbar__side--right">Pra quem entende de exclusividade</span>
   </header>
+  <div class="faixa-estudio"><p>Personalizador</p><h1>A sua, do seu jeito.</h1></div>
   <nav class="creation-actions" aria-label="Salvar e retomar criações">
     <span id="draft-status" role="status">Preparando seu rascunho…</span>
     <button type="button" id="save-creation">Salvar estampa</button>
@@ -46,7 +47,8 @@
     <section class="chat" aria-label="Conversa com a MERANNO">
       <div class="chat__head">
         <div>
-          <h2 class="panel-title">Criação</h2>
+          <h2 class="panel-title">Ou crie com IA</h2>
+          <p class="chat-sub">Conte a ideia. A gente desenha e a equipe revisa antes de produzir.</p>
           <p class="panel-sub" id="ai-status">Conversa → revisão → aprovação → prévia</p>
           <button id="connect-ai" class="chat__connection" type="button">Conectar OpenRouter</button>
           <div class="chat__steps" aria-label="Etapas da criação"><span>Ideia</span><span>Prompt</span><span>Prévia</span></div>
@@ -107,7 +109,7 @@
         <p class="viewer__medidas" data-medidas="front" role="status" aria-live="polite" hidden></p>
       </div>
       <!-- Phones (2026-12-06): under the tee, its colours and how to move the print, like the screen on the home page. -->
-      <div class="stage-foot"><div class="stage-cores" id="stage-colors" role="radiogroup" aria-label="Cor da camiseta"></div><span class="stage-dica" id="stage-hint">Arraste para mover</span></div>
+      <div class="stage-foot"><div class="stage-cores" id="stage-colors" role="radiogroup" aria-label="Cor da camiseta"></div><span class="stage-dica" id="stage-hint">Arraste para mover</span></div><p class="stage-legenda" id="stage-legenda" aria-live="polite"></p>
     </section>
 
     <!-- PREFERÊNCIAS -->
@@ -118,7 +120,7 @@
       </div>
 
       <section class="block garment-options" id="garment-options">
-        <h3 class="block__title">Sua camiseta</h3><fieldset class="brand-choice" id="brand-choice"><legend>Marca na frente</legend><div class="brand-kinds" id="brand-kinds" role="radiogroup" aria-label="Tipo da marca"></div><div class="brand-row" id="brand-fonts-row"><span class="brand-sub">Fonte <b id="brand-font-name"></b></span><div class="brand-fonts" id="brand-fonts" role="radiogroup" aria-label="Fonte do nome"></div></div><div class="brand-row"><span class="brand-sub">Cor <b id="brand-color-name"></b></span><div class="brand-colors" id="brand-colors" role="radiogroup" aria-label="Cor da marca"></div></div></fieldset><h4 class="options-label" id="fit-heading">Modelagem <span class="escolha-status" id="fit-status"></span></h4>
+        <h3 class="block__title">Sua camiseta</h3><fieldset class="brand-choice" id="brand-choice"><legend>Marca na frente</legend><div class="brand-kinds" id="brand-kinds" role="radiogroup" aria-label="Tipo da marca"></div><div class="brand-row" id="brand-fonts-row"><span class="brand-sub">Fonte <b id="brand-font-name"></b></span><div class="brand-fonts" id="brand-fonts" role="radiogroup" aria-label="Fonte do nome"></div></div><div class="brand-row"><span class="brand-sub">Cor <b id="brand-color-name"></b></span><div class="brand-colors" id="brand-colors" role="radiogroup" aria-label="Cor da marca"></div></div></fieldset><h4 class="options-label" id="fit-heading">Modelagem e cor <span class="escolha-status" id="fit-status"></span></h4>
         <div class="fits" id="fits" role="radiogroup" aria-label="Modelagem"></div>
         <div class="fabric-heading" id="fabric-heading"><h4>Cor da camiseta <span class="escolha-status" id="fabric-status"></span></h4><span id="fabric-name"></span></div>
         <button type="button" id="palette-toggle" class="palette-toggle" aria-expanded="true" aria-controls="fabric-palette">Paleta da malha <span aria-hidden="true">⌄</span></button><div id="fabric-palette"><div class="fabric-colors" id="fabric-colors" role="radiogroup" aria-label="Cor da camiseta"></div><p class="block__desc">Estas cores alteram somente a camiseta. A paleta acompanha a modelagem escolhida.</p></div>
@@ -169,7 +171,7 @@
 
       <section class="block" id="house-section">
         <div class="block__row">
-          <h3 class="block__title">Estampas da casa</h3>
+          <h3 class="block__title">Escolha a estampa</h3>
           <span class="block__hint" id="sugg-count" role="status" aria-live="polite"></span>
         </div>
         <div class="carousel" id="carousel">
@@ -199,7 +201,10 @@
         </div>
       </section>
     </aside>
+    <!-- Estúdio (2026-12-10): what the piece is, like a product page. -->
+    <section class="especificacoes" aria-label="Especificações da peça"><div><h3>Malha</h3><p>100% algodão penteado, 180 g/m²</p></div><div><h3>Área de impressão</h3><p>até 36 × 45 cm</p></div><div><h3>Tamanhos</h3><p>P, M, G e GG</p></div><div><h3>Prazo</h3><p>postagem em até 9 dias úteis</p></div><div><h3>Revisão</h3><p>a equipe confere cada arte em até 48 h</p></div><div><h3>Marca na frente</h3><p>nome, logo ou símbolo</p></div></section>
   </main>
+  <div class="barra-compra" id="barra-compra"><div class="barra-texto"><small id="barra-resumo"></small><strong id="barra-preco"></strong></div></div>
 
   <div class="modal" id="modal" hidden>
     <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -247,6 +252,7 @@
   <script src="js/avisos.js"></script>
   <script src="js/meranno-compra.js"></script>
   <script src="js/dobras.js"></script>
+  <script src="js/estudio.js"></script>
 
 </body>
 </html>
