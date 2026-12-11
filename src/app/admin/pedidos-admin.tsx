@@ -192,11 +192,12 @@ function Cancelar({ pedido, agir, salvando }: { pedido: Pedido; agir: (acao: () 
 
 // Which e-mails the customer got (owners, 2026-12-11: some orders had none) and a button to send the current step's.
 function EmailsDoPedido({ pedido, agir, salvando }: { pedido: Pedido; agir: (acao: () => Promise<Resposta>) => void; salvando: boolean }) {
-  const { evento, ultimo, faltando } = situacaoEmails(pedido);
+  const { evento, ultimo, faltando, semRegistro, antesDoGmail } = situacaoEmails(pedido);
   if (!evento) return null;
   return <div className="pt-2 text-xs">
     {ultimo ? <p className={ultimo.ok ? "text-[var(--muted)]" : "text-[var(--vinho)]"}>Último e-mail: {STATUS_PEDIDO[ultimo.evento]} · {ultimo.ok ? "enviado" : "o Gmail recusou"} em {data(ultimo.em)}</p>
-      : <p className="text-[var(--vinho)]">Nenhum e-mail registrado para este cliente.</p>}
+      : semRegistro ? <p className="text-[var(--muted)]">E-mail de confirmação provavelmente enviado (de antes do registro de e-mails, em 11/12).</p>
+      : <p className="text-[var(--vinho)]">{antesDoGmail ? "Nenhum e-mail enviado a este cliente (pago antes de o Gmail do site ser ligado, em 7/12)." : "Nenhum e-mail registrado para este cliente."}</p>}
     {faltando && <p className="text-[var(--vinho)]">O e-mail de “{STATUS_PEDIDO[evento]}” não chegou a sair.</p>}
     <button type="button" disabled={salvando} onClick={() => agir(() => reenviarEmailPedido(pedido.id))} className={`${botao} mt-2`}>{faltando ? `Mandar e-mail de “${STATUS_PEDIDO[evento]}”` : "Reenviar e-mail"}</button>
   </div>;

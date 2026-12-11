@@ -31,9 +31,16 @@ export type EventoEmail = "pago" | "em_separacao" | "enviado" | "entregue" | "ca
 export type EmailEnviado = { evento: EventoEmail; ok: boolean; em: string };
 const COM_EMAIL: EventoEmail[] = ["pago", "em_separacao", "enviado", "entregue", "cancelado"];
 export const emailDoStatus = (status: StatusPedido): EventoEmail | null => (COM_EMAIL as string[]).includes(status) ? status as EventoEmail : null;
-export function situacaoEmails(pedido: { status: StatusPedido; emails?: EmailEnviado[] | null }) {
+// No record can mean two things. Before the Gmail went live (GMAIL_SENHA_APP, 2026-12-07) nothing was ever sent; between
+// then and the record starting (this column, 2026-12-11) the e-mail most likely went (no send failed in the logs), so
+// those orders are not flagged, to spare the customer a second e-mail.
+const GMAIL_DESDE = Date.parse("2026-12-07T05:21:00Z");
+const REGISTRO_DESDE = Date.parse("2026-12-11T19:00:00Z");
+export function situacaoEmails(pedido: { status: StatusPedido; emails?: EmailEnviado[] | null; criado_em?: string; pagamento?: { pago_em?: string } | null }) {
   const emails = pedido.emails ?? [];
   const evento = emailDoStatus(pedido.status);
   const ultimo = emails.at(-1) ?? null;
-  return { evento, ultimo, faltando: evento !== null && !emails.some((email) => email.evento === evento && email.ok) };
+  const quando = Date.parse(pedido.pagamento?.pago_em ?? pedido.criado_em ?? "");
+  const semRegistro = emails.length === 0 && quando >= GMAIL_DESDE && quando < REGISTRO_DESDE;
+  return { evento, ultimo, semRegistro, antesDoGmail: quando < GMAIL_DESDE, faltando: evento !== null && !semRegistro && !emails.some((email) => email.evento === evento && email.ok) };
 }

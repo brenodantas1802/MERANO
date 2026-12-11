@@ -15,10 +15,18 @@ test('each step the customer follows has its own e-mail; waiting for payment has
 });
 
 test('a paid order with no e-mail recorded is flagged (orders from before the Gmail was connected)',()=>{
- const s=situacaoEmails({status:'pago',emails:[]});
+ const s=situacaoEmails({status:'pago',emails:[],criado_em:'2026-11-29T21:30:00Z'});
  assert.equal(s.faltando,true);
  assert.equal(s.ultimo,null);
- assert.equal(situacaoEmails({status:'em_separacao'}).faltando,true,'orders saved before the column existed');
+ assert.equal(situacaoEmails({status:'em_separacao',criado_em:'2026-11-26T20:00:00Z'}).faltando,true,'orders saved before the column existed');
+ assert.equal(situacaoEmails({status:'pago',emails:[],criado_em:'2026-12-30T10:00:00Z'}).faltando,true,'a new order whose e-mail never went');
+});
+
+test('orders paid between the Gmail going live and the record starting are not flagged (the e-mail most likely went)',()=>{
+ const s=situacaoEmails({status:'pago',emails:[],criado_em:'2026-12-09T22:20:00Z',pagamento:{pago_em:'2026-12-09T22:21:00Z'}});
+ assert.equal(s.faltando,false);
+ assert.equal(s.semRegistro,true);
+ assert.equal(situacaoEmails({status:'pago',emails:[],criado_em:'2026-12-06T22:00:00Z',pagamento:{pago_em:'2026-12-08T10:00:00Z'}}).faltando,false,'paid after the Gmail went live');
 });
 
 test('a sent e-mail of the current step clears the flag; a failed one does not',()=>{
