@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -15,7 +15,77 @@ function GoogleMark() {
 }
 
 // Signs in with Google (the account is created on the first visit), then comes back to `next`.
-export function GoogleButton({ next = "/conta" }: { next?: string }) {
+//
+// Two ways (owners, 2026-12-11: a customer saw "you're signing in to iupzejysivfrcqnzkhrt.supabase.co" on Google's
+// screen and it must not show). The old one sends the customer to Google through Supabase's own address, which is what
+// Google names on its screen. The new one uses Google's sign-in on this site (Google Identity Services): Google names
+// merannoclothing.com.br, and the ID token it returns signs in to Supabase with signInWithIdToken. It needs this site's
+// address in the Google client's "Authorized JavaScript origins" (Google Cloud → Google Auth Platform → Clients), so it
+// stays off until that is done: GOOGLE_NO_SITE. If Google's script can't load, the old button shows instead.
+const GOOGLE_CLIENT_ID = "1090839361160-fra34r5behkcjo0oc49uscggotohnubn.apps.googleusercontent.com";
+export const GOOGLE_NO_SITE = false;
+
+type Gis = {
+  initialize(config: { client_id: string; callback: (resposta: { credential: string }) => void; nonce: string; ux_mode: "popup"; use_fedcm_for_button?: boolean }): void;
+  renderButton(onde: HTMLElement, opcoes: Record<string, string | number>): void;
+};
+declare global { interface Window { google?: { accounts: { id: Gis } } } }
+
+let scriptGoogle: Promise<Gis> | null = null;
+function carregarGoogle() {
+  scriptGoogle ??= new Promise<Gis>((ok, falha) => {
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.onload = () => (window.google?.accounts?.id ? ok(window.google.accounts.id) : falha(new Error("gsi")));
+    script.onerror = () => { scriptGoogle = null; falha(new Error("gsi")); };
+    document.head.appendChild(script);
+  });
+  return scriptGoogle;
+}
+
+// A random nonce for Supabase and its SHA-256 for Google, so a stolen ID token can't be replayed.
+async function novoNonce() {
+  const bruto = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(bruto)));
+  return { bruto, hash: Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("") };
+}
+
+function BotaoGoogleNoSite({ next, quandoFalhar }: { next: string; quandoFalhar: () => void }) {
+  const caixa = useRef<HTMLDivElement>(null);
+  const [estado, setEstado] = useState<"carregando" | "pronto" | "entrando">("carregando");
+  const [erro, setErro] = useState("");
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      try {
+        const [gis, nonce] = await Promise.all([carregarGoogle(), novoNonce()]);
+        if (!vivo || !caixa.current) return;
+        gis.initialize({
+          client_id: GOOGLE_CLIENT_ID, nonce: nonce.hash, ux_mode: "popup", use_fedcm_for_button: true,
+          callback: async ({ credential }) => {
+            setEstado("entrando"); setErro("");
+            const { error } = await createClient().auth.signInWithIdToken({ provider: "google", token: credential, nonce: nonce.bruto });
+            if (error) { setEstado("pronto"); setErro("Não deu para entrar com o Google. Tente de novo."); return; }
+            window.location.assign(next.startsWith("/") && !next.startsWith("//") ? next : "/conta");
+          },
+        });
+        gis.renderButton(caixa.current, { type: "standard", theme: "outline", size: "large", shape: "pill", text: "continue_with", logo_alignment: "center", locale: "pt-BR", width: Math.min(400, Math.max(200, Math.round(caixa.current.clientWidth))) });
+        setEstado("pronto");
+      } catch {
+        if (vivo) quandoFalhar();
+      }
+    })();
+    return () => { vivo = false; };
+  }, [next, quandoFalhar]);
+  return <div className="w-full">
+    <div ref={caixa} className={`flex min-h-[44px] w-full justify-center ${estado === "entrando" ? "pointer-events-none opacity-60" : ""}`} aria-busy={estado !== "pronto"} />
+    {estado === "entrando" && <p className="sans mt-2 text-center text-[13px] text-[var(--muted)]">Entrando…</p>}
+    {erro && <p role="alert" className="sans mt-2 text-center text-[13px]">{erro}</p>}
+  </div>;
+}
+
+function BotaoGoogleAntigo({ next }: { next: string }) {
   const [busy, setBusy] = useState(false);
   async function signIn() {
     setBusy(true);
@@ -26,6 +96,12 @@ export function GoogleButton({ next = "/conta" }: { next?: string }) {
     <GoogleMark />
     {busy ? "Abrindo o Google…" : "Continuar com Google"}
   </button>;
+}
+
+export function GoogleButton({ next = "/conta" }: { next?: string }) {
+  const [noSite, setNoSite] = useState(GOOGLE_NO_SITE);
+  const voltarAoAntigo = useCallback(() => setNoSite(false), []);
+  return noSite ? <BotaoGoogleNoSite next={next} quandoFalhar={voltarAoAntigo} /> : <BotaoGoogleAntigo next={next} />;
 }
 
 export function SignOutButton({ className = "" }: { className?: string }) {

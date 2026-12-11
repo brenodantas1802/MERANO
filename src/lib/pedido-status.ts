@@ -22,3 +22,18 @@ export function clientePodeDesistir(pedido: { status: StatusPedido; atualizado_e
   if (pedido.status === "enviado") return true;
   return pedido.status === "entregue" && agora - Date.parse(pedido.atualizado_em ?? "") < (DIAS_DESISTENCIA + 1) * 86400e3;
 }
+
+// E-mails to the customer (owners, 2026-12-11: "alguns pedidos estão vindo sem e-mail"). Each order keeps the ones the
+// site tried to send (column pedidos.emails, written by lib/email-pedido): which step, whether Gmail took it and when.
+// Orders paid before the Gmail was connected (2026-12-07) have none. The panel flags a paid order whose current
+// step has no e-mail that went, and can send it.
+export type EventoEmail = "pago" | "em_separacao" | "enviado" | "entregue" | "cancelado";
+export type EmailEnviado = { evento: EventoEmail; ok: boolean; em: string };
+const COM_EMAIL: EventoEmail[] = ["pago", "em_separacao", "enviado", "entregue", "cancelado"];
+export const emailDoStatus = (status: StatusPedido): EventoEmail | null => (COM_EMAIL as string[]).includes(status) ? status as EventoEmail : null;
+export function situacaoEmails(pedido: { status: StatusPedido; emails?: EmailEnviado[] | null }) {
+  const emails = pedido.emails ?? [];
+  const evento = emailDoStatus(pedido.status);
+  const ultimo = emails.at(-1) ?? null;
+  return { evento, ultimo, faltando: evento !== null && !emails.some((email) => email.evento === evento && email.ok) };
+}

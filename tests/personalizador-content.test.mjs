@@ -10,7 +10,7 @@ const image='data:image/png;base64,aGVsbG8=';
 const request=(path,body)=>new Request('https://loja.test/api/'+path,{method:'POST',headers:{Origin:'https://loja.test','Content-Type':'application/json'},body:JSON.stringify({preferences:{},references:[],...body})});
 
 test('content review explains every prohibited category and suggests a safe direction', async()=>{
- for(const category of ['hate','sexual','violence','illegal','rights']){
+ for(const category of ['hate','sexual','violence','illegal']){
   await assert.rejects(checkContent({text:'pedido para avaliação'},key,async()=>completion({...safe,allowed:false,category})),error=>error.status===422&&error.message.length>60);
  }
 });

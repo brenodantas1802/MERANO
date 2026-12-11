@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { AVISO_CEP_RECUSADO, CepRecusado, cotarFrete, freteConfigurado, freteExemplo, type OpcaoFrete } from "@/lib/frete";
 import { formatPrice, getProduct, getProductPrice, precoPersonalizada } from "@/lib/products";
-import type { StatusPedido } from "@/lib/pedido-status";
+import type { EmailEnviado, StatusPedido } from "@/lib/pedido-status";
 import { depois } from "@/lib/avisos";
 import { avisarClientePedido } from "@/lib/email-pedido";
 
@@ -83,6 +83,8 @@ export type Pedido = {
   cupom: string | null; pagamento: PagamentoRegistro; rastreio: string | null;
   // the last change, and when the customer asked to give the purchase back on the order's page (lib/pedido-status)
   atualizado_em?: string; devolucao_pedida_em?: string | null;
+  // the e-mails the customer was sent, step by step (lib/pedido-status, situacaoEmails)
+  emails?: EmailEnviado[] | null;
 };
 
 // Orders that count as a purchase (for first-purchase coupons).

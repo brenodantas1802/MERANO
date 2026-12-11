@@ -140,6 +140,8 @@ export async function POST(request: Request) {
   const key=process.env.PERSONALIZADOR_OPENROUTER_API_KEY||process.env.OPENROUTER_API_KEY;
   if(!key)return NextResponse.json({error:"A verificação de conteúdo está indisponível. Tente novamente mais tarde."},{status:503});
   let daCasa=false;
+  // A crest, a logo, an artist or a real person is not refused any more: the team sees the mark and decides (2026-12-11).
+  let direitosTerceiros=false;
   try {
     // Inspect actual uploaded files, not a browser-supplied approval flag or a substitute thumbnail. All at once, to stay
     // well inside the browser's 30-second wait.
@@ -159,7 +161,8 @@ export async function POST(request: Request) {
     const aConferir=caminhos.map((caminho,indice)=>({caminho,bytes:baixados[indice]!})).filter(({caminho})=>!daCasa||caminho===arquivos.marca);
     const imagens=await Promise.all(aConferir.map(({bytes})=>imagemParaVerificar(bytes,painel.fabric)));
     if(imagens.some((imagem)=>!imagem))return NextResponse.json({error:"Não foi possível conferir a arte enviada. Tente de novo."},{status:422});
-    await Promise.all(aConferir.map(({caminho},indice)=>checkContent({text:prompt+(caminho===arquivos.marca?" Marca própria MERANNO.":""),images:[imagens[indice]!],artworkOnly:true},key)));
+    const conferidas=await Promise.all(aConferir.map(({caminho},indice)=>checkContent({text:prompt+(caminho===arquivos.marca?" Marca própria MERANNO.":""),images:[imagens[indice]!],artworkOnly:true},key)));
+    direitosTerceiros=conferidas.some((resultado)=>resultado.thirdParty);
   } catch(error) {
     return NextResponse.json({error:error instanceof ContentProblem?error.message:"Não foi possível verificar o conteúdo. A peça não foi liberada."},{status:error instanceof ContentProblem?error.status:503});
   }
@@ -167,7 +170,7 @@ export async function POST(request: Request) {
   const verificadaEm = new Date().toISOString();
   const { data: id, error } = await admin.rpc("registrar_criacao", {
     p_painel: { ...painel, modelagem: painel.fitName, ...(daCasa ? { colecao: ESTAMPAS_DA_CASA[casa!], estampaDaCasa: casa, ...(cores?.mudou ? { coresDaEstampa: cores.cores } : {}) } : {}) },
-    p_ficha: { ideia, arquivos, producao, revisao: daCasa ? { automatica: "aprovada", humana: "aprovada", responsavel: "estampa da casa", data: verificadaEm, politica: "meranno-v1", verificadaEm } : { automatica: "aprovada", humana: "pendente", politica:"meranno-v1", verificadaEm } },
+    p_ficha: { ideia, arquivos, producao, revisao: daCasa ? { automatica: "aprovada", humana: "aprovada", responsavel: "estampa da casa", data: verificadaEm, politica: "meranno-v1", verificadaEm } : { automatica: "aprovada", humana: "pendente", politica:"meranno-v1", verificadaEm, ...(direitosTerceiros ? { direitosTerceiros: true } : {}) } },
     p_prompt: prompt,
     p_arte_path: arte,
     p_tamanho: tamanho,
@@ -189,7 +192,7 @@ export async function POST(request: Request) {
   }
   // The team gets an e-mail with the tee, to answer within the 48 hours promised (lib/email; skipped without Gmail set up).
   const cliente = user.email;
-  after(async () => { await avisarEquipeNovaEstampa({ cliente, tamanho, modelagem: painel.fitName, foto: await fotoDaCriacao(admin, { painel, ficha: { arquivos } }) }); });
+  after(async () => { await avisarEquipeNovaEstampa({ cliente, tamanho, modelagem: painel.fitName, direitosTerceiros, foto: await fotoDaCriacao(admin, { painel, ficha: { arquivos } }) }); });
   await usarPrecos();
   return NextResponse.json({ id, preco: precoPersonalizada(), prazoHoras: 48 });
 }

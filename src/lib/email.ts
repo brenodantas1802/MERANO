@@ -97,12 +97,14 @@ export async function avisarDecisaoEstampa({ para, decisao, motivo, foto }: { pa
 }
 
 // To the team, when a print arrives for validation: the customer was promised an answer within 24 to 48 hours.
-export async function avisarEquipeNovaEstampa({ cliente, tamanho, modelagem, foto }: { cliente: string; tamanho: string; modelagem?: string; foto?: Anexo }) {
+export async function avisarEquipeNovaEstampa({ cliente, tamanho, modelagem, foto, direitosTerceiros }: { cliente: string; tamanho: string; modelagem?: string; foto?: Anexo; direitosTerceiros?: boolean }) {
   return enviarEmail({
     para: EMPRESA.email,
     responderPara: cliente,
-    assunto: `Nova estampa para validar · ${cliente}`,
-    paragrafos: [`${cliente} enviou uma estampa para validação (tamanho ${tamanho}${modelagem ? `, ${modelagem}` : ""}).`, "Responda em até 48 horas: aprove ou recuse no painel, em Estampas."],
+    assunto: `${direitosTerceiros ? "Conferir direitos · " : ""}Nova estampa para validar · ${cliente}`,
+    paragrafos: [`${cliente} enviou uma estampa para validação (tamanho ${tamanho}${modelagem ? `, ${modelagem}` : ""}).`,
+      ...(direitosTerceiros ? ["A verificação automática viu escudo, logo, marca, personagem ou pessoa real nesta arte. Confira se dá para produzir: aprove, peça um ajuste (respondendo este e-mail) ou recuse."] : []),
+      "Responda em até 48 horas: aprove ou recuse no painel, em Estampas."],
     botao: { texto: "Abrir o painel", link: `${SITE_URL}/admin#estampas` },
     foto,
   });

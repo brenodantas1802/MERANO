@@ -3,12 +3,12 @@
 import { createContext, useActionState, useContext, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { Check, Copy, Download, Package, Search } from "lucide-react";
-import { STATUS_PEDIDO, type StatusPedido } from "@/lib/pedido-status";
+import { STATUS_PEDIDO, situacaoEmails, type StatusPedido } from "@/lib/pedido-status";
 import type { Pedido } from "@/lib/pedidos";
 import { formatPrice, getProduct, TAMANHOS_LOJA, TAMANHOS_PERSONALIZADA } from "@/lib/products";
 import { dataChegada, dataPostagem, formatarDia, temPersonalizada } from "@/lib/entrega";
 import { ABERTURA_VENDA } from "@/lib/financeiro";
-import { cancelarPedidoEquipe, editarPedido, excluirPedido, mudarStatusPedido, salvarRastreio, type Resposta } from "./pedidos-acoes";
+import { cancelarPedidoEquipe, editarPedido, excluirPedido, mudarStatusPedido, reenviarEmailPedido, salvarRastreio, type Resposta } from "./pedidos-acoes";
 
 // The real orders, newest first, saved the moment the customer finishes the checkout: filter, search, see them one by
 // one or by customer, change the status, add the tracking code, fix the data, cancel with the refund (owners, 2026-11-25).
@@ -190,6 +190,18 @@ function Cancelar({ pedido, agir, salvando }: { pedido: Pedido; agir: (acao: () 
   </div>;
 }
 
+// Which e-mails the customer got (owners, 2026-12-11: some orders had none) and a button to send the current step's.
+function EmailsDoPedido({ pedido, agir, salvando }: { pedido: Pedido; agir: (acao: () => Promise<Resposta>) => void; salvando: boolean }) {
+  const { evento, ultimo, faltando } = situacaoEmails(pedido);
+  if (!evento) return null;
+  return <div className="pt-2 text-xs">
+    {ultimo ? <p className={ultimo.ok ? "text-[var(--muted)]" : "text-[var(--vinho)]"}>Último e-mail: {STATUS_PEDIDO[ultimo.evento]} · {ultimo.ok ? "enviado" : "o Gmail recusou"} em {data(ultimo.em)}</p>
+      : <p className="text-[var(--vinho)]">Nenhum e-mail registrado para este cliente.</p>}
+    {faltando && <p className="text-[var(--vinho)]">O e-mail de “{STATUS_PEDIDO[evento]}” não chegou a sair.</p>}
+    <button type="button" disabled={salvando} onClick={() => agir(() => reenviarEmailPedido(pedido.id))} className={`${botao} mt-2`}>{faltando ? `Mandar e-mail de “${STATUS_PEDIDO[evento]}”` : "Reenviar e-mail"}</button>
+  </div>;
+}
+
 function Linha({ pedido, comCliente = true }: { pedido: Pedido; comCliente?: boolean }) {
   const [salvando, startTransition] = useTransition();
   const [resposta, setResposta] = useState<Resposta>(null);
@@ -212,6 +224,7 @@ function Linha({ pedido, comCliente = true }: { pedido: Pedido; comCliente?: boo
         <span className={`rounded-full px-2.5 py-1 text-[10px] uppercase tracking-[.1em] ${COR[pedido.status]}`}>{STATUS_PEDIDO[pedido.status]}</span>
         <SeloPreVenda pedido={pedido} />
         {pedido.devolucao_pedida_em && pedido.status !== "cancelado" && <span className="rounded-full bg-[var(--vinho)] px-2.5 py-1 text-[10px] uppercase tracking-[.1em] text-[var(--creme)]">Devolução pedida</span>}
+        {situacaoEmails(pedido).faltando && <span className="rounded-full border border-[var(--vinho)] px-2.5 py-1 text-[10px] uppercase tracking-[.1em] text-[var(--vinho)]">Sem e-mail</span>}
       </span>
     </summary>
     <div className="grid gap-6 pb-6 pt-1 md:grid-cols-3">
@@ -228,6 +241,7 @@ function Linha({ pedido, comCliente = true }: { pedido: Pedido; comCliente?: boo
         <p className="mb-2 text-[11px] uppercase tracking-[.14em] text-[var(--muted)]">Cliente e entrega</p>
         <p className="whitespace-pre-line">{dadosDeEnvio(pedido)}</p>
         <p><a className="underline underline-offset-4" href={`mailto:${pedido.email}`}>{pedido.email}</a></p>
+        <EmailsDoPedido pedido={pedido} agir={agir} salvando={salvando} />
         <div className="flex flex-wrap gap-2 pt-3">
           <Copiar texto={dadosDeEnvio(pedido)} nome="Copiar envio" />
           {celular && <a href={`https://wa.me/55${celular}?text=${encodeURIComponent(`Olá, ${pedido.cliente.nome.split(" ")[0]}! Aqui é da Meranno, sobre o pedido ${pedido.numero}.`)}`} target="_blank" rel="noopener noreferrer" className="sans press inline-flex h-10 items-center rounded-full bg-[#1f9e55] px-4 text-[11px] uppercase tracking-[.12em] text-white">WhatsApp</a>}
@@ -275,6 +289,7 @@ function Cliente({ pedidos }: { pedidos: Pedido[] }) {
 export function PedidosAdmin({ pedidos, listaPreVenda = {} }: { pedidos: Pedido[] | null; listaPreVenda?: ListaPreVenda }) {
   const [filtro, setFiltro] = useState("todos");
   const [soPreVenda, setSoPreVenda] = useState(false);
+  const [semEmail, setSemEmail] = useState(false);
   const [busca, setBusca] = useState("");
   const [porCliente, setPorCliente] = useState(false);
   const lista = useMemo(() => {
@@ -282,9 +297,9 @@ export function PedidosAdmin({ pedidos, listaPreVenda = {} }: { pedidos: Pedido[
     const status = FILTROS.find((item) => item.id === filtro)?.status ?? [];
     const termo = busca.trim().toLowerCase();
     const digitos = soDigitos(termo);
-    return pedidos.filter((pedido) => (!status.length || status.includes(pedido.status)) && (!soPreVenda || daPreVenda(pedido))
+    return pedidos.filter((pedido) => (!status.length || status.includes(pedido.status)) && (!soPreVenda || daPreVenda(pedido)) && (!semEmail || situacaoEmails(pedido).faltando)
       && (!termo || [pedido.numero, pedido.cliente.nome, pedido.email, nomeNaLista(listaPreVenda, pedido) ?? ""].some((campo) => campo.toLowerCase().includes(termo)) || (digitos.length >= 4 && [pedido.cliente.celular, pedido.cliente.cpf].some((campo) => soDigitos(campo).includes(digitos)))));
-  }, [pedidos, filtro, soPreVenda, busca, listaPreVenda]);
+  }, [pedidos, filtro, soPreVenda, semEmail, busca, listaPreVenda]);
   // Customers by e-mail, the one with the latest order first (the list is newest first already).
   const clientes = useMemo(() => {
     const grupos = new Map<string, Pedido[]>();
@@ -310,6 +325,7 @@ export function PedidosAdmin({ pedidos, listaPreVenda = {} }: { pedidos: Pedido[
     <div className="mt-6 flex flex-wrap gap-2">
       {FILTROS.map((item) => <button key={item.id} type="button" onClick={() => setFiltro(item.id)} className={chip(filtro === item.id)}>{item.nome}{item.status.length ? ` · ${contar(item.status)}` : ` · ${pedidos.length}`}</button>)}
       <button type="button" onClick={() => setSoPreVenda((ligado) => !ligado)} aria-pressed={soPreVenda} className={chip(soPreVenda)}>Pré-venda · {pedidos.filter(daPreVenda).length}</button>
+      <button type="button" onClick={() => setSemEmail((ligado) => !ligado)} aria-pressed={semEmail} className={chip(semEmail)}>Sem e-mail · {pedidos.filter((pedido) => situacaoEmails(pedido).faltando).length}</button>
     </div>
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <div className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-full bg-[var(--paper)] px-4 max-md:basis-full">

@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { dono } from "./dono";
 import { STATUS_PEDIDO, TAMANHOS_PERSONALIZADA, cpfValido, normalizarCupom, type Pedido, type StatusPedido } from "@/lib/pedidos";
+import { emailDoStatus } from "@/lib/pedido-status";
 import { cancelarPedido } from "@/lib/cancelamento";
 import { formatPrice, getProduct } from "@/lib/products";
 import { depois } from "@/lib/avisos";
@@ -31,6 +32,21 @@ export async function mudarStatusPedido(id: string, status: string): Promise<Res
   if (avisa) depois(() => avisarClientePedido(sessao.admin, id, status as EventoPedido));
   refresh();
   return { tipo: "ok", texto: `Agora: ${STATUS_PEDIDO[status as StatusPedido]}.${avisa && emailLigado() ? " O cliente recebe um e-mail." : ""}` };
+}
+
+// Sends the customer, again or for the first time, the e-mail of the order's current step (owners, 2026-12-11: some
+// orders had none, e.g. those paid before the Gmail was connected). Waits for Gmail, so the panel can say whether it went.
+export async function reenviarEmailPedido(id: string): Promise<Resposta> {
+  if (!UUID.test(id)) return { tipo: "erro", texto: "Pedido inválido." };
+  const sessao = await dono();
+  if (!sessao) return { tipo: "erro", texto: "Só os donos podem mexer nos pedidos." };
+  if (!emailLigado()) return { tipo: "erro", texto: "Os e-mails do site estão desligados: falta a senha de app do Gmail na Vercel." };
+  const { data: pedido } = await sessao.admin.from("pedidos").select("status, email").eq("id", id).maybeSingle();
+  const evento = pedido ? emailDoStatus(pedido.status as StatusPedido) : null;
+  if (!pedido || !evento) return { tipo: "erro", texto: "Pedido aguardando pagamento: ainda não tem e-mail para mandar." };
+  const foi = await avisarClientePedido(sessao.admin, id, evento);
+  refresh();
+  return foi ? { tipo: "ok", texto: `E-mail de “${STATUS_PEDIDO[evento]}” enviado para ${pedido.email}.` } : { tipo: "erro", texto: "O Gmail não aceitou o envio. Tente de novo em alguns minutos." };
 }
 
 // Saving a tracking code also marks a paid order as shipped.

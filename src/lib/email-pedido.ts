@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { EMPRESA, SITE_URL } from "@/lib/empresa";
-import { enviarEmail } from "@/lib/email";
+import { emailLigado, enviarEmail } from "@/lib/email";
 import { dataChegada, esperaProducao, formatarDia, temPersonalizada } from "@/lib/entrega";
 import { formatPrice } from "@/lib/products";
 import { transportadoraDoPedido } from "@/lib/rastreio";
@@ -12,6 +12,16 @@ import type { Pedido } from "@/lib/pedidos";
 export type EventoPedido = "pago" | "em_separacao" | "enviado" | "entregue" | "cancelado";
 
 export async function avisarClientePedido(admin: SupabaseClient, id: string, evento: EventoPedido) {
+  const foi = await mandarEmailDoPedido(admin, id, evento);
+  // Kept on the order (owners, 2026-12-11), so the panel shows who never got an e-mail and can send it again.
+  if (emailLigado()) {
+    const { error } = await admin.rpc("anotar_email_pedido", { p_id: id, p_evento: evento, p_ok: foi });
+    if (error) console.error("anotar_email_pedido failed:", error.message);
+  }
+  return foi;
+}
+
+async function mandarEmailDoPedido(admin: SupabaseClient, id: string, evento: EventoPedido) {
   const { data } = await admin.from("pedidos").select("id, numero, email, cliente, itens, total, frete, rastreio, pagamento, criado_em").eq("id", id).maybeSingle();
   const pedido = data as Pick<Pedido, "id" | "numero" | "email" | "cliente" | "itens" | "total" | "frete" | "rastreio" | "pagamento" | "criado_em"> | null;
   if (!pedido?.email) return false;
