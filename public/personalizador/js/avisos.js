@@ -10,23 +10,16 @@
 
   // ---------- 1. Aviso no celular ----------
   const SEEN = 'meranno:aviso-celular';
+  // A quiet line under the tee instead of a pop-up (2026-12-10: the store, not an app).
   function phoneNotice() {
     try { if (sessionStorage.getItem(SEEN)) return; } catch {}
     if (!phone()) return;
-    const dialog = document.createElement('dialog');
-    dialog.className = 'connection-dialog aviso-dialog';
-    dialog.setAttribute('aria-labelledby', 'aviso-celular-titulo');
-    dialog.innerHTML = `<p class="aviso-selo">Em desenvolvimento</p>
-      <h2 id="aviso-celular-titulo">Para a melhor experiência, use um computador</h2>
-      <p>O Personalizador ainda está em desenvolvimento e melhora a cada dia. Pelo celular você já pode criar a sua peça, mas, na tela maior do computador, fica mais fácil ajustar cada detalhe.</p>
-      <div class="compra-acoes"><button type="button" class="btn btn--solid" id="aviso-celular-ok">Entendi, continuar</button></div>`;
-    document.body.append(dialog);
-    const close = () => { try { sessionStorage.setItem(SEEN, '1'); } catch {} dialog.close(); };
-    $('#aviso-celular-ok', dialog).addEventListener('click', close);
-    dialog.addEventListener('cancel', () => { try { sessionStorage.setItem(SEEN, '1'); } catch {} });
-    dialog.addEventListener('close', () => dialog.remove());
-    dialog.showModal();
-    $('#aviso-celular-ok', dialog).focus();
+    const anchor = $('.side-switch'); if (!anchor) return;
+    const line = document.createElement('p');
+    line.className = 'dica-celular';
+    line.innerHTML = 'No computador fica mais fácil ajustar cada detalhe. <button type="button" aria-label="Fechar dica">×</button>';
+    anchor.after(line);
+    $('button', line).addEventListener('click', () => { try { sessionStorage.setItem(SEEN, '1'); } catch {} line.remove(); });
   }
 
   // ---------- 2. Feedback ao fim ----------

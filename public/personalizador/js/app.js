@@ -70,7 +70,8 @@
     chatReady: false,
     // Fixed choices of "Sua peça" (owners, 2026-11-30): the chat only prepares the prompt once the fit, the shirt colour
     // and, if the art has lettering (fonteObrigatoria, said by the chat), the font were picked there.
-    escolhas: { fit: false, cor: false, fonte: false },
+    // 2026-12-10 (Breno): the fit and colour on screen already count as chosen; the server still checks them.
+    escolhas: { fit: true, cor: true, fonte: false },
     fonteObrigatoria: false,
     pedirEscolhas: false,
     history: [], // {role:'user'|'assistant', text}
@@ -276,6 +277,7 @@
     $('#brand-kinds').replaceChildren(...M.BRAND_KINDS.map(k=>tile(b.kind===k.id,k.name+' MERANNO',svg(M.brandArt({...b,kind:k.id},fabric)),k.name,{kind:k.id})));
     $('#brand-fonts-row').hidden=b.kind!=='wordmark';
     if(b.kind==='wordmark')$('#brand-fonts').replaceChildren(...M.BRAND_FONTS.map(f=>tile(b.font===f.id,'Fonte '+f.name,f.family?`<b style="font-family:${f.family};font-weight:${f.weight};--k:${f.k||1}">MERANNO</b>`:svg(M.brandArt({kind:'wordmark',font:'oficial',color:b.color},fabric)),f.name,{font:f.id})));
+    /* 6 fonts in view, the rest behind 'Ver todas' (2026-12-10); the chosen one always shows. */{const grid=$('#brand-fonts');if(b.kind==='wordmark'){[...grid.children].forEach((t,i)=>t.classList.toggle('is-extra',i>=6&&t.getAttribute('aria-checked')!=='true'));let more=$('#brand-fonts-more');if(!more){more=h('button',{type:'button',id:'brand-fonts-more',class:'ver-todas-btn','aria-expanded':'false'});more.addEventListener('click',()=>{const open=!grid.classList.contains('ver-todas');grid.classList.toggle('ver-todas',open);more.setAttribute('aria-expanded',String(open));more.textContent=open?'Ver menos':'Ver todas ('+M.BRAND_FONTS.length+')';});grid.after(more);}if(!grid.classList.contains('ver-todas'))more.textContent='Ver todas ('+M.BRAND_FONTS.length+')';}}
     $('#brand-font-name').textContent=M.brandFont(b.font).name;
     $('#brand-colors').replaceChildren(...M.BRAND_COLORS.map(c=>{const id=c.hex||'auto',on=b.color===id,el=h('button',{type:'button',role:'radio','aria-checked':String(on),'aria-label':'Cor '+c.name,title:c.name,class:'brand-color'+(c.hex?'':' brand-color--auto')+(on?' is-on':'')});if(c.hex)el.style.background=c.hex;el.addEventListener('click',()=>window.MerannoStudio.setBrand({color:id}));return el;}));
     $('#brand-color-name').textContent=M.brandColorName(b);
@@ -312,7 +314,7 @@
       el.append(h('button', {
         class: 'fit', type: 'button', role: 'radio', 'aria-checked': String(state.fit === f.id),
         onclick: () => { if (state.busy||state.refsLoading) return; state.escolhas.fit = true; if (state.fit !== f.id) { state.fit = f.id; ensureFabric(true); } renderAll(); },
-      }, `<span class="fit__preview" aria-hidden="true">${M.shirtSVG({ fit: f.id, side: 'front', fabric: '#EEE9DF', design: null })}</span><span class="fit__name">${f.name}</span><span class="fit__desc">${f.desc}</span>`));
+      }, `<span class="fit__name">${f.name}</span><span class="fit__desc">${f.desc}</span>`));
     });
   }
 
@@ -608,8 +610,10 @@
   // CHAT
   // =====================================================================
   const log = $('#chat-log');
-  const INTRO = 'O que você imagina para a sua estampa? Conte sua ideia, mesmo que ainda esteja no começo.\n\nVou ajudar com poucas perguntas e sugestões. Você pode escrever livremente ou escolher as opções que aparecerem.';
-  const CHIPS = ['Quero uma flor', 'Tenho uma frase para estampar', 'Quero explorar uma ideia'];
+  const INTRO = 'Qual é a ideia da sua estampa? Pode ser só um começo.';
+  // 2026-12-10: fewer words. 'Tenho uma referência' opens the file picker instead of sending text.
+  const CHIPS = ['Tenho uma frase', 'Tenho uma referência', 'Me dê ideias'];
+  const REF_CHIP = 'Tenho uma referência';
 
   function pushMsg(kind, text, prompt) {
     const li = h('li', { class: `msg msg--${kind}` });
@@ -641,7 +645,7 @@
       return;
     }
     const choices=state.history.length?state.suggestions:CHIPS;
-    choices.forEach(c=>el.append(h('button',{class:'chip',type:'button',disabled:state.busy,onclick:()=>send(c)},escHTML(c))));
+    choices.forEach(c=>el.append(h('button',{class:'chip',type:'button',disabled:state.busy,onclick:()=>(!state.history.length&&c===REF_CHIP)?$('#refs-input').click():send(c)},escHTML(c))));
     el.append(h('button',{class:'chip',type:'button',disabled:state.busy,id:'chat-attach-reference',onclick:()=>$('#refs-input').click()},'Anexar referências (opcional)'));
   }
   function resetChat() {
@@ -814,7 +818,7 @@
     if (state.busy || state.refsLoading) return;
     invalidateReview();state.design=null;state.brandVisible=true;state.deleted=null;state.history=[];state.creativeBrief={};state.suggestions=[];state.chatReady=false;state.restoredPrompt=null;
     log.innerHTML='';input.value='';grow();
-    state.fit = DEFAULTS.fit; state.palette = ['offwhite',...DEFAULTS.palette.slice(1)]; state.font = DEFAULTS.font; state.escolhas = { fit: false, cor: false, fonte: false }; state.brand = M.frontBrand();
+    state.fit = DEFAULTS.fit; state.palette = ['offwhite',...DEFAULTS.palette.slice(1)]; state.font = DEFAULTS.font; state.escolhas = { fit: true, cor: true, fonte: false }; state.brand = M.frontBrand();
     viewBack.reset();viewFront.reset();
     state.refs.forEach((r) => URL.revokeObjectURL(r.url)); state.refs = [];
     $('#refs-notes').value = ''; $('#refs-use-colors').checked = true;

@@ -1,4 +1,6 @@
-/* Phones (owners, 2026-12-06): "Estampas da casa" stays open; the other sections of "Sua peça" start folded and open
+/* 2026-12-10 (prévia "loja, não app"): on every screen, Marca na frente, Fonte da escrita, Montar à mão and Referências start folded;
+   Modelagem and the tee colour stay open (css/loja-previa.css).
+   Before: phones (owners, 2026-12-06): "Estampas da casa" stays open; the other sections of "Sua peça" start folded and open
    downwards with a small arrow, so the page reads: tee and its colours, the choices, the chat, the house prints.
    "Referências" stays open too (2026-12-07: "sempre tem que estar aberto").
    Each section gets an arrow button in its heading (the whole heading opens it too). On wider screens the arrows are
@@ -10,7 +12,8 @@
   {nome:'Marca na frente',cab:'#brand-choice > legend',alvo:'#brand-choice'},
   {nome:'Modelagem',cab:'#fit-heading',alvo:'#fit-heading',corpo:'#fits'},
   {nome:'Fonte da escrita',cab:'#font-options > .block__row',alvo:'#font-options'},
-  {nome:'Monte sua estampa',cab:'#manual-tools > .block__title',alvo:'#manual-tools'},
+  {nome:'Montar à mão',cab:'#manual-tools > .block__title',alvo:'#manual-tools'},
+  {nome:'Referências',cab:'#refs-section > .block__row',alvo:'#refs-section'},
  ].map(g=>({...g,cab:$(g.cab),alvo:$(g.alvo),corpo:g.corpo?$(g.corpo):null})).filter(g=>g.cab&&g.alvo);
  function mostrar(g,aberto){g.alvo.classList.toggle('fechada',!aberto);g.botao.setAttribute('aria-expanded',String(aberto));g.botao.setAttribute('aria-label',(aberto?'Fechar: ':'Abrir: ')+g.nome);}
  for(const g of grupos){

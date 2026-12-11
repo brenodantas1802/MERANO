@@ -23,7 +23,8 @@ const LINKS = [
 export function SiteFooter() {
   const pathname = usePathname();
   // No footer on the checkout (2026-11-24, like the Saint Tropez one): its own links sit under the pay button.
-  if (pathname.startsWith("/admin") || pathname.startsWith("/pagamento")) return null;
+  if (pathname.startsWith("/admin") || pathname.startsWith("/pagamento") || pathname.startsWith("/personalizar-estampa")) return null;
+  // The Personalizador fills the screen under the header (2026-12-10): no footer under it, so the page has one scroll.
   // A brass line with the ace in the middle opens the footer (the sea waves that sat here went on 2026-11-17: the
   // owners no longer want sea imagery).
   return <footer className="bg-black text-white">

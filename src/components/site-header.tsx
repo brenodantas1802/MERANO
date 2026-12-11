@@ -226,8 +226,8 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
     </AnimatePresence>, document.body)}
   </header>
   {/* Phones, off the home page: a quiet way back under the bar (owners, 2026-11-23: only the logo led home, and people
-      got lost). The bar itself is full on a phone, so it sits below it and scrolls away with the page. */}
-  {!naInicial && <div className="px-6 md:hidden">
+      got lost). Not on the Personalizador (2026-12-10): it sized the editor 40 px past the screen. The bar itself is full on a phone, so it sits below it and scrolls away with the page. */}
+  {!naInicial && !pathname.startsWith("/personalizar-estampa") && <div className="px-6 md:hidden">
     <Link href="/" className="sans flex min-h-10 w-fit items-center gap-2 pt-1 text-[11px] uppercase tracking-[.15em] text-[var(--muted)] active:text-[var(--ink)]"><ArrowLeft size={14} strokeWidth={1.6} aria-hidden />Voltar para o início</Link>
   </div>}
   </>;

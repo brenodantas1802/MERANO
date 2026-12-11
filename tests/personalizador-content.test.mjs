@@ -7,7 +7,7 @@ const key='test-key-not-a-real-secret';
 const safe={allowed:true,category:'none',containsGarment:false};
 const completion=content=>Response.json({choices:[{message:{content:JSON.stringify(content)}}]});
 const image='data:image/png;base64,aGVsbG8=';
-const request=(path,body)=>new Request('https://loja.test/api/'+path,{method:'POST',headers:{Origin:'https://loja.test','Content-Type':'application/json'},body:JSON.stringify({preferences:{},references:[],...body})});
+const request=(path,body)=>new Request('https://loja.test/api/'+path,{method:'POST',headers:{Origin:'https://loja.test','Content-Type':'application/json'},body:JSON.stringify({preferences:{escolhas:{modelagem:'Regular',corDaCamiseta:'Preto',fonte:'Cormorant'}},references:[],...body})});
 
 test('content review explains every prohibited category and suggests a safe direction', async()=>{
  for(const category of ['hate','sexual','violence','illegal']){

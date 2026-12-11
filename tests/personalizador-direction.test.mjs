@@ -6,7 +6,7 @@ import { handleApi } from '../src/lib/personalizador/worker/api.js';
 const env={OPENROUTER_API_KEY:'test-key-not-a-real-secret'};
 const completion=content=>Response.json({choices:[{message:{content:JSON.stringify(content)}}]});
 const safe={allowed:true,category:'none',containsGarment:false};
-const bodyFor=(messages,extra={})=>new Request('https://loja.test/api/chat',{method:'POST',headers:{Origin:'https://loja.test','Content-Type':'application/json'},body:JSON.stringify({messages,preferences:{malha:'Preto',cores:['#F6F2E6']},references:[],...extra})});
+const bodyFor=(messages,extra={})=>new Request('https://loja.test/api/chat',{method:'POST',headers:{Origin:'https://loja.test','Content-Type':'application/json'},body:JSON.stringify({messages,preferences:{malha:'Preto',cores:['#F6F2E6'],escolhas:{modelagem:'Regular',corDaCamiseta:'Preto',fonte:'Cormorant'}},references:[],...extra})});
 const user=text=>({role:'user',text}),assistant=text=>({role:'assistant',text});
 
 test('mentioning generation in a vague idea does not skip the conversation',()=>{
@@ -99,7 +99,7 @@ test('a horizontal format survives edited review and reaches the image request',
  const review=await initial.json();assert.equal(imagePayload,undefined);
  const req=(path,body)=>new Request('https://loja.test/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({preferences:{},references:[],...body})});
  // Retain the same panel context that the review token signed.
- const context={preferences:{malha:'Preto',cores:['#F6F2E6']},references:[]};
+ const context={preferences:{malha:'Preto',cores:['#F6F2E6'],escolhas:{modelagem:'Regular',corDaCamiseta:'Preto',fonte:'Cormorant'}},references:[]};
  const changed=await handleApi(req('review',{...context,reviewToken:review.reviewToken,draft:{...review.draft,prompt:review.draft.prompt+' Sem objetos.'}}),env,fetcher);
  assert.equal(changed.status,200);const updated=await changed.json();
  const generated=await handleApi(req('generate',{...context,reviewToken:updated.reviewToken,draft:updated.draft,approved:true}),env,fetcher);
