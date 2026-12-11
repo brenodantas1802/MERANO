@@ -19,11 +19,12 @@ function GoogleMark() {
 // Two ways (owners, 2026-12-11: a customer saw "you're signing in to iupzejysivfrcqnzkhrt.supabase.co" on Google's
 // screen and it must not show). The old one sends the customer to Google through Supabase's own address, which is what
 // Google names on its screen. The new one uses Google's sign-in on this site (Google Identity Services): Google names
-// merannoclothing.com.br, and the ID token it returns signs in to Supabase with signInWithIdToken. It needs this site's
-// address in the Google client's "Authorized JavaScript origins" (Google Cloud → Google Auth Platform → Clients), so it
-// stays off until that is done: GOOGLE_NO_SITE. If Google's script can't load, the old button shows instead.
-const GOOGLE_CLIENT_ID = "1090839361160-fra34r5behkcjo0oc49uscggotohnubn.apps.googleusercontent.com";
-export const GOOGLE_NO_SITE = false;
+// merannoclothing.com.br, and the ID token it returns signs in to Supabase with signInWithIdToken. Its client lives in
+// the Google Cloud project "MERANNO login" of the brand's account, with this site (with and without www) in "Authorized
+// JavaScript origins"; Supabase's Google provider lists it after the old client in "Client IDs". If Google's script
+// can't load, or Supabase refuses the token, the old button shows instead. GOOGLE_NO_SITE = false turns it off.
+const GOOGLE_CLIENT_ID = "43502463004-ap2njo76thpcff327t22pe84hej4rqos.apps.googleusercontent.com";
+export const GOOGLE_NO_SITE = true;
 
 type Gis = {
   initialize(config: { client_id: string; callback: (resposta: { credential: string }) => void; nonce: string; ux_mode: "popup"; use_fedcm_for_button?: boolean }): void;
@@ -51,10 +52,9 @@ async function novoNonce() {
   return { bruto, hash: Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("") };
 }
 
-function BotaoGoogleNoSite({ next, quandoFalhar }: { next: string; quandoFalhar: () => void }) {
+function BotaoGoogleNoSite({ next, quandoFalhar }: { next: string; quandoFalhar: (aviso?: string) => void }) {
   const caixa = useRef<HTMLDivElement>(null);
   const [estado, setEstado] = useState<"carregando" | "pronto" | "entrando">("carregando");
-  const [erro, setErro] = useState("");
   useEffect(() => {
     let vivo = true;
     (async () => {
@@ -64,9 +64,9 @@ function BotaoGoogleNoSite({ next, quandoFalhar }: { next: string; quandoFalhar:
         gis.initialize({
           client_id: GOOGLE_CLIENT_ID, nonce: nonce.hash, ux_mode: "popup", use_fedcm_for_button: true,
           callback: async ({ credential }) => {
-            setEstado("entrando"); setErro("");
+            setEstado("entrando");
             const { error } = await createClient().auth.signInWithIdToken({ provider: "google", token: credential, nonce: nonce.bruto });
-            if (error) { setEstado("pronto"); setErro("Não deu para entrar com o Google. Tente de novo."); return; }
+            if (error) { quandoFalhar("Não deu para entrar por aqui. Toque de novo em “Continuar com Google”."); return; }
             window.location.assign(next.startsWith("/") && !next.startsWith("//") ? next : "/conta");
           },
         });
@@ -81,7 +81,6 @@ function BotaoGoogleNoSite({ next, quandoFalhar }: { next: string; quandoFalhar:
   return <div className="w-full">
     <div ref={caixa} className={`flex min-h-[44px] w-full justify-center ${estado === "entrando" ? "pointer-events-none opacity-60" : ""}`} aria-busy={estado !== "pronto"} />
     {estado === "entrando" && <p className="sans mt-2 text-center text-[13px] text-[var(--muted)]">Entrando…</p>}
-    {erro && <p role="alert" className="sans mt-2 text-center text-[13px]">{erro}</p>}
   </div>;
 }
 
@@ -100,8 +99,13 @@ function BotaoGoogleAntigo({ next }: { next: string }) {
 
 export function GoogleButton({ next = "/conta" }: { next?: string }) {
   const [noSite, setNoSite] = useState(GOOGLE_NO_SITE);
-  const voltarAoAntigo = useCallback(() => setNoSite(false), []);
-  return noSite ? <BotaoGoogleNoSite next={next} quandoFalhar={voltarAoAntigo} /> : <BotaoGoogleAntigo next={next} />;
+  const [aviso, setAviso] = useState("");
+  const voltarAoAntigo = useCallback((motivo?: string) => { setNoSite(false); setAviso(motivo ?? ""); }, []);
+  if (noSite) return <BotaoGoogleNoSite next={next} quandoFalhar={voltarAoAntigo} />;
+  return <div className="w-full">
+    <BotaoGoogleAntigo next={next} />
+    {aviso && <p role="alert" className="sans mt-2 text-center text-[13px]">{aviso}</p>}
+  </div>;
 }
 
 export function SignOutButton({ className = "" }: { className?: string }) {
