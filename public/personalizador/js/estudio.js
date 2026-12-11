@@ -97,5 +97,10 @@
   document.addEventListener('meranno:change', paint);
   document.addEventListener('click', () => setTimeout(paint, 0));
   paint();
+  // The site's light or dark theme (html[data-tema] on the page around this frame, lib/tema).
+  try {
+    const top = window.parent.document.documentElement, copy = () => { if (top.dataset.tema) document.documentElement.dataset.tema = top.dataset.tema; else delete document.documentElement.dataset.tema; };
+    copy(); new MutationObserver(copy).observe(top, { attributes: true, attributeFilter: ['data-tema'] });
+  } catch { /* another origin: keep light */ }
   document.body.classList.add('es-pronto');
 })();
