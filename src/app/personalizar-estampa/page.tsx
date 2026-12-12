@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import { acessoAtual } from "@/lib/personalizador-acesso-servidor";
 import { acessoRestrito } from "@/lib/personalizador-acesso";
 import { PersonalizadorAbertura } from "./personalizador-abertura";
+import { PersonalizadorManutencao } from "./personalizador-manutencao";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,14 @@ export const metadata: Metadata = {
 // The countdown starts from the server clock (the page is rendered on every request).
 const horaDoServidor = () => Date.now();
 
+// Owners, 2026-12-12: PERSONALIZADOR_MANUTENCAO=1 pauses the Personalizador (only this page) while the new one goes in.
+const emManutencao = () => process.env.PERSONALIZADOR_MANUTENCAO === "1";
+
 export default async function PersonalizadorPage() {
+  if (emManutencao()) return <main>
+    <SiteHeader />
+    <PersonalizadorManutencao />
+  </main>;
   const acesso = await acessoAtual();
   return <main>
     <SiteHeader />
