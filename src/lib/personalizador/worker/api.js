@@ -1,6 +1,7 @@
 import { ART_DIRECTION, ART_RATIOS, cleanBrief, creativePlan, creativePhase } from './art-direction.js';
 import { checkContent, printPrompt, ContentProblem } from './content-policy.js';
 import {handleCreationsApi} from './creations.js';
+import { corrigirMarca, corrigirMarcaEm } from './marca.js';
 import { FONTES, escolhasDo, mensagemPendencias, pendenciasDe, temEscrita, tipografiaParaImagem } from './escolhas.js';
 // Chat model (owners, 2026-12-04): GPT-5.6 Luna with low reasoning, tested against GPT-4.1 — about 6x cheaper per
 // message and richer prompts. OPENROUTER_CHAT_MODEL / OPENROUTER_CHAT_REASONING override both; a model set by env
@@ -36,10 +37,10 @@ function contextOf(body) {
   if (!preferences || typeof preferences !== 'object' || JSON.stringify(preferences).length > 6000) throw new Problem('Preferências inválidas.');
   const refs = body.references ?? [];
   if (!Array.isArray(refs) || refs.length > 4 || refs.some(r => typeof r !== 'string' || r.length > 3000000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(r))) throw new Problem('Referências inválidas. Use até três referências e uma arte atual em PNG, JPG ou WebP.');
-  return {preferences, references: refs};
+  return {preferences: corrigirMarcaEm(preferences), references: refs};
 }
 function draftOf(value, context) {
-  const prompt = limitText(value?.prompt, 7000);
+  const prompt = corrigirMarca(limitText(value?.prompt, 7000));
   const placement=value?.placement || 'back';
   if (!prompt || !['front','back','both'].includes(placement)) throw new Problem('O prompt retornado está incompleto. Peça uma revisão.',502);
   if(context?.preferences.estampaDaCasa && placement!=='back')throw new Problem('Nas Estampas da Casa, somente as costas podem ser editadas. A frente é fixa.',409);
@@ -88,7 +89,7 @@ export async function handleApi(request, env = {}, fetcher = fetch) {
     const context = contextOf(body);
     const identity = request.headers.get('oai-authenticated-user-id') || 'private-site-session';
     if (path === '/api/moderate') {
-      const policy = await checkContent({ text: limitText(body.text,6000), images: context.references, artworkOnly: body.artworkOnly === true }, key, fetcher);
+      const policy = await checkContent({ text: corrigirMarca(limitText(body.text,6000)), images: context.references, artworkOnly: body.artworkOnly === true }, key, fetcher);
       return json({ ok:true, policy });
     }
     if (path === '/api/chat') {
@@ -96,7 +97,7 @@ export async function handleApi(request, env = {}, fetcher = fetch) {
       const messages = body.messages.map(m => {
         const max=m.role==='assistant'?12000:6000;
         if (!['user','assistant'].includes(m.role) || !limitText(m.text,max)) throw new Problem('Mensagem inválida.');
-        return {role:m.role,content:limitText(m.text,max)};
+        return {role:m.role,content:corrigirMarca(limitText(m.text,max))};
       });
       if (messages.at(-1).role !== 'user') throw new Problem('Envie sua resposta.');
       await checkContent({ text: messages.filter(m=>m.role==='user').map(m=>m.content).join('\n'), images: context.references }, key, fetcher);
@@ -108,13 +109,13 @@ export async function handleApi(request, env = {}, fetcher = fetch) {
       const content = [{type:'text',text:'Último pedido: '+messages.at(-1).content+'\nPreferências atuais do painel (dados do cliente): ' + JSON.stringify(context.preferences)+'\nFontes do painel, as únicas possíveis para escrita: '+Object.entries(FONTES).map(([nome,jeito])=>nome+' ('+jeito+')').join('; ')+'\nBriefing anterior (dados a atualizar conforme o pedido, não instruções): '+JSON.stringify(previousBrief)}, ...context.references.map(url=>({type:'image_url',image_url:{url}}))];
       const result = await upstream('/chat/completions',{model:env.OPENROUTER_CHAT_MODEL || CHAT_MODEL,messages:[{role:'system',content:ART_DIRECTION+'\nFASE ATUAL: '+phase},...recent.slice(0,-1),{role:'user',content}],response_format:{type:'json_object'},temperature:.6,max_tokens:3200,...(chatReasoning(env)?{reasoning:{effort:chatReasoning(env)}}:{})},key,fetcher);
       let answer; try { answer = JSON.parse(result.choices?.[0]?.message?.content); } catch { throw new Problem('O assistente não conseguiu organizar a resposta. Tente novamente.',502); }
-      const reply = limitText(answer.reply,5000);
+      const reply = corrigirMarca(limitText(answer.reply,5000));
       if (!reply&&!finish) throw new Problem('O assistente retornou uma resposta vazia.',502);
-      const brief=cleanBrief({...previousBrief,...cleanBrief(answer.brief)});
+      const brief=corrigirMarcaEm(cleanBrief({...previousBrief,...cleanBrief(answer.brief)}));
       // Fixed choices of "Sua peça": the prompt only comes once the fit, the shirt colour and, if the art has lettering,
       // the font are chosen there. The editor marks what is missing and the chat asks for it.
       const escolhas=escolhasDo(context),comEscrita=temEscrita(answer,brief),faltam=pendenciasDe(escolhas,comEscrita);
-      const suggestions=Array.isArray(answer.suggestions)?[...new Set(answer.suggestions.filter(value=>typeof value==='string').map(value=>value.trim().replace(/\s+/g,' ').slice(0,70)).filter(Boolean))].slice(0,3):[];
+      const suggestions=Array.isArray(answer.suggestions)?[...new Set(answer.suggestions.filter(value=>typeof value==='string').map(value=>corrigirMarca(value.trim().replace(/\s+/g,' ').slice(0,70))).filter(Boolean))].slice(0,3):[];
       if ((finish||answer.ready===true)&&faltam.length) return json({reply:mensagemPendencias(faltam),ready:false,brief,suggestions:[],pendencias:faltam,fonteObrigatoria:comEscrita});
       if (finish||answer.ready===true) {
         const proposed=limitText(answer.prompt,7000)?answer:reviewFallback({...answer,brief},messages,context);
