@@ -6,7 +6,7 @@
   let sequence = 0;
   // Shared camera scale, with fit-specific physical proportions and aligned collars.
   const GARMENTS = {
-    regular: { sx: .43, sy: .27897, top: 67, back: [129, 96, 142, 170.4], front: [218, 101, 62, 31] },
+    regular: { sx: .43, sy: .33, top: 67, back: [129, 96, 142, 170.4], front: [218, 101, 62, 31] },
     oversized: { sx: .49, sy: .38564, top: 92, back: [120, 100, 160, 192], front: [220, 109, 66, 33] },
     boxy: { sx: .49, sy: .42523, top: 187, back: [126, 94, 148, 177.6], front: [220, 101, 64, 32] },
   };
@@ -41,12 +41,15 @@
   const AREA_TOPO = { back: 9, front: 10 };
   for (const [key, garment] of Object.entries(GARMENTS)) {
     const foto = FOTO[key], medida = MEDIDA_M[key];
+    // Owners, 2026-12-15 ("muito achatada"): the regular tee is drawn a little taller than its exact proportion, and
+    // every tee is centred in the 400 × 414 frame instead of pinned to the top.
+    garment.y0 = Math.round((414 - (Math.max(foto.front.barra, foto.back.barra) - garment.top) * garment.sy) / 2);
     garment.cm = (foto.front.peito + foto.back.peito) / 2 * garment.sx / medida.peito;
     garment.cmAltura = (foto.front.barra - foto.front.topo + foto.back.barra - foto.back.topo) / 2 * garment.sy / medida.comprimento;
     garment.areas = {};
     for (const side of ['front', 'back']) {
       const f = foto[side];
-      const topo = 32 + (f.topo - garment.top) * garment.sy + (side === 'back' ? f.costura * garment.sy : 0);
+      const topo = garment.y0 + (f.topo - garment.top) * garment.sy + (side === 'back' ? f.costura * garment.sy : 0);
       garment.areas[side] = [200 + (f.centro - 384) * garment.sx - 18 * garment.cm, topo + AREA_TOPO[side] * garment.cmAltura, 36 * garment.cm, 45 * garment.cm];
     }
     garment.back = garment.areas.back;
@@ -65,7 +68,7 @@
     const asset = `assets/garments/${key}-v2.webp`;
     const sourceX = back ? -768 : 0;
     const x = 200 - 384 * garment.sx;
-    const y = 32 - garment.top * garment.sy;
+    const y = garment.y0 - garment.top * garment.sy;
     let [px, py, pw, ph] = design?.aiImage && !back ? [130, 115, 140, 168] : garment[back ? 'back' : 'front'];
     const dims=design?.artDimensions?MerannoLayout.dimensions(design.artDimensions):{width:300,height:360};
     let artView=[0,0,dims.width,dims.height],clip=[px-24,py-24,pw+48,ph+48];
