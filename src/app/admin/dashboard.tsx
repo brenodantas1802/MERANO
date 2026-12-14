@@ -26,7 +26,7 @@ export type CriacaoAdmin = {
   status: string;
   tamanho: string;
   painel: { fit?: string; modelagem?: string; paleta?: string[]; fonte?: string; fabric?: string; fabricName?: string; fitName?: string; marca?: boolean; marcaDescricao?: string; posicao?: string; colecao?: string };
-  ficha: { revisao?: {automatica?:string;humana?:string;responsavel?:string;data?:string;motivo?:string}; ideia?: string; texto?: string; assinatura?: string; producao?: { areaTopoCm?: { back: number; front: number }; layouts?:Partial<Record<"front"|"back"|"brand",{widthCM:number;heightCM?:number;offsetXCM:number;offsetYCM:number}>>; id?: string; arteCm?: { largura: number; altura: number }; artePx?: { largura: number; altura: number }; arteOriginal?: boolean; marcaCm?: number | null; layout?: { offsetXCM?: number; offsetYCM?: number } | null } };
+  ficha: { revisao?: {automatica?:string;humana?:string;responsavel?:string;data?:string;motivo?:string}; ideia?: string; texto?: string; assinatura?: string; producao?: { areaTopoCm?: { back: number; front: number }; referenciaCostas?: "costura"; layouts?:Partial<Record<"front"|"back"|"brand",{widthCM:number;heightCM?:number;offsetXCM:number;offsetYCM:number}>>; id?: string; arteCm?: { largura: number; altura: number }; artePx?: { largura: number; altura: number }; arteOriginal?: boolean; marcaCm?: number | null; layout?: { offsetXCM?: number; offsetYCM?: number } | null } };
   prompt: string | null;
   arte_path: string;
   arte_url: string | null;
@@ -49,7 +49,7 @@ function naCamiseta(c: CriacaoAdmin) {
   if (!p?.areaTopoCm || !p.layouts || (corte !== "regular" && corte !== "oversized" && corte !== "boxy")) return null;
   const posicao = c.painel.posicao ?? "back", usadas = { back: posicao !== "front", front: posicao !== "back", brand: c.painel.marca !== false };
   const layouts = Object.fromEntries(Object.entries(p.layouts).filter(([parte, l]) => l && l.heightCM != null && usadas[parte as keyof typeof usadas]));
-  return medidasNaCamiseta(corte as Corte, c.tamanho, layouts as Parameters<typeof medidasNaCamiseta>[2], p.areaTopoCm);
+  return medidasNaCamiseta(corte as Corte, c.tamanho, layouts as Parameters<typeof medidasNaCamiseta>[2], p.areaTopoCm, p.referenciaCostas);
 }
 
 // Prints made in the Personalizador. `null` means the secret key isn't configured, so the list can't be read here.
@@ -84,7 +84,7 @@ function Criacoes({ criacoes }: { criacoes: CriacaoAdmin[] | null }) {
               {c.painel.marcaDescricao && <p>Marca no peito: {c.painel.marcaDescricao}</p>}
               {producao?.arteCm && <p>Arte {cm(producao.arteCm.largura)} × {cm(producao.arteCm.altura)} cm{producao.marcaCm ? ` · marca ${cm(producao.marcaCm)} cm` : ""}{producao.layout?.offsetYCM != null ? ` · ${cm(producao.layout.offsetYCM)} cm do topo da área` : ""}</p>}
               {producao?.layouts&&Object.entries(producao.layouts).map(([side,layout])=>layout&&<p key={side}>{({front:"Frente",back:"Costas",brand:"Marca frontal"} as Record<string,string>)[side]}: {cm(layout.widthCM)} cm de largura · {cm(layout.offsetXCM)} cm do centro · {cm(layout.offsetYCM)} cm do topo.</p>)}
-              {medidas && <div className="mt-1 border-l-2 border-[var(--latao)] pl-2"><p className="font-semibold">Na camiseta · tamanho {medidas.tamanho}{medidas.estimado ? " (fora da tabela da Remix: medidas do M)" : ""}</p>{medidas.partes.map((m) => <p key={m.parte}>{descreverMedidas(m)}</p>)}</div>}
+              {medidas && <div className="mt-1 border-l-2 border-[var(--latao)] pl-2"><p className="font-semibold">Na camiseta · tamanho {medidas.tamanho}{medidas.estimado ? " (fora da tabela da Remix: medidas do M)" : ""}</p>{medidas.partes.map((m) => <p key={m.parte}>{descreverMedidas(m, producao?.referenciaCostas)}</p>)}</div>}
               {producao?.arteOriginal && <p className="text-[var(--vinho)]">Arte na resolução original (grande demais a 300 DPI): ampliar na confecção para o tamanho acima.</p>}
               {producao?.id && <p className="text-[var(--muted)]">Ficha {producao.id}</p>}
               <RevisaoEstampa id={c.id} status={c.status} revisao={c.ficha.revisao} />

@@ -6,9 +6,9 @@
   let sequence = 0;
   // Shared camera scale, with fit-specific physical proportions and aligned collars.
   const GARMENTS = {
-    regular: { sx: .43, sy: .35, top: 67, back: [129, 96, 142, 170.4], front: [218, 101, 62, 31] },
-    oversized: { sx: .49, sy: .38, top: 92, back: [120, 100, 160, 192], front: [220, 109, 66, 33] },
-    boxy: { sx: .49, sy: .46, top: 187, back: [126, 94, 148, 177.6], front: [220, 101, 64, 32] },
+    regular: { sx: .43, sy: .27897, top: 67, back: [129, 96, 142, 170.4], front: [218, 101, 62, 31] },
+    oversized: { sx: .49, sy: .38564, top: 92, back: [120, 100, 160, 192], front: [220, 109, 66, 33] },
+    boxy: { sx: .49, sy: .42523, top: 187, back: [126, 94, 148, 177.6], front: [220, 101, 64, 32] },
   };
   function tintTable(channel) {
     const c = channel / 255;
@@ -24,16 +24,21 @@
   // it; run it again when a photo changes): the centre line, the top of the collar, the chest just under the sleeves
   // and the hem. MEDIDA_M is the Remix size M of that cut (remixondemand.com/catalogo, read 2026-12-07; the same chart
   // is in src/lib/personalizador/medidas-camiseta.ts). The photo is drawn sx wide and sy tall per pixel, so a
-  // centimetre across the chest is `cm` SVG units and a centimetre down the tee `cmAltura` (the two match once the
-  // photos have the Remix proportions; until then the print keeps its own proportions and only its depth uses cmAltura).
-  // The print area, 36 × 45 cm, is centred on the tee and starts AREA_TOPO cm under the top of the collar.
+  // centimetre across the chest is `cm` SVG units and a centimetre down the tee `cmAltura` (the two match since
+  // 2026-12-14: sy below draws each photo in the proportions of its size M).
+  // The print area, 36 × 45 cm, is centred on the tee. On the back it starts 9 cm under the lower seam of the collar,
+  // as the Remix prints (Orientações finais, Nov 2026); `costura` is that seam, in pixels under the top of the collar.
+  // On the front it starts AREA_TOPO.front cm under the top of the shoulder by the collar.
+  // Owners, 2026-12-14 ("ela fica pequena na camiseta"): the chest is the body's width just under the sleeves (it was
+  // the narrowest row of the body, up to 16 % less), and sy draws each photo in the real proportions of its size M, so a
+  // centimetre is the same across and down the tee.
   const FOTO = {
-    regular: { front: { centro: 395, topo: 67, peito: 417, barra: 959 }, back: { centro: 372.5, topo: 73, peito: 409, barra: 958 } },
-    oversized: { front: { centro: 388.5, topo: 92, peito: 422, barra: 943 }, back: { centro: 375, topo: 95, peito: 425, barra: 942 } },
-    boxy: { front: { centro: 385.5, topo: 187, peito: 428, barra: 834 }, back: { centro: 372, topo: 188, peito: 424, barra: 833 } },
+    regular: { front: { centro: 395, topo: 67, peito: 423, barra: 959 }, back: { centro: 372.5, topo: 73, peito: 414, barra: 958, costura: 36 } },
+    oversized: { front: { centro: 388.5, topo: 92, peito: 500, barra: 943 }, back: { centro: 375, topo: 95, peito: 500, barra: 942, costura: 38 } },
+    boxy: { front: { centro: 385.5, topo: 187, peito: 492, barra: 834 }, back: { centro: 372, topo: 188, peito: 483, barra: 833, costura: 40 } },
   };
   const MEDIDA_M = { regular: { peito: 53, comprimento: 73 }, oversized: { peito: 55, comprimento: 73.5 }, boxy: { peito: 60, comprimento: 69 } };
-  const AREA_TOPO = { back: 8, front: 10 };
+  const AREA_TOPO = { back: 9, front: 10 };
   for (const [key, garment] of Object.entries(GARMENTS)) {
     const foto = FOTO[key], medida = MEDIDA_M[key];
     garment.cm = (foto.front.peito + foto.back.peito) / 2 * garment.sx / medida.peito;
@@ -41,7 +46,8 @@
     garment.areas = {};
     for (const side of ['front', 'back']) {
       const f = foto[side];
-      garment.areas[side] = [200 + (f.centro - 384) * garment.sx - 18 * garment.cm, 32 + (f.topo - garment.top) * garment.sy + AREA_TOPO[side] * garment.cmAltura, 36 * garment.cm, 45 * garment.cm];
+      const topo = 32 + (f.topo - garment.top) * garment.sy + (side === 'back' ? f.costura * garment.sy : 0);
+      garment.areas[side] = [200 + (f.centro - 384) * garment.sx - 18 * garment.cm, topo + AREA_TOPO[side] * garment.cmAltura, 36 * garment.cm, 45 * garment.cm];
     }
     garment.back = garment.areas.back;
   }
@@ -220,10 +226,10 @@
     const x = layout.offsetXCM, back = side === 'back';
     return {
       horizontal: Math.abs(x) < 0.05 ? 'no centro' : `${cm(Math.abs(x))} à ${x > 0 ? 'direita' : 'esquerda'} do centro`,
-      vertical: `topo a ${cm(AREA_TOPO[back ? 'back' : 'front'] + layout.offsetYCM)} ${back ? 'da gola' : 'do ombro'}`,
+      vertical: `topo a ${cm(AREA_TOPO[back ? 'back' : 'front'] + layout.offsetYCM)} ${back ? 'da costura da gola' : 'do ombro'}`,
     };
   };
-  // One line for the editor: "18 × 19,1 cm · 6 cm à esquerda do centro · topo a 12 cm da gola".
+  // One line for the editor: "18 × 19,1 cm · 6 cm à esquerda do centro · topo a 12 cm da costura da gola".
   M.measuresText = (layout, side) => {
     const n = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }), place = M.describePlace(layout, side);
     return `${n(layout.widthCM)} × ${n(layout.heightCM)} cm · ${place.horizontal} · ${place.vertical}`;

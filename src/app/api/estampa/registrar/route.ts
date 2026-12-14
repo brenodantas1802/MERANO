@@ -109,7 +109,7 @@ const registroSchema = z.object({
   producao: z.object({
     id: texto(20),
     arteCm: z.object({ largura: z.number().positive().max(36), altura: z.number().positive().max(45.01) }),
-    // The Remix takes at most 4200 × 5300 px at 300 DPI; the Personalizador never makes a bigger file.
+    // The Remix takes at most 36 × 45 cm at 300 DPI (4252 × 5315 px); the Personalizador never makes a bigger file.
     artePx: z.object({ largura: z.number().int().positive().max(ARQUIVO_REMIX.larguraPx), altura: z.number().int().positive().max(ARQUIVO_REMIX.alturaPx) }),
     arteOriginal: z.boolean(),
     marcaCm: z.number().positive().max(36).nullable(),
@@ -118,6 +118,8 @@ const registroSchema = z.object({
     // How far under the collar the 36 × 45 cm area starts (garments.js AREA_TOPO, since 2026-12-07): with it the panel
     // turns the layouts into cm on the real tee (lib/personalizador/medidas-camiseta).
     areaTopoCm: z.object({ back: z.number().min(0).max(30), front: z.number().min(0).max(30) }).optional(),
+    // Since 2026-12-14 the back area counts from the lower seam of the collar (lib/personalizador/medidas-camiseta).
+    referenciaCostas: z.enum(["costura"]).optional(),
   }),
 });
 

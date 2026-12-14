@@ -15,12 +15,17 @@ export const TABELA_REMIX: Record<Corte, Record<string, Linha>> = {
   oversized: { P: { peito: 52, comprimento: 70.5 }, M: { peito: 55, comprimento: 73.5 }, G: { peito: 58, comprimento: 76.5 }, GG: { peito: 61, comprimento: 79.5 }, XXG: { peito: 64, comprimento: 82.5 } },
   boxy: { P: { peito: 57, comprimento: 66 }, M: { peito: 60, comprimento: 69 }, G: { peito: 63, comprimento: 72 }, GG: { peito: 66, comprimento: 75 }, XXG: { peito: 69, comprimento: 78 } },
 };
-// Keep in step with AREA_TOPO in public/personalizador/js/garments.js (a test checks it).
-export const AREA_TOPO_CM = { back: 8, front: 10 } as const;
-// The Remix takes a file up to 4200 × 5300 px at 300 DPI (owners, 2026-12-07), so a print is at most 35.56 × 44.87 cm.
-// Keep in step with FILE in public/personalizador/js/layout.js (a test checks it).
-export const ARQUIVO_REMIX = { dpi: 300, larguraPx: 4200, alturaPx: 5300 } as const;
-const MAXIMO = { largura: ARQUIVO_REMIX.larguraPx / ARQUIVO_REMIX.dpi * 2.54, altura: ARQUIVO_REMIX.alturaPx / ARQUIVO_REMIX.dpi * 2.54 };
+// Keep in step with AREA_TOPO in public/personalizador/js/garments.js (a test checks it). Since 2026-12-14 the back
+// counts from the lower seam of the collar, as the Remix does (9 cm in every size); prints sent before carry their own
+// areaTopoCm, counted from the top of the collar (8 cm).
+export const AREA_TOPO_CM = { back: 9, front: 10 } as const;
+// "costura": the back area's top counts from the lower seam of the back collar and stays the same in every size.
+export type ReferenciaCostas = "costura" | undefined;
+// The Remix prints up to 36 × 45 cm at 300 DPI (Orientações finais, Nov 2026; owners, 2026-12-14): a file up to
+// 4252 × 5315 px. Keep in step with FILE in public/personalizador/js/layout.js (a test checks it).
+export const ARQUIVO_REMIX = { dpi: 300, larguraPx: 4252, alturaPx: 5315 } as const;
+export const LIMITE_REMIX_CM = { largura: 36, altura: 45 } as const;
+const MAXIMO = LIMITE_REMIX_CM;
 
 export type LayoutCm = { widthCM: number; heightCM: number; offsetXCM: number; offsetYCM: number };
 export type Parte = "back" | "front" | "brand";
@@ -45,7 +50,7 @@ function linha(corte: Corte, tamanho: string): { linha: Linha; estimado: boolean
 
 const umaCasa = (n: number) => Math.round(n * 10) / 10;
 
-export function medidasNaCamiseta(corte: Corte, tamanho: string, layouts: Partial<Record<Parte, LayoutCm>>, areaTopo: { back: number; front: number } = AREA_TOPO_CM) {
+export function medidasNaCamiseta(corte: Corte, tamanho: string, layouts: Partial<Record<Parte, LayoutCm>>, areaTopo: { back: number; front: number } = { back: 8, front: 10 }, referencia?: ReferenciaCostas) {
   const m = TABELA_REMIX[corte].M, { linha: t, estimado } = linha(corte, tamanho);
   const kx = t.peito / m.peito, ky = t.comprimento / m.comprimento;
   const partes: MedidaParte[] = [];
@@ -59,7 +64,7 @@ export function medidasNaCamiseta(corte: Corte, tamanho: string, layouts: Partia
     const centro = l.offsetXCM * kx;
     // On the back, + is the right of the picture, which is the wearer's right; on the front it is the wearer's left.
     const ladoDe: MedidaParte["lado"] = Math.abs(centro) < 0.25 ? "meio" : (centro > 0) === (lado === "back") ? "direita" : "esquerda";
-    partes.push({ parte, largura: umaCasa(largura), altura: umaCasa(altura), topo: umaCasa((areaTopo[lado] + l.offsetYCM) * ky), centro: umaCasa(Math.abs(centro)), lado: ladoDe, limitada: teto < 1 });
+    partes.push({ parte, largura: umaCasa(largura), altura: umaCasa(altura), topo: umaCasa(lado === "back" && referencia === "costura" ? areaTopo.back + l.offsetYCM * ky : (areaTopo[lado] + l.offsetYCM) * ky), centro: umaCasa(Math.abs(centro)), lado: ladoDe, limitada: teto < 1 });
   }
   return { tamanho, estimado, partes };
 }
@@ -68,8 +73,8 @@ const NOMES: Record<Parte, string> = { back: "Costas", front: "Frente", brand: "
 const cm = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 // One line per print, for the team: "Costas: 29,6 × 34,9 cm · topo a 12,1 cm da gola · no meio".
-export function descreverMedidas(medida: MedidaParte) {
-  const de = medida.parte === "back" ? "da gola" : "do ombro, junto à gola";
+export function descreverMedidas(medida: MedidaParte, referencia?: ReferenciaCostas) {
+  const de = medida.parte === "back" ? (referencia === "costura" ? "abaixo da costura inferior da gola" : "da gola") : "do ombro, junto à gola";
   const onde = medida.lado === "meio" ? "no meio" : `centro a ${cm(medida.centro)} cm à ${medida.lado} de quem veste`;
   return `${NOMES[medida.parte]}: ${cm(medida.largura)} × ${cm(medida.altura)} cm · topo a ${cm(medida.topo)} cm ${de} · ${onde}${medida.limitada ? ` (no limite da Remix, ${cm(MAXIMO.largura)} × ${cm(MAXIMO.altura)} cm)` : ""}`;
 }
