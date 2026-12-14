@@ -858,7 +858,7 @@
     // The plain back: the print comes off (undo brings it back), the front keeps the MERANNO mark, as always.
     semEstampa(){
       if(state.busy||state.refsLoading)return false;
-      if(state.design){state.deleted={design:structuredClone(state.design),brandVisible:state.brandVisible};invalidateReview();state.restoredPrompt=null;state.design=null;document.querySelectorAll('.art-download,.art-adjust').forEach(el=>el.remove());}
+      if(state.design){state.deleted={design:structuredClone(state.design),brandVisible:state.brandVisible};invalidateReview();state.restoredPrompt=null;state.design=null;document.querySelectorAll('.art-download,.art-adjust,.art-comprar').forEach(el=>el.remove());}
       state.semEstampa=true;state.brandVisible=true;state.editPart='back';
       renderShirts();return true;
     },
