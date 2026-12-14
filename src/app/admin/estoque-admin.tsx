@@ -2,11 +2,13 @@
 
 import { useActionState, useMemo } from "react";
 import { PECAS_ESTOQUE, TAMANHOS_ESTOQUE, TIPOS_MOVIMENTO, resumoEstoque, type LinhaEstoque, type Movimento } from "@/lib/estoque";
+import type { Contadores } from "@/lib/contadores-personalizadas";
+import { ContadoresPersonalizadas } from "./contadores-personalizadas";
 import { ajustarEstoque, type RespostaEstoque } from "./estoque-acoes";
 
 // The Estoque tab (owners, 2026-12-14): the balance of each tee per size, from the 13/12 count, the sales and returns the
 // site writes by itself (lib/estoque), and the owners' adjustments. Read in page.tsx.
-export type EstoqueDados = { movimentos: Movimento[] | null; reservas: { productId: string | null; tamanho: string; quantidade: number }[] };
+export type EstoqueDados = { personalizadas: Contadores; movimentos: Movimento[] | null; reservas: { productId: string | null; tamanho: string; quantidade: number }[] };
 
 const campo = "mt-1.5 block h-10 w-full rounded-[12px] border border-[var(--line)] bg-[var(--campo)] px-3 text-[14px] outline-none focus:border-[var(--vinho)]/60";
 const cor = (l: LinhaEstoque) => l.alerta === "zerado" ? "text-[var(--perda)]" : l.alerta === "baixo" ? "text-[#B7791F]" : "";
@@ -26,9 +28,11 @@ function Ajuste() {
   </form>;
 }
 
-export function EstoqueAdmin({ movimentos, reservas }: EstoqueDados) {
+export function EstoqueAdmin({ movimentos, reservas, personalizadas }: EstoqueDados) {
   const resumo = useMemo(() => resumoEstoque(movimentos ?? [], reservas), [movimentos, reservas]);
-  if (movimentos === null) return <p className="text-sm text-[var(--muted)]">O estoque ainda não está ligado: falta aplicar a migração <code>20261214_estoque_movimentos.sql</code> no Supabase.</p>;
+  // Personalised tees are made on demand: no balance, just the counters, apart from the ready ones.
+  const secaoPersonalizadas = <section className="space-y-3"><p className="adm-rotulo">Personalizadas · sob demanda, sem saldo</p><ContadoresPersonalizadas contadores={personalizadas} /></section>;
+  if (movimentos === null) return <div className="space-y-6">{secaoPersonalizadas}<p className="text-sm text-[var(--muted)]">O estoque ainda não está ligado: falta aplicar a migração <code>20261214_estoque_movimentos.sql</code> no Supabase.</p></div>;
   const zerados = resumo.linhas.filter((l) => l.alerta === "zerado" && l.tamanho !== "GG" && l.peca !== "vodka-friends");
   const baixos = resumo.linhas.filter((l) => l.alerta === "baixo");
   const historico = [...movimentos].sort((a, b) => Date.parse(b.criado_em ?? "") - Date.parse(a.criado_em ?? "")).slice(0, 60);
@@ -56,6 +60,8 @@ export function EstoqueAdmin({ movimentos, reservas }: EstoqueDados) {
         <tfoot><tr className="border-t-2 border-[var(--ink)] font-semibold"><td className="py-2.5">Total</td>{TAMANHOS_ESTOQUE.map((t) => <td key={t} className="py-2.5 text-right">{resumo.soma("saldo", (l) => l.tamanho === t)}</td>)}<td className="py-2.5 text-right">{resumo.soma("saldo")}</td></tr></tfoot>
       </table>
     </div>
+
+    {secaoPersonalizadas}
 
     <details className="rounded-[20px] border border-[var(--line)] p-5">
       <summary className="cursor-pointer text-[13px] font-medium">Conta completa por tamanho (produção, contagem, vendidas, voltaram, ajustes, saldo)</summary>

@@ -19,6 +19,8 @@ import { ContasAdmin, type Admins, type Conta } from "./contas-admin";
 import { PrecosAdmin, type PrecoAdmin } from "./precos-admin";
 import { LimitesAdmin, type LimitesAdminDados } from "./limites-admin";
 import { EstoqueAdmin, type EstoqueDados } from "./estoque-admin";
+import { ContadoresPersonalizadas } from "./contadores-personalizadas";
+import type { Contadores } from "@/lib/contadores-personalizadas";
 import type { Pedido } from "@/lib/pedidos";
 import { descreverMedidas, medidasNaCamiseta, type Corte } from "@/lib/personalizador/medidas-camiseta";
 
@@ -57,9 +59,10 @@ function naCamiseta(c: CriacaoAdmin) {
 // Since 2026-12-05 every print is sent for validation first ("Esperando validação", listed first, oldest on top): the
 // team approves or refuses it by hand, and only approved ones can be bought, from the customer's Minha conta.
 // "Pedida" ones are in an order. "No carrinho" is the old flow (a cart before validation existed).
-function Criacoes({ criacoes }: { criacoes: CriacaoAdmin[] | null }) {
+function Criacoes({ criacoes, contadores }: { criacoes: CriacaoAdmin[] | null; contadores: Contadores }) {
   const pendentes = criacoes?.filter((c) => c.status === "em_validacao").length ?? 0;
   return <section>
+    <div className="sans mb-6"><ContadoresPersonalizadas contadores={contadores} /></div>
     {pendentes > 0 && <p className="sans mb-4 inline-block rounded-full bg-[var(--vinho)] px-4 py-2 text-[13px] text-white">{pendentes === 1 ? "1 estampa esperando" : `${pendentes} estampas esperando`} a validação da equipe</p>}
     <p className="sans max-w-2xl text-sm text-[var(--muted)]">Cada estampa enviada pelo Personalizador espera a equipe conferir à mão (o cliente vê “em até 24 a 48 horas”). Aprovada, ela aparece em Minha conta do cliente, pronta para comprar; recusada ou com alteração pedida, o motivo fica só para a equipe, no histórico. Os arquivos para a confecção: arte em PNG a 300 DPI no tamanho da ficha, marca do peito e mockups só de referência. Envie os PNGs como documento no WhatsApp, nunca como foto.</p>
     {criacoes === null ? <p className="sans mt-8 max-w-2xl text-sm text-[var(--muted)]">Para ver as estampas aqui, cadastre a variável <code>SUPABASE_SECRET_KEY</code> (chave secreta do Supabase) na Vercel. Enquanto isso, elas ficam no Supabase: tabela <code>criacoes_estampa</code> e pasta <code>estampas</code> no Storage.</p>
@@ -204,7 +207,7 @@ const TEXTOS: Partial<Record<Vista, string>> = {
 
 export type Financeiro = { resumo: ResumoFinanceiro; config: ConfigFinanceira; despesas: Despesa[]; disponivel: boolean };
 
-export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criacoes, cupons, origem, siteFechado, abreEm, financeiro, contas, precos, limites, admins, cofre, agora, estoque }: { estoque: EstoqueDados; email: string; pedidos: Pedido[] | null; listaPreVenda: ListaPreVenda; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; origem: string; siteFechado: boolean; abreEm: string | null; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; limites: LimitesAdminDados; admins: Admins; cofre: EntradaCofre[] | null; agora: string }) {
+export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criacoes, cupons, origem, siteFechado, abreEm, financeiro, contas, precos, limites, admins, cofre, agora, estoque, personalizadas }: { estoque: Omit<EstoqueDados, "personalizadas">; personalizadas: Contadores; email: string; pedidos: Pedido[] | null; listaPreVenda: ListaPreVenda; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; origem: string; siteFechado: boolean; abreEm: string | null; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; limites: LimitesAdminDados; admins: Admins; cofre: EntradaCofre[] | null; agora: string }) {
   const { tema, trocar } = useTema();
   const { vista, ir } = useVista();
   const [menuAberto, setMenuAberto] = useState(false);
@@ -270,9 +273,9 @@ export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criac
 
         {vista === "visao" && <VisaoGeral pedidos={pedidos} resumo={financeiro.resumo} config={financeiro.config} pendentesEstampa={pendentes} limites={limites} contas={contas} cadastros={cupons?.length ?? 0} agora={agora} irPara={ir} />}
         {vista === "pedidos" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><PedidosAdmin pedidos={pedidos} listaPreVenda={listaPreVenda} /></div>}
-        {vista === "estoque" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><EstoqueAdmin {...estoque} /></div>}
+        {vista === "estoque" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><EstoqueAdmin {...estoque} personalizadas={personalizadas} /></div>}
         {vista === "financeiro" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><FinanceiroAdmin {...financeiro} /></div>}
-        {vista === "estampas" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><Criacoes criacoes={criacoes} /></div>}
+        {vista === "estampas" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><Criacoes criacoes={criacoes} contadores={personalizadas} /></div>}
         {vista === "clientes" && <div className="space-y-4">
           <div className="adm-vidro adm-conteudo p-5 md:p-8"><ContasAdmin contas={contas} admins={admins} origem={origem} siteFechado={siteFechado} abreEm={abreEm} /></div>
           <div className="adm-vidro adm-conteudo p-5 md:p-8"><h2 className="adm-rotulo mb-4">E-mails do pop-up de primeira compra</h2><Cupons cupons={cupons} /></div>
