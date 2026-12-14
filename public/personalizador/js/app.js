@@ -209,9 +209,11 @@
       const svg=this.content.firstElementChild;
       if(svg){
         const rect=svg.getBoundingClientRect(),unit=Math.min(rect.width/400,rect.height/414)||1;
-        const camera={regular:1.31,oversized:1.13,boxy:1.10}[svg.dataset.garment]||1.2;
+        // The whole tee, centred, with a small margin (frame from garments.js); zoom and pan start from there.
+        const f=window.MERANNO?.GARMENTS?.[svg.dataset.garment]?.frame||[0,0,400,414],pad=1.08;
+        const camera=Math.min(400/(f[2]*pad),414/(f[3]*pad)),cx=f[0]+f[2]/2,cy=f[1]+f[3]/2;
         const w=rect.width/(unit*c.s*camera),h=rect.height/(unit*c.s*camera);
-        const box=[200-w/2-c.x/(unit*c.s*camera),190-h/2-c.y/(unit*c.s*camera),w,h].join(' ');
+        const box=[cx-w/2-c.x/(unit*c.s*camera),cy-h/2-c.y/(unit*c.s*camera),w,h].join(' ');
         if(svg.getAttribute('viewBox')!==box)svg.setAttribute('viewBox',box);
       }
       const zoomIn=this.root.querySelector('[data-zoom="in"]');

@@ -37,6 +37,7 @@
     oversized: { front: { centro: 388.5, topo: 92, peito: 500, barra: 943 }, back: { centro: 375, topo: 95, peito: 500, barra: 942, costura: 38 } },
     boxy: { front: { centro: 385.5, topo: 187, peito: 492, barra: 834 }, back: { centro: 372, topo: 188, peito: 483, barra: 833, costura: 40 } },
   };
+  const CONTORNO = { regular: [14, 764, 66, 960], oversized: [3, 765, 92, 943], boxy: [10, 757, 186, 834] };
   const MEDIDA_M = { regular: { peito: 53, comprimento: 73 }, oversized: { peito: 55, comprimento: 73.5 }, boxy: { peito: 60, comprimento: 69 } };
   const AREA_TOPO = { back: 9, front: 10 };
   for (const [key, garment] of Object.entries(GARMENTS)) {
@@ -53,6 +54,10 @@
       garment.areas[side] = [200 + (f.centro - 384) * garment.sx - 18 * garment.cm, topo + AREA_TOPO[side] * garment.cmAltura, 36 * garment.cm, 45 * garment.cm];
     }
     garment.back = garment.areas.back;
+    // Owners, 2026-12-15 ("cortando nas pontas", "desalinhada"): the outline of each tee in its photo (sleeves included,
+    // measured on the -v2 photos), so the viewer frames the whole tee, centred, instead of a fixed zoom.
+    const [x0, x1, y0, y1] = CONTORNO[key], left = 200 - 384 * garment.sx, top = garment.y0 - garment.top * garment.sy;
+    garment.frame = [left + x0 * garment.sx, top + y0 * garment.sy, (x1 - x0) * garment.sx, (y1 - y0) * garment.sy];
   }
   // Where a laid-out print sits on the drawing (SVG units), from its place in cm on the 36 × 45 cm print area of that
   // side. Shared by the drawing and by the editor, which moves the print on screen while it is dragged (app.js).
