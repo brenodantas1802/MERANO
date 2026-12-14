@@ -77,6 +77,8 @@
     history: [], // {role:'user'|'assistant', text}
     restoredPrompt: null,
     brandVisible: true,
+    // "Sem estampa" (Breno, 2026-12-14): the customer chose the plain back. Any print put on the tee ends it.
+    semEstampa: false,
     brand: M.frontBrand(),
     editPart: "back",
     deleted: null,
@@ -292,6 +294,7 @@
   function renderShirts(reveal) {
     const focusPart=document.activeElement?.dataset?.editPart;
     state.brandVisible=true;state.brand=M.frontBrand(state.brand);
+    if(state.design)state.semEstampa=false;
     invalidateIfChanged();
     const fabric = hex(state.palette[0]);
     renderBrandOptions(fabric);
@@ -463,10 +466,10 @@
     const n=visibleSuggestions.length;if(!n){$('#sugg-count').textContent='0 resultados';return;}
     state.slide=(state.slide+dir+n)%n;
     $('#car-track').style.transform='translateX('+(-state.slide*100)+'%)';
-    $('#car-track').querySelectorAll('.slide').forEach((el,i)=>{if(el.tagName==='BUTTON')el.tabIndex=i===state.slide?0:-1;});
+    $('#car-track').querySelectorAll('.slide[data-house-id]').forEach((el,i)=>{if(el.tagName==='BUTTON')el.tabIndex=i===state.slide?0:-1;});
     $('#sugg-count').textContent=(state.slide+1)+' de '+n;
     // The art of the slide in view and of the next one; the others load when the customer gets to them.
-    const slides=$('#car-track').querySelectorAll('.slide');[state.slide,(state.slide+1)%n].forEach(i=>slides[i]?._mostrarArte?.());
+    const slides=$('#car-track').querySelectorAll('.slide[data-house-id]');[state.slide,(state.slide+1)%n].forEach(i=>slides[i]?._mostrarArte?.());
   }
   $('#carousel').querySelectorAll('.car-arrow').forEach(b=>b.addEventListener('click',()=>moveCarousel(+b.dataset.dir)));
   let swipeStart=null;
@@ -823,7 +826,7 @@
   // ---------- reset das preferências ----------
   $('#prefs-reset').addEventListener('click', () => {
     if (state.busy || state.refsLoading) return;
-    invalidateReview();state.design=null;state.brandVisible=true;state.deleted=null;state.history=[];state.creativeBrief={};state.suggestions=[];state.chatReady=false;state.restoredPrompt=null;
+    invalidateReview();state.design=null;state.semEstampa=false;state.brandVisible=true;state.deleted=null;state.history=[];state.creativeBrief={};state.suggestions=[];state.chatReady=false;state.restoredPrompt=null;
     log.innerHTML='';input.value='';grow();
     state.fit = DEFAULTS.fit; state.palette = ['offwhite',...DEFAULTS.palette.slice(1)]; state.font = DEFAULTS.font; state.escolhas = { fit: true, cor: true, fonte: false }; state.brand = M.frontBrand();
     viewBack.reset();viewFront.reset();
@@ -843,7 +846,7 @@
       setBusy(true,allowText);try{if(design&&check)await moderateImage(design.aiImage,'Estampa manual, incluindo os textos visíveis.');invalidateReview();state.restoredPrompt=null;state.design=design;state.editPart='back';renderShirts();}finally{setBusy(false);}
     },
 
-    getEditState:()=>({busy:state.busy||state.refsLoading,brandVisible:state.brandVisible,brand:state.brand,editPart:state.editPart,design:state.design,canUndo:!!state.deleted}),
+    getEditState:()=>({busy:state.busy||state.refsLoading,semEstampa:state.semEstampa&&!state.design,brandVisible:state.brandVisible,brand:state.brand,editPart:state.editPart,design:state.design,canUndo:!!state.deleted}),
     deletePart(part){
       if(state.busy||state.refsLoading||part==='brand'||!part)return;
       state.deleted={design:structuredClone(state.design),brandVisible:state.brandVisible};invalidateReview();state.restoredPrompt=null;
@@ -851,6 +854,13 @@
       else if(state.design?.placement==='both')state.design={...state.design,placement:part==='back'?'front':'back'};
       else state.design=null;
       document.querySelectorAll('.art-download,.art-adjust').forEach(el=>el.remove());renderShirts();
+    },
+    // The plain back: the print comes off (undo brings it back), the front keeps the MERANNO mark, as always.
+    semEstampa(){
+      if(state.busy||state.refsLoading)return false;
+      if(state.design){state.deleted={design:structuredClone(state.design),brandVisible:state.brandVisible};invalidateReview();state.restoredPrompt=null;state.design=null;document.querySelectorAll('.art-download,.art-adjust').forEach(el=>el.remove());}
+      state.semEstampa=true;state.brandVisible=true;state.editPart='back';
+      renderShirts();return true;
     },
     undoDelete(){if(!state.deleted||state.busy||state.refsLoading)return;invalidateReview();Object.assign(state,state.deleted);state.deleted=null;renderShirts();},
     showBrand(){this.setBrandVisible(true);},

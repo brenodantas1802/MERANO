@@ -35,7 +35,7 @@ export async function PecasPersonalizadas({ usuarioId }: { usuarioId: string }) 
   const pecas = (data ?? []) as Peca[];
   if (!pecas.length) return null;
   // The tee as the customer saw it: the mockup of the side that carries the print, by a link valid for an hour.
-  const mockup = (peca: Peca) => (peca.painel.posicao === "front" ? peca.ficha.arquivos?.mockupFrente : peca.ficha.arquivos?.mockupCostas) ?? peca.ficha.arquivos?.mockupCostas ?? peca.ficha.arquivos?.mockupFrente;
+  const mockup = (peca: Peca) => (peca.painel.posicao === "front" || peca.painel.posicao === "none" ? peca.ficha.arquivos?.mockupFrente : peca.ficha.arquivos?.mockupCostas) ?? peca.ficha.arquivos?.mockupCostas ?? peca.ficha.arquivos?.mockupFrente;
   const caminhos = pecas.map(mockup).filter((caminho): caminho is string => !!caminho);
   const links = caminhos.length ? await supabase.storage.from("estampas").createSignedUrls(caminhos, 60 * 60) : { data: [] };
   const porCaminho = new Map((links.data ?? []).map((link) => [link.path, link.signedUrl]));

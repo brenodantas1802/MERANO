@@ -212,3 +212,12 @@ html body .toast { border-radius: 99px !important; background: var(--es-tinta) !
 .es-img-op:hover, .es-img-op:focus-visible { background: var(--es-linha); }
 .es-img-op b { font-weight: 500; font-size: 14px; }
 .es-img-op span { opacity: .7; }
+
+/* "Retirar estampa" (2026-12-14), beside Costas / Frente */
+html body .es-bar .es-retirar { min-height: 34px; padding: 0 16px; border: 1px solid var(--es-tinta); border-radius: 99px; background: none; color: var(--es-tinta); font: 500 14px 'Barlow', sans-serif; cursor: pointer; }
+html body .es-bar .es-retirar:hover { background: var(--es-tinta); color: var(--es-fundo); }
+html body .es-bar .es-retirar[hidden] { display: none; }
+html body .es-bar .es-retirar:disabled { opacity: .4; cursor: default; }
+/* Titles of "Marca na frente", "Fonte da escrita", "Referências" and "Montar à mão" in the brand's gold (Breno, 2026-12-14) */
+.es-det--ouro > summary { color: #BC9854; font-weight: 600; letter-spacing: .02em; }
+.es-det--ouro > summary::after { border-color: #BC9854; }

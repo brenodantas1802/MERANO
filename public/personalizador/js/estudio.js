@@ -26,6 +26,13 @@
   });
   const bar = $('#es-bar');
   bar.prepend($('.side-switch'));
+  // "Retirar estampa" (Breno, 2026-12-14): takes the print off the back at once and keeps everything else (colour, fit,
+  // size, the front mark). The plain back can be bought as it is (meranno-compra.js); ↶ brings the print back.
+  const retirar = el('button', 'es-retirar', 'Retirar estampa'); retirar.type = 'button'; retirar.id = 'retirar-estampa';
+  retirar.addEventListener('click', () => { if (S.semEstampa()) { document.querySelector('button[data-side=back]')?.click(); S.toast('Estampa retirada: costas lisas. A marca MERANNO continua na frente. ↶ traz a estampa de volta.'); } });
+  bar.append(retirar);
+  // ↶ belongs to "Montar à mão"; right after "Retirar estampa" it undoes that instead.
+  $('#editor-undo')?.addEventListener('click', (e) => { const ed = S.getEditState(); if (ed.semEstampa && ed.canUndo) { e.stopImmediatePropagation(); S.undoDelete(); } }, true);
   const floor = $('#es-floor');
   floor.append(el('small', 'es-legenda'));
   move($('#viewer-back'), floor); move($('#viewer-front'), floor);
@@ -76,10 +83,10 @@
   const camadas = el('details', 'es-det es-camadas'); camadas.open = true;
   camadas.innerHTML = '<summary>Cores da estampa</summary>';
   const camadasBox = el('div'); move($('#house-colors'), camadasBox); camadas.append(camadasBox);
-  const marca = el('details', 'es-det'); marca.id = 'es-marca';
+  const marca = el('details', 'es-det es-det--ouro'); marca.id = 'es-marca';
   marca.innerHTML = '<summary>Marca na frente <b id="es-marca-resumo"></b></summary>';
   const marcaBox = el('div'); const brand = $('#brand-choice'); unfold(brand); move(brand, marcaBox); marca.append(marcaBox);
-  const extra = (title, node) => { const d = el('details', 'es-det'); d.innerHTML = `<summary>${title}</summary>`; const box = el('div'); unfold(node); move(node, box); d.append(box); return d; };
+  const extra = (title, node) => { const d = el('details', 'es-det es-det--ouro'); d.innerHTML = `<summary>${title}</summary>`; const box = el('div'); unfold(node); move(node, box); d.append(box); return d; };
   const fonte = extra('Fonte da escrita', $('#font-options'));
   const refs = extra('Referências', $('#refs-section'));
   const manual = extra('Montar à mão', $('#manual-tools'));
@@ -103,7 +110,9 @@
     const edit = S.getEditState(), st = S.getState(), d = edit.design;
     const house = d?.houseId && !d.manualLayers && d.placement === 'back';
     const peca = ($('#stage-fabric')?.textContent || '').split(' · ');
-    $('#es-ctx').textContent = !st.hasDesign ? 'Escolha uma estampa ou crie com IA' : house ? `${d.houseName} · estampa da casa` : 'Criação sua · a equipe aprova em até 48 h';
+    retirar.hidden = !d; retirar.disabled = !!edit.busy;
+    if (edit.semEstampa && edit.canUndo && $('#editor-undo')) $('#editor-undo').disabled = false;
+    $('#es-ctx').textContent = edit.semEstampa ? 'Sem estampa · costas lisas, marca MERANNO na frente' : !st.hasDesign ? 'Escolha uma estampa ou crie com IA' : house ? `${d.houseName} · estampa da casa` : 'Criação sua · a equipe aprova em até 48 h';
     $('#es-fit').textContent = peca[0] || '';
     $('#es-cor').textContent = peca[1] || '';
     $('#es-tam').textContent = size;
@@ -111,7 +120,7 @@
     $('.es-legenda').textContent = `${peca[1] || ''} · ${document.body.dataset.editorSide === 'front' ? 'Frente' : 'Costas'}`;
     camadas.hidden = $('#house-colors').hidden || !$('#house-colors').childElementCount;
     $('#es-marca-resumo').textContent = M.brandLabel(edit.brand).split(' · ').slice(0, 2).join(' · ');
-    note.textContent = (house ? 'Estampa da casa: vai direto ao carrinho.' : 'A equipe aprova a estampa em até 48 h antes de produzir.') + ' Postagem em até 9 dias úteis.';
+    note.textContent = (house || edit.semEstampa ? (house ? 'Estampa da casa' : 'Sem estampa') + ': vai direto ao carrinho.' : 'A equipe aprova a estampa em até 48 h antes de produzir.') + ' Postagem em até 9 dias úteis.';
     track.querySelectorAll('.slide[data-house-id]').forEach((s) => s.classList.toggle('on', !!house && s.dataset.houseId === d.houseId));
   }
   document.addEventListener('meranno:change', paint);

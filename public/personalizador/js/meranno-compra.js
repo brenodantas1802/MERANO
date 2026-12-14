@@ -20,6 +20,9 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   // The house print as it came, on the back: only moved, resized or on another tee colour. Layers drop the house id.
   const houseOf = (design) => (design?.houseId && !design.manualLayers && design.placement === 'back' ? design.houseId : null);
+  // "Retirar estampa" (Breno, 2026-12-14): the plain back, only the MERANNO mark on the front. Nothing of the customer's to
+  // validate, so it goes to the cart like a house print, at the custom tee's price.
+  const plainOf = (edit) => !!edit?.semEstampa && !edit.design;
   const el = (tag, attrs = {}, text) => { const node = document.createElement(tag); for (const [key, value] of Object.entries(attrs)) { if (key === 'class') node.className = value; else node.setAttribute(key, value); } if (text !== undefined) node.textContent = text; return node; };
 
   // ---------- dialog ----------
@@ -46,7 +49,7 @@
   </div>
   <div id="compra-carrinho" class="compra-ok" hidden>
     <h2>Está no carrinho.</h2>
-    <p>Estampa da casa, sem validação: a peça vai para a confecção do jeito que está na prévia.</p>
+    <p>Sem validação: a peça vai para a confecção do jeito que está na prévia.</p>
     <p class="compra-nota">Ela também fica em Minha conta, em Peças personalizadas.</p>
     <div class="compra-acoes"><button type="button" class="btn btn--ghost compra-voltar">Continuar criando</button><a class="btn btn--solid" href="/carrinho" target="_top">Ver o carrinho</a></div>
   </div>`;
@@ -66,9 +69,10 @@
   dialog.querySelectorAll('.compra-voltar').forEach((button) => button.addEventListener('click', () => dialog.close()));
   const NOTES = {
     validation: 'Antes da compra, a equipe de supervisão da MERANNO confere cada estampa à mão. A resposta sai em até 24 a 48 horas. Aprovada, a peça vai para a confecção do jeito que está na prévia: posição, tamanho e cores (a cor impressa pode variar um pouco da tela).',
+    plain: 'Sem estampa: costas lisas e a marca MERANNO na frente, sem validação. A peça vai para a confecção do jeito que está na prévia (a cor impressa pode variar um pouco da tela).',
     house: 'Estampa da casa: não precisa de validação. A peça vai para a confecção do jeito que está na prévia: posição, tamanho e cores (a cor impressa pode variar um pouco da tela).',
   };
-  let house = null;
+  let house = null, plain = false;
   let working = false;
   cancel.addEventListener('click', () => { if (!working) dialog.close(); });
   dialog.addEventListener('cancel', (event) => { if (working) event.preventDefault(); });
@@ -77,9 +81,19 @@
   async function open() {
     const edit = S.getEditState();
     if (edit.busy) return S.toast('Aguarde a operação atual terminar.');
-    if (!edit.design?.aiImage || edit.design.manualHidden) return S.toast('Crie ou escolha uma estampa antes de enviar.');
+    plain = plainOf(edit); if (plain) house = null;
+    if (!plain && (!edit.design?.aiImage || edit.design.manualHidden)) return S.toast('Crie ou escolha uma estampa antes de enviar.');
     const snap = await S.snapshot().catch(() => null);
     if (!snap) return S.toast('Não consegui ler a sua criação. Tente de novo.');
+    if (plain) {
+      $('#compra-title', dialog).textContent = 'Adicionar ao carrinho'; confirm.textContent = 'Adicionar ao carrinho';
+      $('#compra-nota', dialog).textContent = NOTES.plain;
+      $('#compra-resumo', dialog).textContent = `Camiseta ${FIT_NAMES[snap.fit]} ${M.colorById(snap.palette[0]).name.toLowerCase()}, costas sem estampa e ${{ logo: 'a logo', symbol: 'o símbolo' }[snap.brand.kind] || 'o nome'} MERANNO no peito.`;
+      say(''); form.reset();
+      const logged = await signedIn();
+      form.hidden = !logged; done.hidden = true; inCart.hidden = true; login.hidden = logged;
+      return dialog.showModal();
+    }
     const fabric = M.colorById(snap.palette[0]);
     const where = { back: 'estampa nas costas', front: 'estampa na frente', both: 'estampa na frente e nas costas' }[snap.design.placement] || 'estampa nas costas';
     house = houseOf(snap.design);
@@ -125,8 +139,36 @@
     throw Error('A arte não subiu. Confira a internet e tente de novo.');
   }
 
+  // ---------- the plain back ----------
+  async function sendPlain(size) {
+    const snap = await S.snapshot();
+    const fabric = M.colorById(snap.palette[0]);
+    say('Preparando os arquivos da sua peça…');
+    const pack = await P.buildPlain({ fit: snap.fit, fabric: fabric.hex, brand: snap.brand });
+    const file = (name) => pack.files.find((item) => item.name === name)?.data;
+    const front = file('mockup-frente-referencia.jpg'), back = file('mockup-costas-referencia.jpg'), mark = file('marca-frente-meranno.png');
+    if (!front || !back || !mark) throw Error('Não consegui preparar os arquivos. Tente de novo.');
+    say('Enviando…');
+    const { envios } = await api('/api/estampa/envio', { tipos: ['png', 'jpg', 'jpg'] });
+    await Promise.all([upload(envios[0].url, mark, 'image/png'), upload(envios[1].url, front, 'image/jpeg'), upload(envios[2].url, back, 'image/jpeg')]);
+    say('Conferindo…');
+    const b = pack.meta.brand, layout = { ...(b.layout || {}), widthCM: b.widthCM, heightCM: b.heightCM };
+    const result = await api('/api/estampa/registrar', {
+      arte: envios[0].caminho,
+      arquivos: { mockupFrente: envios[1].caminho, mockupCostas: envios[2].caminho, marca: envios[0].caminho },
+      tamanho: size,
+      prompt: '',
+      painel: { fit: snap.fit, fitName: FIT_NAMES[snap.fit], fabric: fabric.hex, fabricName: fabric.name, paleta: snap.palette.map((id) => M.colorById(id).hex), fonte: snap.font, marca: true, tipoMarca: snap.brand.kind, marcaDescricao: M.brandLabel(snap.brand), marcaCor: M.brandColor(snap.brand, fabric.hex), ...(snap.brand.kind === 'wordmark' ? { marcaFonte: M.brandFont(snap.brand.font).name } : {}), posicao: 'none' },
+      producao: { id: pack.meta.id, arteCm: { largura: +b.widthCM.toFixed(2), altura: +b.heightCM.toFixed(2) }, artePx: { largura: b.width, altura: b.height }, arteOriginal: false, marcaCm: b.widthCM, layouts: { brand: layout }, layout: null, areaTopoCm: M.AREA_TOPO, referenciaCostas: 'costura' },
+    });
+    if (!result.aprovada) return false;
+    window.parent.postMessage({ tipo: 'meranno:carrinho', criacaoId: result.id, tamanho: size, modelagem: FIT_NAMES[snap.fit], cor: fabric.name, imagem: await thumbnail(front) }, location.origin);
+    return true;
+  }
+
   // ---------- sending for validation ----------
   async function send(size) {
+    if (plain) return sendPlain(size);
     await S.preparePrint();
     const snap = await S.snapshot();
     const design = snap.design;
@@ -201,8 +243,8 @@
   main.addEventListener('click', open);
   bar?.append(main);
   const sync = () => {
-    const edit = S.getEditState(), label = houseOf(edit.design) ? 'Adicionar ao carrinho' : 'Enviar para validação';
-    main.disabled = !edit.design?.aiImage;
+    const edit = S.getEditState(), label = houseOf(edit.design) || plainOf(edit) ? 'Adicionar ao carrinho' : 'Enviar para validação';
+    main.disabled = !edit.design?.aiImage && !plainOf(edit);
     for (const button of [main, ...document.querySelectorAll('.art-comprar')]) if (button.textContent !== label) button.textContent = label;
   };
   document.addEventListener('meranno:change', sync);

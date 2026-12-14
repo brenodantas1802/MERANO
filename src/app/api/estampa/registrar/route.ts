@@ -13,6 +13,7 @@ import { assinaturaArte, mesmaArte } from "@/lib/personalizador/assinatura-arte.
 import { SITE_URL } from "@/lib/empresa";
 import { ARQUIVO_REMIX } from "@/lib/personalizador/medidas-camiseta";
 import { comporCasa, coresDaCasa } from "@/lib/personalizador/cores-casa.mjs";
+import { conferirSemEstampa, SEM_ESTAMPA } from "@/lib/personalizador/sem-estampa";
 
 // "Enviar para validação" in the Personalizador, step 2: records the creation (choices, size and where each production
 // file is) once its files are in Storage, for the signed-in account. It waits for the team (owners, 2026-12-05: every
@@ -103,7 +104,8 @@ const registroSchema = z.object({
     marcaDescricao: texto(120).optional(),
     marcaFonte: texto(40).optional(),
     marcaCor: hexCor.optional(),
-    posicao: z.enum(["back", "front", "both"]),
+    // "none": sem estampa, the back plain and only the MERANNO mark on the front (lib/personalizador/sem-estampa).
+    posicao: z.enum(["back", "front", "both", SEM_ESTAMPA]),
     colecao: texto(100).optional(),
   }),
   producao: z.object({
@@ -138,7 +140,10 @@ export async function POST(request: Request) {
   const cores = casa ? coresDaCasa(casa, coresCasa) : null;
   if(painel.posicao==="both"&&!arquivos.arteFrente)return NextResponse.json({error:"Envie o arquivo de estampa da frente também."},{status:400});
   if(painel.marca&&!arquivos.marca)return NextResponse.json({error:"Envie o arquivo da marca frontal."},{status:400});
-  const ideia = painel.colecao || prompt.slice(0, 280);
+  const problemaLisa = conferirSemEstampa(corpo.data);
+  if (problemaLisa) return NextResponse.json({ error: problemaLisa }, { status: 400 });
+  const lisa = painel.posicao === SEM_ESTAMPA;
+  const ideia = lisa ? "Sem estampa: costas lisas, marca MERANNO na frente." : painel.colecao || prompt.slice(0, 280);
   const key=process.env.PERSONALIZADOR_OPENROUTER_API_KEY||process.env.OPENROUTER_API_KEY;
   if(!key)return NextResponse.json({error:"A verificação de conteúdo está indisponível. Tente novamente mais tarde."},{status:503});
   let daCasa=false;
@@ -147,7 +152,7 @@ export async function POST(request: Request) {
   try {
     // Inspect actual uploaded files, not a browser-supplied approval flag or a substitute thumbnail. All at once, to stay
     // well inside the browser's 30-second wait.
-    const caminhos=[arte,arquivos.arteFrente,arquivos.marca].filter((value):value is string=>!!value);
+    const caminhos=[...new Set([arte,arquivos.arteFrente,arquivos.marca].filter((value):value is string=>!!value))];
     const baixados=await Promise.all(caminhos.map(async(caminho)=>{
       const {data,error}=await admin.storage.from("estampas").download(caminho);
       return error||!data?null:data.arrayBuffer();
@@ -170,9 +175,11 @@ export async function POST(request: Request) {
   }
   // painel.modelagem / paleta / fonte keep the panel's older fields working; fitName / fabricName name the order line.
   const verificadaEm = new Date().toISOString();
+  // Ready to buy at once: a house print as it came, or a plain back with only the brand's mark.
+  const pronta = daCasa || lisa;
   const { data: id, error } = await admin.rpc("registrar_criacao", {
-    p_painel: { ...painel, modelagem: painel.fitName, ...(daCasa ? { colecao: ESTAMPAS_DA_CASA[casa!], estampaDaCasa: casa, ...(cores?.mudou ? { coresDaEstampa: cores.cores } : {}) } : {}) },
-    p_ficha: { ideia, arquivos, producao, revisao: daCasa ? { automatica: "aprovada", humana: "aprovada", responsavel: "estampa da casa", data: verificadaEm, politica: "meranno-v1", verificadaEm } : { automatica: "aprovada", humana: "pendente", politica:"meranno-v1", verificadaEm, ...(direitosTerceiros ? { direitosTerceiros: true } : {}) } },
+    p_painel: { ...painel, modelagem: painel.fitName, ...(lisa ? { colecao: "Sem estampa", semEstampa: true } : {}), ...(daCasa ? { colecao: ESTAMPAS_DA_CASA[casa!], estampaDaCasa: casa, ...(cores?.mudou ? { coresDaEstampa: cores.cores } : {}) } : {}) },
+    p_ficha: { ideia, arquivos, producao, revisao: pronta ? { automatica: "aprovada", humana: "aprovada", responsavel: lisa ? "sem estampa" : "estampa da casa", data: verificadaEm, politica: "meranno-v1", verificadaEm } : { automatica: "aprovada", humana: "pendente", politica:"meranno-v1", verificadaEm, ...(direitosTerceiros ? { direitosTerceiros: true } : {}) } },
     p_prompt: prompt,
     p_arte_path: arte,
     p_tamanho: tamanho,
@@ -183,14 +190,14 @@ export async function POST(request: Request) {
     console.error("registrar_criacao failed:", error?.message);
     return NextResponse.json({ error: error?.message?.includes("arte não encontrada") ? "A arte não chegou. Tente de novo." : "Não consegui registrar a peça agora. Tente de novo." }, { status: 502 });
   }
-  // A house print is ready to buy at once; the team sees it when it is ordered.
-  if (daCasa) {
+  // A house print or a plain back is ready to buy at once; the team sees it when it is ordered.
+  if (pronta) {
     const aprovada = await admin.from("criacoes_estampa").update({ status: "aprovada" }).eq("id", id).eq("status", "em_validacao").select("id");
     if (!aprovada.error && aprovada.data?.length) {
       await usarPrecos();
       return NextResponse.json({ id, preco: precoPersonalizada(), aprovada: true });
     }
-    console.error("Approving the house print failed:", aprovada.error?.message);
+    console.error("Approving the piece without validation failed:", aprovada.error?.message);
   }
   // The team gets an e-mail with the tee, to answer within the 48 hours promised (lib/email; skipped without Gmail set up).
   const cliente = user.email;

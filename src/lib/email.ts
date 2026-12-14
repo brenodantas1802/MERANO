@@ -69,7 +69,7 @@ export async function enviarEmail(mensagem: Mensagem) {
 type Criacao = { painel?: { posicao?: string }; ficha?: { arquivos?: Record<string, string> } };
 export async function fotoDaCriacao(admin: SupabaseClient, criacao: Criacao): Promise<Anexo | undefined> {
   const arquivos = criacao.ficha?.arquivos ?? {};
-  const caminho = (criacao.painel?.posicao === "front" ? arquivos.mockupFrente : arquivos.mockupCostas) ?? arquivos.mockupCostas ?? arquivos.mockupFrente;
+  const caminho = (criacao.painel?.posicao === "front" || criacao.painel?.posicao === "none" ? arquivos.mockupFrente : arquivos.mockupCostas) ?? arquivos.mockupCostas ?? arquivos.mockupFrente;
   if (!caminho) return undefined;
   const { data } = await admin.storage.from("estampas").download(caminho);
   if (!data || data.size > 5_000_000) return undefined;

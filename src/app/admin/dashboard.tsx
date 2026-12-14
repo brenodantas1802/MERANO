@@ -42,7 +42,7 @@ export type CriacaoAdmin = {
 
 // The customer is told the team answers within 24 to 48 hours of sending the print.
 const PRAZO_VALIDACAO_HORAS = 48;
-const POSICAO: Record<string, string> = { back: "costas", front: "frente", both: "frente e costas" };
+const POSICAO: Record<string, string> = { back: "costas", front: "frente", both: "frente e costas", none: "nenhuma (costas sem estampa, só a marca na frente)" };
 const cm = (valor?: number) => (valor ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 // The print's place on the tee the customer will get, in cm for the size ordered (owners, 2026-12-07). Only prints sent
@@ -50,7 +50,7 @@ const cm = (valor?: number) => (valor ?? 0).toLocaleString("pt-BR", { maximumFra
 function naCamiseta(c: CriacaoAdmin) {
   const p = c.ficha.producao, corte = c.painel.fit;
   if (!p?.areaTopoCm || !p.layouts || (corte !== "regular" && corte !== "oversized" && corte !== "boxy")) return null;
-  const posicao = c.painel.posicao ?? "back", usadas = { back: posicao !== "front", front: posicao !== "back", brand: c.painel.marca !== false };
+  const posicao = c.painel.posicao ?? "back", usadas = { back: posicao !== "front" && posicao !== "none", front: posicao !== "back" && posicao !== "none", brand: c.painel.marca !== false };
   const layouts = Object.fromEntries(Object.entries(p.layouts).filter(([parte, l]) => l && l.heightCM != null && usadas[parte as keyof typeof usadas]));
   return medidasNaCamiseta(corte as Corte, c.tamanho, layouts as Parameters<typeof medidasNaCamiseta>[2], p.areaTopoCm, p.referenciaCostas);
 }
@@ -70,7 +70,7 @@ function Criacoes({ criacoes, contadores }: { criacoes: CriacaoAdmin[] | null; c
       : <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {criacoes.map((c) => {
           const producao = c.ficha.producao;
-          const capa = c.painel.posicao === "front" ? c.arquivos_url.mockupFrente : c.arquivos_url.mockupCostas;
+          const capa = c.painel.posicao === "front" || c.painel.posicao === "none" ? c.arquivos_url.mockupFrente : c.arquivos_url.mockupCostas;
           const foto = capa ?? c.arte_url ?? "";
           const medidas = naCamiseta(c);
           const links = ([["Arte 300 DPI", c.arte_url], ["Arte frente",c.arquivos_url.arteFrente],["Marca do peito", c.arquivos_url.marca], ["Mockup frente", c.arquivos_url.mockupFrente], ["Mockup costas", c.arquivos_url.mockupCostas]] as [string, string | null | undefined][]).filter((link): link is [string, string] => !!link[1]);
@@ -94,7 +94,7 @@ function Criacoes({ criacoes, contadores }: { criacoes: CriacaoAdmin[] | null; c
               <p className="text-[var(--muted)]">{new Date(c.criada_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
               {c.status === "em_validacao" && <p className="text-[var(--vinho)]">Responder até {new Date(new Date(c.criada_em).getTime() + PRAZO_VALIDACAO_HORAS * 36e5).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</p>}
               <RevisaoEstampa id={c.id} status={c.status} revisao={c.ficha.revisao} />
-              {pronta && <p className="flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--line)] pt-2"><span className="font-semibold">Remix:</span><a href={`${remix}/orientacoes.pdf`} className="underline underline-offset-4">PDF de orientações</a>{c.painel.posicao !== "front" && <a href={`${remix}/costas.png`} className="underline underline-offset-4">PNG costas</a>}{(c.painel.posicao !== "back" || c.painel.marca !== false) && <a href={`${remix}/frente.png`} className="underline underline-offset-4">PNG frente</a>}</p>}
+              {pronta && <p className="flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--line)] pt-2"><span className="font-semibold">Remix:</span><a href={`${remix}/orientacoes.pdf`} className="underline underline-offset-4">PDF de orientações</a>{c.painel.posicao !== "front" && c.painel.posicao !== "none" && <a href={`${remix}/costas.png`} className="underline underline-offset-4">PNG costas</a>}{(c.painel.posicao !== "back" || c.painel.marca !== false) && <a href={`${remix}/frente.png`} className="underline underline-offset-4">PNG frente</a>}</p>}
               <details className="border-t border-[var(--line)] pt-2">
                 <summary className="cursor-pointer underline underline-offset-4">Detalhes de produção</summary>
                 <div className="mt-2 space-y-1">
