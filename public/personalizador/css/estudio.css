@@ -204,3 +204,10 @@ html body .toast { border-radius: 99px !important; background: var(--es-tinta) !
 .es-anexos img { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; border: 1px solid var(--es-linha); }
 .es-anexos-ver { border: 0; background: none; padding: 0; font: 400 13px 'Barlow', sans-serif; color: var(--es-tinta); text-decoration: underline; cursor: pointer; }
 .es-img { white-space: nowrap; }
+
+.es-img-menu { display: grid; gap: 6px; margin-top: 8px; padding: 6px; border-radius: 16px; background: var(--es-cartao-claro); border: 1px solid var(--es-linha); }
+.es-img-menu[hidden] { display: none; }
+.es-img-op { display: grid; gap: 2px; text-align: left; border: 0; border-radius: 12px; padding: 10px 12px; background: transparent; color: var(--es-tinta); cursor: pointer; font: 400 13px 'Barlow', sans-serif; }
+.es-img-op:hover, .es-img-op:focus-visible { background: var(--es-linha); }
+.es-img-op b { font-weight: 500; font-size: 14px; }
+.es-img-op span { opacity: .7; }

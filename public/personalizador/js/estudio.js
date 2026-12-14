@@ -36,11 +36,17 @@
   const img = el('button', 'es-img', '<span class="es-mais" aria-hidden="true">＋</span><span class="es-tx">Adicionar imagem</span>');
   img.type = 'button'; img.setAttribute('aria-label', 'Adicionar imagem');
   // The send button is disabled while the field is empty, so it can't gate this one (bug of 2026-12-14).
-  img.addEventListener('click', () => { if (!form.classList.contains('busy') && !$('#chat-attach-reference')?.disabled) $('#refs-input').click(); });
+  // Two uses (Breno, 2026-12-14): print this exact image (goes through the same human review) or inspire the AI.
+  const menu = el('div', 'es-img-menu'); menu.hidden = true;
+  const opc = (titulo, sub, fn) => { const b = el('button', 'es-img-op', '<b>' + titulo + '</b><span>' + sub + '</span>'); b.type = 'button'; b.addEventListener('click', () => { menu.hidden = true; fn(); }); menu.append(b); };
+  opc('Estampar esta imagem', 'A sua foto ou arte vai para a camiseta como está', () => $('#manual-image').click());
+  opc('Usar como referência', 'A IA cria uma estampa inspirada nela', () => { if (!$('#chat-attach-reference')?.disabled) $('#refs-input').click(); });
+  img.addEventListener('click', () => { menu.hidden = !menu.hidden; });
+  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && !img.contains(e.target)) menu.hidden = true; });
   form.insertBefore(img, send);
   // Images added here showed only in the closed "Referências" section, so it looked like nothing happened (2026-12-14):
   // mirror them under the field, with a link that opens that section.
-  const anexos = el('div', 'es-anexos'); anexos.hidden = true; form.after(anexos);
+  const anexos = el('div', 'es-anexos'); anexos.hidden = true; form.after(anexos); form.after(menu);
   const espelhar = () => {
     const fotos = [...document.querySelectorAll('#refs img')];
     anexos.hidden = !fotos.length;
