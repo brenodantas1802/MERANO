@@ -20,6 +20,8 @@ import { PrecosAdmin, type PrecoAdmin } from "./precos-admin";
 import { LimitesAdmin, type LimitesAdminDados } from "./limites-admin";
 import { EstoqueAdmin, type EstoqueDados } from "./estoque-admin";
 import { ContadoresPersonalizadas } from "./contadores-personalizadas";
+import { UsoAdmin } from "./uso-admin";
+import type { Uso } from "@/lib/contadores-uso";
 import type { Contadores } from "@/lib/contadores-personalizadas";
 import type { Pedido } from "@/lib/pedidos";
 import { descreverMedidas, medidasNaCamiseta, type Corte } from "@/lib/personalizador/medidas-camiseta";
@@ -207,7 +209,7 @@ const TEXTOS: Partial<Record<Vista, string>> = {
 
 export type Financeiro = { resumo: ResumoFinanceiro; config: ConfigFinanceira; despesas: Despesa[]; disponivel: boolean };
 
-export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criacoes, cupons, origem, siteFechado, abreEm, financeiro, contas, precos, limites, admins, cofre, agora, estoque, personalizadas }: { estoque: Omit<EstoqueDados, "personalizadas">; personalizadas: Contadores; email: string; pedidos: Pedido[] | null; listaPreVenda: ListaPreVenda; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; origem: string; siteFechado: boolean; abreEm: string | null; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; limites: LimitesAdminDados; admins: Admins; cofre: EntradaCofre[] | null; agora: string }) {
+export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criacoes, cupons, origem, siteFechado, abreEm, financeiro, contas, precos, limites, admins, cofre, agora, estoque, personalizadas, uso }: { estoque: Omit<EstoqueDados, "personalizadas">; personalizadas: Contadores; uso: Uso; email: string; pedidos: Pedido[] | null; listaPreVenda: ListaPreVenda; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; origem: string; siteFechado: boolean; abreEm: string | null; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; limites: LimitesAdminDados; admins: Admins; cofre: EntradaCofre[] | null; agora: string }) {
   const { tema, trocar } = useTema();
   const { vista, ir } = useVista();
   const [menuAberto, setMenuAberto] = useState(false);
@@ -271,6 +273,7 @@ export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criac
           <p className="mt-2 max-w-2xl text-[14px] text-[var(--muted)]">{vista === "visao" ? textoVisao : TEXTOS[vista]}</p>
         </header>
 
+        {vista === "visao" && <UsoAdmin uso={uso} />}
         {vista === "visao" && <VisaoGeral pedidos={pedidos} resumo={financeiro.resumo} config={financeiro.config} pendentesEstampa={pendentes} limites={limites} contas={contas} cadastros={cupons?.length ?? 0} agora={agora} irPara={ir} />}
         {vista === "pedidos" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><PedidosAdmin pedidos={pedidos} listaPreVenda={listaPreVenda} /></div>}
         {vista === "estoque" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><EstoqueAdmin {...estoque} personalizadas={personalizadas} /></div>}

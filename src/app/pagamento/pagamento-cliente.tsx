@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { registrarUso, usouFit } from "@/lib/uso";
 import { motion } from "motion/react";
 import { ArrowRight, Check, ChevronDown, Lock, Search, ShoppingBag, X } from "lucide-react";
 import { useCart, type CartItem } from "@/components/cart-provider";
@@ -271,6 +272,8 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
       const [primeiro = "", ...resto] = nome.split(/\s+/);
       try { window.localStorage.setItem(ENTREGA_KEY, JSON.stringify({ email, nome: primeiro, sobrenome: resto.join(" "), celular: phone, endereco })); } catch { /* just not remembered */ }
       saveOrder({ id: dados.numero, date: new Date().toISOString(), total, items: items.map((item) => ({ productId: productIdOf(item) ?? item.id, criacaoId: item.criacaoId, name: item.name, size: item.size, color: item.color, price: item.price, quantity: item.quantity, image: item.image })) });
+      // Usage panel: whether this order came from someone who used Meranno Fit, and how many custom tees it holds.
+      if (dados.id) registrarUso("pedido", "criado", usouFit() ? "com_fit" : "sem_fit", { pedido: dados.id, personalizadas: items.filter((item) => item.criacaoId).length });
       clear();
       try { window.localStorage.removeItem(CUPOM_KEY); } catch { /* nothing kept */ }
       if (dados.pagar) {

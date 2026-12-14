@@ -13,6 +13,7 @@ import { PillLink } from "@/components/ui/pill-link";
 import { ShirtFan } from "@/components/try-on-visuals";
 import { EMPTY_PROFILE, measure, RANGES, useBodyProfile, type ProfileField } from "@/lib/body-profile";
 import { recommendSize } from "@/lib/size-recommendation";
+import { useMedirFit } from "@/lib/medir-fit";
 import { useOrders } from "@/lib/orders";
 import { currentImage, formatPrice, SIZE_CHART, similarProducts } from "@/lib/products";
 
@@ -79,6 +80,7 @@ function ProgressRing({ filled, total }: { filled: number; total: number }) {
 
 export default function MeranoFitPage() {
   const { profile, update, reset, hasAny } = useBodyProfile();
+  useMedirFit(profile, "pagina");
   const orders = useOrders();
   const recommendation = recommendSize(profile, SIZE_CHART);
   const [previewSize, setPreviewSize] = useState<string | null>(null);

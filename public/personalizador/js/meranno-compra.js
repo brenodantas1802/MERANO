@@ -225,6 +225,7 @@
       form.hidden = true;
       // A house print the server didn't recognise as one went to the team instead, like any other.
       const panel = added ? inCart : done;
+      window.MerannoUso?.('enviou', added ? 'carrinho' : 'validacao');
       panel.hidden = false;
       $('.compra-voltar', panel).focus();
     } catch (error) {

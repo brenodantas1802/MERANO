@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { Check } from "lucide-react";
 import { useCart } from "./cart-provider";
+import { FitGaveta } from "./fit-lateral";
 import { useEstoque } from "./use-estoque";
 import { esgotado, semEstoque } from "@/lib/estoque";
 import { useSizeRecommendation } from "@/lib/use-size-recommendation";
@@ -43,6 +44,9 @@ export function ProductBuy({ product, colorways }: { product: Product; colorways
   const recomendado = recommendation && product.fits.includes(recommendation.size) ? recommendation.size : null;
   const recommended = recomendado && !sem(recomendado) ? recomendado : null;
   const [chosen, setChosen] = useState<string | null>(null);
+  // "Descubra seu tamanho" opens Meranno Fit in a side panel (owners, 2026-12-14).
+  const [fitAberto, setFitAberto] = useState(false);
+  const fecharFit = useCallback(() => setFitAberto(false), []);
   const [missing, setMissing] = useState(0);
   const [state, setState] = useState<State>("idle");
   const { adicionar, openDrawer } = useCart();
@@ -122,8 +126,9 @@ export function ProductBuy({ product, colorways }: { product: Product; colorways
     <div className="mt-6 flex items-center justify-between gap-3 text-[13px]">
       <span className="whitespace-nowrap">Tamanho{size ? <span className="text-[var(--muted)]"> · {size}</span> : null}</span>
       {recommended
-        ? <Link href="/meu-fit" className="flex min-h-11 items-center gap-1.5 whitespace-nowrap text-[var(--ink)] hover:opacity-70"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--sol-1)]" />Seu tamanho: {recommended}</Link>
-        : <Link href="/meu-fit" className="inline-flex min-h-11 items-center whitespace-nowrap text-[var(--ink)] underline underline-offset-4 hover:opacity-70">Descubra seu tamanho</Link>}
+        ? <button type="button" onClick={() => setFitAberto(true)} className="flex min-h-11 items-center gap-1.5 whitespace-nowrap text-[var(--ink)] hover:opacity-70"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--sol-1)]" />Seu tamanho: {recommended}</button>
+        : <button type="button" onClick={() => setFitAberto(true)} className="inline-flex min-h-11 items-center whitespace-nowrap text-[var(--ink)] underline underline-offset-4 hover:opacity-70">Descubra seu tamanho</button>}
+        <FitGaveta aberto={fitAberto} fechar={fecharFit} />
     </div>
     {/* Who wears it in the photos, to compare with one's own body (owners, 2026-12-05): no name, just height, weight and
         the size he wears, right above the size buttons. */}
