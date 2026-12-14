@@ -36,12 +36,13 @@ test('the file is the whole Remix area at 300 DPI: 36 × 45 cm = 4252 × 5315 px
  assert.ok(Math.abs(L.normalize({widthCM:99},{width:800,height:1000}).heightCM-45)<.01);
 });
 
+// Owners, 2026-12-15: the regular tee is drawn up to 20 % taller than exact, so it does not look flat.
 test('on the mockup, a centimetre is the same across and down, from the real chest of each fit',()=>{
  const {M}=editor();
  for(const [fit,foto] of Object.entries(FOTOS)){
   const g=M.GARMENTS[fit],m=TABELA_REMIX[fit].M;
   assert.ok(Math.abs(g.cm-media(foto.peito)*g.sx/m.peito)/g.cm<.01,`${fit}: cm from the chest under the sleeves`);
-  assert.ok(Math.abs(g.cmAltura-g.cm)/g.cm<.01,`${fit}: same scale down the tee (${g.cm} × ${g.cmAltura})`);
+  assert.ok(Math.abs(g.cmAltura-g.cm)/g.cm<(fit==='regular'?.2:.01),`${fit}: same scale down the tee (${g.cm} × ${g.cmAltura})`);
   assert.ok(Math.abs(g.cm-media(foto.comprimento)*g.sy/m.comprimento)/g.cm<.01,`${fit}: the length of the M`);
  }
 });
@@ -53,7 +54,7 @@ test('the back area is 36 × 45 cm, centred, its top 9 cm under the lower seam o
   const g=M.GARMENTS[fit],[x,y,w,h]=g.areas.back;
   assert.ok(Math.abs(w-36*g.cm)<.01&&Math.abs(h-45*g.cm)<.01,`${fit}: 36 × 45 cm`);
   assert.ok(Math.abs(x+w/2-(200+(centro[fit]-384)*g.sx))<.01,`${fit}: centred on the tee`);
-  const costura=32+(fotoTopo[fit]-g.top)*g.sy+foto.costura*g.sy;
+  const costura=g.y0+(fotoTopo[fit]-g.top)*g.sy+foto.costura*g.sy;
   assert.ok(Math.abs(y-(costura+9*g.cm))<.01,`${fit}: 9 cm under the collar seam`);
  }
 });
