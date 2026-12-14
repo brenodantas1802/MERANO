@@ -33,10 +33,25 @@
   move($('.chat'), ia);
   // The image button inside the field, the send button says "Criar".
   const form = $('#chat-form'), send = $('.send-btn');
-  const img = el('button', 'es-img', '<span class="es-mais" aria-hidden="true">＋</span><span class="es-tx">Imagem</span>');
-  img.type = 'button'; img.setAttribute('aria-label', 'Enviar imagem');
-  img.addEventListener('click', () => { if (!send.disabled) $('#refs-input').click(); });
+  const img = el('button', 'es-img', '<span class="es-mais" aria-hidden="true">＋</span><span class="es-tx">Adicionar imagem</span>');
+  img.type = 'button'; img.setAttribute('aria-label', 'Adicionar imagem');
+  // The send button is disabled while the field is empty, so it can't gate this one (bug of 2026-12-14).
+  img.addEventListener('click', () => { if (!form.classList.contains('busy') && !$('#chat-attach-reference')?.disabled) $('#refs-input').click(); });
   form.insertBefore(img, send);
+  // Images added here showed only in the closed "Referências" section, so it looked like nothing happened (2026-12-14):
+  // mirror them under the field, with a link that opens that section.
+  const anexos = el('div', 'es-anexos'); anexos.hidden = true; form.after(anexos);
+  const espelhar = () => {
+    const fotos = [...document.querySelectorAll('#refs img')];
+    anexos.hidden = !fotos.length;
+    anexos.replaceChildren(...fotos.map(f => { const i = document.createElement('img'); i.src = f.src; i.alt = ''; return i; }));
+    const b = el('button', 'es-anexos-ver', (fotos.length === 1 ? '1 imagem adicionada' : fotos.length + ' imagens adicionadas') + ' · ver e ajustar');
+    b.type = 'button';
+    b.addEventListener('click', () => { const d = document.getElementById('refs-section')?.closest('details'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
+    anexos.append(b);
+  };
+  const refsBox = document.getElementById('refs');
+  if (refsBox) new MutationObserver(espelhar).observe(refsBox, { childList: true, subtree: true });
   send.innerHTML = 'Criar'; send.classList.add('es-criar');
 
   // ---------- the dark panel ----------

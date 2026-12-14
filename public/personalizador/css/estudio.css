@@ -197,3 +197,10 @@ html body .toast { border-radius: 99px !important; background: var(--es-tinta) !
   html body dialog { width: 100vw !important; max-width: 100vw !important; margin: auto 0 0 !important; border-radius: 28px 28px 0 0 !important; }
 }
 @media (prefers-reduced-motion: reduce) { html body *, html body *::before { animation: none !important; transition: none !important; } }
+
+/* Images added from the AI box, shown under the field (2026-12-14). */
+.es-anexos { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.es-anexos[hidden] { display: none; }
+.es-anexos img { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; border: 1px solid var(--es-linha); }
+.es-anexos-ver { border: 0; background: none; padding: 0; font: 400 13px 'Barlow', sans-serif; color: var(--es-tinta); text-decoration: underline; cursor: pointer; }
+.es-img { white-space: nowrap; }

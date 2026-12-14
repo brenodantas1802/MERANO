@@ -4,6 +4,8 @@ import { acessoAtual } from "@/lib/personalizador-acesso-servidor";
 import { acessoRestrito } from "@/lib/personalizador-acesso";
 import { PersonalizadorAbertura } from "./personalizador-abertura";
 import { PersonalizadorManutencao } from "./personalizador-manutencao";
+import { createClient } from "@/lib/supabase/server";
+import { isOwnerSession } from "@/lib/owners";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +21,18 @@ export const metadata: Metadata = {
 const horaDoServidor = () => Date.now();
 
 // Owners, 2026-12-12: PERSONALIZADOR_MANUTENCAO=1 pauses the Personalizador (only this page) while the new one goes in.
+// Owners signed in through Google (OWNER_EMAILS) still see the editor, to test it before it reopens (2026-12-14).
 const emManutencao = () => process.env.PERSONALIZADOR_MANUTENCAO === "1";
+async function donoTestando() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user?.email || !user.email_confirmed_at) return false;
+  const { data } = await supabase.auth.getClaims();
+  return isOwnerSession(user.email, data?.claims.amr);
+}
 
 export default async function PersonalizadorPage() {
-  if (emManutencao()) return <main>
+  if (emManutencao() && !(await donoTestando())) return <main>
     <SiteHeader />
     <PersonalizadorManutencao />
   </main>;
