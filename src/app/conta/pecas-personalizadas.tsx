@@ -22,6 +22,8 @@ function Situacao({ peca }: { peca: Peca }) {
   if (peca.status === "em_validacao") return <p className="text-[13px] text-[var(--muted)]">Em validação pela equipe de supervisão da MERANNO · resposta até {dataHora(new Date(new Date(peca.criada_em).getTime() + PRAZO_HORAS * 36e5))}</p>;
   if (peca.status === "recusada") return <div className="text-[13px]"><p className="text-[#8a3a2c]">Não aprovada pela equipe.</p>{peca.ficha.revisao?.motivo && <p className="mt-1 text-[var(--muted)]">{peca.ficha.revisao.motivo}</p>}<Link href="/personalizar-estampa" className="mt-2 inline-block underline underline-offset-4">Criar outra</Link></div>;
   if (["pedida", "em_producao", "entregue"].includes(peca.status)) return <p className="text-[13px] text-[var(--muted)]">No pedido {peca.pedido ? <Link href="/meus-pedidos" className="underline underline-offset-4">{peca.pedido}</Link> : ""}</p>;
+  // The team asked for a change (2026-12-14): it talks to the customer; the reason stays with the team.
+  if (peca.status === "alteracao") return <p className="text-[13px] text-[var(--muted)]">A equipe vai falar com você sobre um ajuste nesta estampa.</p>;
   if (peca.status === "cancelada") return <p className="text-[13px] text-[var(--muted)]">Cancelada.</p>;
   return null;
 }

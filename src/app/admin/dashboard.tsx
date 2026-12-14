@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { RevisaoEstampa } from "./revisao-estampa";
+import { RevisaoEstampa, StatusEstampa } from "./revisao-estampa";
+import type { Revisao } from "@/lib/revisao-estampa";
 import { useState, useSyncExternalStore } from "react";
 import { Gauge, KeyRound, LayoutDashboard, LayoutTemplate, Menu, Moon, Package, Palette, Store, Sun, Tag, Ticket, Users, Wallet, X, type LucideIcon } from "lucide-react";
 import "./admin.css";
@@ -26,7 +27,7 @@ export type CriacaoAdmin = {
   status: string;
   tamanho: string;
   painel: { fit?: string; modelagem?: string; paleta?: string[]; fonte?: string; fabric?: string; fabricName?: string; fitName?: string; marca?: boolean; marcaDescricao?: string; posicao?: string; colecao?: string };
-  ficha: { revisao?: {automatica?:string;humana?:string;responsavel?:string;data?:string;motivo?:string}; ideia?: string; texto?: string; assinatura?: string; producao?: { areaTopoCm?: { back: number; front: number }; referenciaCostas?: "costura"; layouts?:Partial<Record<"front"|"back"|"brand",{widthCM:number;heightCM?:number;offsetXCM:number;offsetYCM:number}>>; id?: string; arteCm?: { largura: number; altura: number }; artePx?: { largura: number; altura: number }; arteOriginal?: boolean; marcaCm?: number | null; layout?: { offsetXCM?: number; offsetYCM?: number } | null } };
+  ficha: { revisao?: Revisao; ideia?: string; texto?: string; assinatura?: string; producao?: { areaTopoCm?: { back: number; front: number }; referenciaCostas?: "costura"; layouts?:Partial<Record<"front"|"back"|"brand",{widthCM:number;heightCM?:number;offsetXCM:number;offsetYCM:number}>>; id?: string; arteCm?: { largura: number; altura: number }; artePx?: { largura: number; altura: number }; arteOriginal?: boolean; marcaCm?: number | null; layout?: { offsetXCM?: number; offsetYCM?: number } | null } };
   prompt: string | null;
   arte_path: string;
   arte_url: string | null;
@@ -36,7 +37,6 @@ export type CriacaoAdmin = {
   email: string | null;
 };
 
-const STATUS: Record<string, string> = { em_validacao: "Esperando validação", aprovada: "Aprovada", recusada: "Recusada", no_carrinho: "No carrinho", pedida: "Pedida", em_producao: "Em produção", entregue: "Entregue", cancelada: "Cancelada" };
 // The customer is told the team answers within 24 to 48 hours of sending the print.
 const PRAZO_VALIDACAO_HORAS = 48;
 const POSICAO: Record<string, string> = { back: "costas", front: "frente", both: "frente e costas" };
@@ -60,7 +60,7 @@ function Criacoes({ criacoes }: { criacoes: CriacaoAdmin[] | null }) {
   const pendentes = criacoes?.filter((c) => c.status === "em_validacao").length ?? 0;
   return <section>
     {pendentes > 0 && <p className="sans mb-4 inline-block rounded-full bg-[var(--vinho)] px-4 py-2 text-[13px] text-white">{pendentes === 1 ? "1 estampa esperando" : `${pendentes} estampas esperando`} a validação da equipe</p>}
-    <p className="sans max-w-2xl text-sm text-[var(--muted)]">Cada estampa enviada pelo Personalizador espera a equipe conferir à mão (o cliente vê “em até 24 a 48 horas”). Aprovada, ela aparece em Minha conta do cliente, pronta para comprar; recusada, ele vê o motivo, se você escrever um. Os arquivos para a confecção: arte em PNG a 300 DPI no tamanho da ficha, marca do peito e mockups só de referência. Envie os PNGs como documento no WhatsApp, nunca como foto.</p>
+    <p className="sans max-w-2xl text-sm text-[var(--muted)]">Cada estampa enviada pelo Personalizador espera a equipe conferir à mão (o cliente vê “em até 24 a 48 horas”). Aprovada, ela aparece em Minha conta do cliente, pronta para comprar; recusada ou com alteração pedida, o motivo fica só para a equipe, no histórico. Os arquivos para a confecção: arte em PNG a 300 DPI no tamanho da ficha, marca do peito e mockups só de referência. Envie os PNGs como documento no WhatsApp, nunca como foto.</p>
     {criacoes === null ? <p className="sans mt-8 max-w-2xl text-sm text-[var(--muted)]">Para ver as estampas aqui, cadastre a variável <code>SUPABASE_SECRET_KEY</code> (chave secreta do Supabase) na Vercel. Enquanto isso, elas ficam no Supabase: tabela <code>criacoes_estampa</code> e pasta <code>estampas</code> no Storage.</p>
       : criacoes.length === 0 ? <p className="sans mt-8 text-sm text-[var(--muted)]">Nenhuma estampa salva ainda.</p>
       : <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -70,31 +70,47 @@ function Criacoes({ criacoes }: { criacoes: CriacaoAdmin[] | null }) {
           const foto = capa ?? c.arte_url ?? "";
           const medidas = naCamiseta(c);
           const links = ([["Arte 300 DPI", c.arte_url], ["Arte frente",c.arquivos_url.arteFrente],["Marca do peito", c.arquivos_url.marca], ["Mockup frente", c.arquivos_url.mockupFrente], ["Mockup costas", c.arquivos_url.mockupCostas]] as [string, string | null | undefined][]).filter((link): link is [string, string] => !!link[1]);
+          const pronta = ["aprovada", "pedida", "em_producao", "entregue"].includes(c.status);
+          const fotos = ([["Frente", c.arquivos_url.mockupFrente], ["Costas", c.arquivos_url.mockupCostas]] as [string, string | null | undefined][]).filter((f): f is [string, string] => !!f[1]);
+          const remix = `/admin/estampas/${c.id}/remix`;
+          // The approval card (owners, 2026-12-14: "mais limpa, só o essencial"): the tee front and back, who, what, when,
+          // the status, the decision; the production details fold away.
           return <article key={c.id} className="border border-[var(--line)]">
-            <div className="aspect-[3/4] bg-[var(--cartao)]" style={capa ? undefined : { background: c.painel.paleta?.[0] ?? "#eee" }}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- signed Supabase link */}
-              {foto && <a href={foto} target="_blank" rel="noreferrer"><img src={foto} alt={c.ficha.ideia ?? "Estampa"} className="h-full w-full object-contain" /></a>}
+            <div className="grid grid-cols-2 gap-px bg-[var(--line)]">
+              {(fotos.length ? fotos : [["Arte", foto] as [string, string]]).map(([lado, url]) => <a key={lado} href={url} target="_blank" rel="noreferrer" className="relative block aspect-[3/4] bg-[var(--cartao)]">
+                {/* eslint-disable-next-line @next/next/no-img-element -- signed Supabase link */}
+                {url && <img src={url} alt={`${lado} · ${c.ficha.ideia ?? "estampa"}`} className="h-full w-full object-contain" />}
+                <span className="absolute left-2 top-2 rounded-full bg-[var(--paper)] px-2 py-0.5 text-[10px] uppercase tracking-[.1em]">{lado}</span>
+              </a>)}
             </div>
             <div className="sans space-y-1 p-4 text-xs">
-              <p className="flex justify-between gap-2"><span className="uppercase tracking-[.1em]">{STATUS[c.status] ?? c.status}{c.pedido ? ` · ${c.pedido}` : ""}</span><span><b>{c.tamanho}</b> · {c.painel.fitName ?? c.painel.modelagem}</span></p>
-              <p className="text-[var(--muted)]">{new Date(c.criada_em).toLocaleString("pt-BR")}</p>
+              <StatusEstampa status={c.status} />
+              <p className="pt-2 text-sm font-semibold">{c.cliente?.nome ?? c.email ?? "Cliente sem conta"}</p>
+              <p>{[c.painel.fitName ?? c.painel.modelagem, c.painel.fabricName, `tamanho ${c.tamanho}`].filter(Boolean).join(" · ")}{c.pedido ? ` · pedido ${c.pedido}` : ""}</p>
+              <p className="text-[var(--muted)]">{new Date(c.criada_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
               {c.status === "em_validacao" && <p className="text-[var(--vinho)]">Responder até {new Date(new Date(c.criada_em).getTime() + PRAZO_VALIDACAO_HORAS * 36e5).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</p>}
-              {c.email && !c.cliente && <p className="text-[var(--muted)]">Conta {c.email}</p>}
-              {c.painel.fabricName && <p>Malha {c.painel.fabricName.toLowerCase()} · estampa {POSICAO[c.painel.posicao ?? "back"]}{c.painel.marca === false ? " · sem marca no peito" : ""}</p>}
-              {c.painel.marcaDescricao && <p>Marca no peito: {c.painel.marcaDescricao}</p>}
-              {producao?.arteCm && <p>Arte {cm(producao.arteCm.largura)} × {cm(producao.arteCm.altura)} cm{producao.marcaCm ? ` · marca ${cm(producao.marcaCm)} cm` : ""}{producao.layout?.offsetYCM != null ? ` · ${cm(producao.layout.offsetYCM)} cm do topo da área` : ""}</p>}
-              {producao?.layouts&&Object.entries(producao.layouts).map(([side,layout])=>layout&&<p key={side}>{({front:"Frente",back:"Costas",brand:"Marca frontal"} as Record<string,string>)[side]}: {cm(layout.widthCM)} cm de largura · {cm(layout.offsetXCM)} cm do centro · {cm(layout.offsetYCM)} cm do topo.</p>)}
-              {medidas && <div className="mt-1 border-l-2 border-[var(--latao)] pl-2"><p className="font-semibold">Na camiseta · tamanho {medidas.tamanho}{medidas.estimado ? " (fora da tabela da Remix: medidas do M)" : ""}</p>{medidas.partes.map((m) => <p key={m.parte}>{descreverMedidas(m, producao?.referenciaCostas)}</p>)}</div>}
-              {producao?.arteOriginal && <p className="text-[var(--vinho)]">Arte na resolução original (grande demais a 300 DPI): ampliar na confecção para o tamanho acima.</p>}
-              {producao?.id && <p className="text-[var(--muted)]">Ficha {producao.id}</p>}
               <RevisaoEstampa id={c.id} status={c.status} revisao={c.ficha.revisao} />
-              {c.ficha.ideia && <p className="text-sm">{c.ficha.ideia}</p>}
-              {c.prompt && c.prompt.length > (c.ficha.ideia?.length ?? 0) && <details className="pt-1"><summary className="cursor-pointer underline underline-offset-4">Prompt completo</summary><p className="mt-2 whitespace-pre-wrap text-[var(--muted)]">{c.prompt}</p></details>}
-              {c.ficha.texto && <p>Texto: “{c.ficha.texto}”</p>}
-              {c.ficha.assinatura && <p>Cartão “Criado por você”: {c.ficha.assinatura}</p>}
-              {!c.painel.fabricName && c.painel.fonte && <p>Frente: fonte {c.painel.fonte}</p>}
-              {c.cliente && <p className="text-[var(--muted)]">{[c.cliente.nome, c.cliente.email, c.cliente.celular, c.cliente.cidade].filter(Boolean).join(" · ")}</p>}
-              <p className="flex flex-wrap gap-x-3 gap-y-1 pt-2">{links.map(([nome, url]) => <a key={nome} href={url} target="_blank" rel="noreferrer" download className="underline underline-offset-4">{nome}</a>)}</p>
+              {pronta && <p className="flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--line)] pt-2"><span className="font-semibold">Remix:</span><a href={`${remix}/orientacoes.pdf`} className="underline underline-offset-4">PDF de orientações</a>{c.painel.posicao !== "front" && <a href={`${remix}/costas.png`} className="underline underline-offset-4">PNG costas</a>}{(c.painel.posicao !== "back" || c.painel.marca !== false) && <a href={`${remix}/frente.png`} className="underline underline-offset-4">PNG frente</a>}</p>}
+              <details className="border-t border-[var(--line)] pt-2">
+                <summary className="cursor-pointer underline underline-offset-4">Detalhes de produção</summary>
+                <div className="mt-2 space-y-1">
+                  {c.email && !c.cliente && <p className="text-[var(--muted)]">Conta {c.email}</p>}
+                  {c.painel.fabricName && <p>Malha {c.painel.fabricName.toLowerCase()} · estampa {POSICAO[c.painel.posicao ?? "back"]}{c.painel.marca === false ? " · sem marca no peito" : ""}</p>}
+                  {c.painel.marcaDescricao && <p>Marca no peito: {c.painel.marcaDescricao}</p>}
+                  {producao?.arteCm && <p>Arte {cm(producao.arteCm.largura)} × {cm(producao.arteCm.altura)} cm{producao.marcaCm ? ` · marca ${cm(producao.marcaCm)} cm` : ""}{producao.layout?.offsetYCM != null ? ` · ${cm(producao.layout.offsetYCM)} cm do topo da área` : ""}</p>}
+                  {producao?.layouts&&Object.entries(producao.layouts).map(([side,layout])=>layout&&<p key={side}>{({front:"Frente",back:"Costas",brand:"Marca frontal"} as Record<string,string>)[side]}: {cm(layout.widthCM)} cm de largura · {cm(layout.offsetXCM)} cm do centro · {cm(layout.offsetYCM)} cm do topo.</p>)}
+                  {medidas && <div className="mt-1 border-l-2 border-[var(--latao)] pl-2"><p className="font-semibold">Na camiseta · tamanho {medidas.tamanho}{medidas.estimado ? " (fora da tabela da Remix: medidas do M)" : ""}</p>{medidas.partes.map((m) => <p key={m.parte}>{descreverMedidas(m, producao?.referenciaCostas)}</p>)}</div>}
+                  {producao?.arteOriginal && <p className="text-[var(--vinho)]">Arte na resolução original (grande demais a 300 DPI): ampliar na confecção para o tamanho acima.</p>}
+                  {producao?.id && <p className="text-[var(--muted)]">Ficha {producao.id}</p>}
+                  {c.ficha.ideia && <p className="text-sm">{c.ficha.ideia}</p>}
+                  {c.prompt && c.prompt.length > (c.ficha.ideia?.length ?? 0) && <details className="pt-1"><summary className="cursor-pointer underline underline-offset-4">Prompt completo</summary><p className="mt-2 whitespace-pre-wrap text-[var(--muted)]">{c.prompt}</p></details>}
+                  {c.ficha.texto && <p>Texto: “{c.ficha.texto}”</p>}
+                  {c.ficha.assinatura && <p>Cartão “Criado por você”: {c.ficha.assinatura}</p>}
+                  {!c.painel.fabricName && c.painel.fonte && <p>Frente: fonte {c.painel.fonte}</p>}
+                  {c.cliente && <p className="text-[var(--muted)]">{[c.cliente.nome, c.cliente.email, c.cliente.celular, c.cliente.cidade].filter(Boolean).join(" · ")}</p>}
+                  <p className="flex flex-wrap gap-x-3 gap-y-1 pt-2">{links.map(([nome, url]) => <a key={nome} href={url} target="_blank" rel="noreferrer" download className="underline underline-offset-4">{nome}</a>)}</p>
+                </div>
+              </details>
             </div>
           </article>;
         })}
