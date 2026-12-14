@@ -46,7 +46,7 @@
   // Two uses (Breno, 2026-12-14): print this exact image (goes through the same human review) or inspire the AI.
   const menu = el('div', 'es-img-menu'); menu.hidden = true;
   const opc = (titulo, sub, fn) => { const b = el('button', 'es-img-op', '<b>' + titulo + '</b><span>' + sub + '</span>'); b.type = 'button'; b.addEventListener('click', () => { menu.hidden = true; fn(); }); menu.append(b); };
-  opc('Estampar esta imagem', 'A sua foto ou arte vai para a camiseta como está', () => $('#manual-image').click());
+  opc('Estampar esta imagem', 'A sua foto ou arte vai para a camiseta como está', () => { $('#manual-image').dataset.substituir = '1'; $('#manual-image').click(); });
   opc('Usar como referência', 'A IA cria uma estampa inspirada nela', () => { if (!$('#chat-attach-reference')?.disabled) $('#refs-input').click(); });
   img.addEventListener('click', () => { menu.hidden = !menu.hidden; });
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && !img.contains(e.target)) menu.hidden = true; });
