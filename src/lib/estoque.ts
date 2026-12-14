@@ -121,3 +121,35 @@ export async function sincronizarEstoque(admin: SupabaseClient, pedidoId: string
     console.error("estoque:", erro instanceof Error ? erro.message : erro);
   }
 }
+
+// ---- The shop reading the stock (owners, 2026-12-14: "bloquear o tamanho quando o saldo for 0") ----
+// Ready-made tees only: the Personalizador is made on demand and never checks the stock. `saldos` maps "peca|tamanho" to
+// the balance; null means it couldn't be read, and then nothing is blocked (a sale is never lost to a failed read).
+export type Saldos = Record<string, number>;
+export const chaveSaldo = (peca: string, tamanho: string) => `${peca}|${tamanho}`;
+export function somarSaldos(linhas: { peca: string; tamanho: string; quantidade: number }[]): Saldos {
+  const saldos: Saldos = {};
+  for (const l of linhas) saldos[chaveSaldo(l.peca, l.tamanho)] = (saldos[chaveSaldo(l.peca, l.tamanho)] ?? 0) + Number(l.quantidade);
+  return saldos;
+}
+const controlada = (peca: string | null | undefined) => PECAS_ESTOQUE.some((p) => p.id === peca);
+export const saldoDe = (saldos: Saldos | null, peca: string, tamanho: string): number | null => (!saldos || !controlada(peca) ? null : saldos[chaveSaldo(peca, tamanho)] ?? 0);
+export const semEstoque = (saldos: Saldos | null, peca: string, tamanho: string) => { const s = saldoDe(saldos, peca, tamanho); return s !== null && s <= 0; };
+export const esgotado = (saldos: Saldos | null, produto: { id: string; fits: string[] }) => produto.fits.length > 0 && produto.fits.every((t) => semEstoque(saldos, produto.id, t));
+
+// An order or cart: the quantities of each ready-made tee and size, summed, against the balance. Custom tees pass.
+export function conferirEstoque(itens: { productId?: string | null; criacaoId?: string | null; tamanho: string; quantidade: number; nome?: string }[], saldos: Saldos | null): string | null {
+  const pedido = new Map<string, { peca: string; tamanho: string; quantidade: number; nome?: string }>();
+  for (const i of itens) {
+    if (i.criacaoId || !i.productId) continue;
+    const k = chaveSaldo(i.productId, i.tamanho), atual = pedido.get(k);
+    pedido.set(k, { peca: i.productId, tamanho: i.tamanho, quantidade: (atual?.quantidade ?? 0) + i.quantidade, nome: i.nome ?? atual?.nome });
+  }
+  for (const { peca, tamanho, quantidade, nome } of pedido.values()) {
+    const saldo = saldoDe(saldos, peca, tamanho);
+    if (saldo === null || quantidade <= saldo) continue;
+    const quem = `${nome ?? PECAS_ESTOQUE.find((p) => p.id === peca)?.nome ?? peca} ${tamanho}`;
+    return saldo <= 0 ? `A ${quem} esgotou. Tire do carrinho para continuar.` : `Só ${saldo === 1 ? "resta 1 peça" : `restam ${saldo} peças`} da ${quem}. Diminua a quantidade no carrinho.`;
+  }
+  return null;
+}

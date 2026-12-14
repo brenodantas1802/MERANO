@@ -6,6 +6,8 @@ import { ViewTransition, useState, type MouseEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { formatPrice, getProductPrice, parcelado, type Product, getPrecoCheio } from "@/lib/products";
 import { QuickAdd } from "@/components/quick-add";
+import { useEstoque } from "@/components/use-estoque";
+import { esgotado } from "@/lib/estoque";
 import { FavoriteButton } from "@/components/favorite-button";
 
 // A tall photo on the ice-white tile with the piece's other views behind side arrows; underneath, in the Saint Tropez
@@ -17,6 +19,8 @@ export function ProductCard({ product, destaque = false }: { product: Product; d
   const price = getProductPrice(product);
   const photos = product.gallery.length ? product.gallery : [product.image];
   const [index, setIndex] = useState(0);
+  // Every size at 0 in stock (owners, 2026-12-14): a discreet "Esgotado" instead of the offer badge.
+  const acabou = esgotado(useEstoque(), product);
   // The other views load only once the pointer reaches the card.
   const [warm, setWarm] = useState(false);
   const step = (event: MouseEvent, by: number) => {
@@ -34,7 +38,7 @@ export function ProductCard({ product, destaque = false }: { product: Product; d
           {photos.map((src, photo) => (photo === index || warm) && <Image key={src} src={src} alt={photo ? `${product.name}, vista ${photo + 1}` : product.name} {...(destaque && photo === 0 ? { loading: "eager" as const, fetchPriority: "high" as const } : {})} fill quality={90} sizes="(min-width: 768px) 33vw, 50vw" className={`object-cover transition-opacity duration-500 ${photo === index ? "opacity-100" : "opacity-0"}`} />)}
           <div className="pointer-events-none absolute left-2.5 top-2.5 z-10 flex flex-col items-start gap-1.5">
             {/* A crossed-out price (the owners' pre-sale price, /admin "Preços") gets a badge; otherwise the launch one. */}
-            {(cheio || product.lancamento) && <span className="rounded-full bg-[var(--vinho)] px-2.5 py-1 text-[11px] font-medium text-[var(--creme)]">{cheio ? "Oferta" : "Lançamento"}</span>}
+            {acabou ? <span className="rounded-full bg-[var(--ink)] px-2.5 py-1 text-[11px] font-medium text-[var(--paper)]">Esgotado</span> : (cheio || product.lancamento) && <span className="rounded-full bg-[var(--vinho)] px-2.5 py-1 text-[11px] font-medium text-[var(--creme)]">{cheio ? "Oferta" : "Lançamento"}</span>}
             <span className="glass rounded-full px-2.5 py-1 text-[11px] font-medium shadow-none">{product.colors[0]}</span>
           </div>
           {photos.length > 1 && <>

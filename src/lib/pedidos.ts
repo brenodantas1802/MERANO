@@ -5,7 +5,8 @@ import { formatPrice, getProduct, getProductPrice, precoPersonalizada } from "@/
 import type { EmailEnviado, StatusPedido } from "@/lib/pedido-status";
 import { depois } from "@/lib/avisos";
 import { avisarClientePedido } from "@/lib/email-pedido";
-import { sincronizarEstoque } from "@/lib/estoque";
+import { conferirEstoque, sincronizarEstoque } from "@/lib/estoque";
+import { lerSaldos } from "@/lib/estoque-saldo";
 
 // Orders from the payment page (table `pedidos`, server only through the secret key). Everything that costs money is
 // worked out here from the catalogue, the coupon table and a fresh shipping quote: nothing the browser sends about
@@ -128,6 +129,11 @@ export async function precificarItens(admin: SupabaseClient, itens: PedidoEntrad
     if (!produto.fits.includes(item.tamanho)) return { erro: `Escolha de novo o tamanho da ${produto.name}.` };
     const cor = item.cor && produto.colors.includes(item.cor) ? item.cor : produto.colors[0];
     linhas.push({ productId: produto.id, criacaoId: null, nome: produto.name, tamanho: item.tamanho, cor, preco: getProductPrice(produto), quantidade: item.quantidade });
+  }
+  // Ready-made tees only as many as there are (owners, 2026-12-14), read fresh; a failed read blocks nothing (lib/estoque).
+  if (linhas.some((linha) => linha.productId)) {
+    const semSaldo = conferirEstoque(linhas, await lerSaldos(admin));
+    if (semSaldo) return { erro: semSaldo };
   }
   return { itens: linhas };
 }

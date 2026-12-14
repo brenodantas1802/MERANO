@@ -5,6 +5,8 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { Check } from "lucide-react";
 import { useCart } from "./cart-provider";
+import { useEstoque } from "./use-estoque";
+import { esgotado, semEstoque } from "@/lib/estoque";
 import { useSizeRecommendation } from "@/lib/use-size-recommendation";
 import { formatPrice, getProductPrice, medidasDoModelo, type Product } from "@/lib/products";
 
@@ -16,11 +18,13 @@ const ADD_FEEDBACK_MS = 380;
 export type Colorway = { id: string; color: string };
 type State = "idle" | "adding" | "added";
 
-function SizePills({ fits, size, recommended, onPick, small = false }: { fits: string[]; size: string | null; recommended: string | null; onPick: (value: string) => void; small?: boolean }) {
+// A size with no stock (lib/estoque) stays in place, crossed out and not clickable (owners, 2026-12-14).
+function SizePills({ fits, size, recommended, onPick, small = false, sem = () => false }: { fits: string[]; size: string | null; recommended: string | null; onPick: (value: string) => void; small?: boolean; sem?: (value: string) => boolean }) {
   // gap-1.5: the sizes stay on one line in the narrow buy column of a 1024 px screen.
   return <div role="radiogroup" aria-label="Tamanho" className={`flex gap-1.5 ${small ? "flex-nowrap" : "flex-wrap"}`}>
     {fits.map((value) => {
       const active = size === value;
+      if (sem(value)) return <button key={value} type="button" role="radio" aria-checked={false} disabled aria-label={`${value}, esgotado`} title="Esgotado" className={`relative cursor-not-allowed rounded-full text-[13px] font-medium text-[var(--muted)] line-through decoration-[1px] opacity-55 shadow-[inset_0_0_0_1px_rgba(17,17,17,.10)] ${small ? "h-11 min-w-11 px-2.5" : "h-11 min-w-11 px-3"}`}>{value}</button>;
       return <button key={value} type="button" role="radio" aria-checked={active} onClick={() => onPick(value)} className={`press relative rounded-full text-[13px] font-medium ${small ? "h-11 min-w-11 px-2.5" : "h-11 min-w-11 px-3"} ${active ? "bg-[var(--vinho)] text-[var(--creme)]" : "text-[var(--ink)] shadow-[inset_0_0_0_1px_rgba(17,17,17,.18)] hover:shadow-[inset_0_0_0_1px_rgba(17,17,17,.6)]"}`}>
         {value}
         {value === recommended && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--paper)] bg-[var(--sol-1)]" />}
@@ -33,12 +37,16 @@ function SizePills({ fits, size, recommended, onPick, small = false }: { fits: s
 // On phones a frosted bar with size and "Adicionar ao carrinho" floats at the bottom whenever the main button is off screen.
 export function ProductBuy({ product, colorways }: { product: Product; colorways: Colorway[] }) {
   const { recommendation } = useSizeRecommendation(product);
-  const recommended = recommendation && product.fits.includes(recommendation.size) ? recommendation.size : null;
+  const saldos = useEstoque();
+  const sem = (value: string) => semEstoque(saldos, product.id, value);
+  const acabou = esgotado(saldos, product);
+  const recomendado = recommendation && product.fits.includes(recommendation.size) ? recommendation.size : null;
+  const recommended = recomendado && !sem(recomendado) ? recomendado : null;
   const [chosen, setChosen] = useState<string | null>(null);
   const [missing, setMissing] = useState(0);
   const [state, setState] = useState<State>("idle");
   const { adicionar, openDrawer } = useCart();
-  const size = chosen ?? recommended;
+  const size = chosen && !sem(chosen) ? chosen : recommended;
   const color = product.colors[0];
   const price = formatPrice(getProductPrice(product));
   const buyRef = useRef<HTMLDivElement>(null);
@@ -78,7 +86,7 @@ export function ProductBuy({ product, colorways }: { product: Product; colorways
   // ("Adicionando…"), then the bag slides in with the piece already there. A tee already in the cart in this size asks
   // first (cart-provider), and "Sim" opens the bag.
   function addToBag() {
-    if (state !== "idle") return;
+    if (state !== "idle" || acabou) return;
     if (!size) {
       setMissing((count) => count + 1);
       return;
@@ -92,7 +100,7 @@ export function ProductBuy({ product, colorways }: { product: Product; colorways
     }, ADD_FEEDBACK_MS);
   }
 
-  const label = state === "adding" ? "Adicionando…" : state === "added" ? "Adicionado" : "Adicionar ao carrinho";
+  const label = acabou ? "Esgotado" : state === "adding" ? "Adicionando…" : state === "added" ? "Adicionado" : "Adicionar ao carrinho";
   const pick = (value: string) => { setChosen(value); setMissing(0); };
 
   return <div className="w-full">
@@ -123,7 +131,7 @@ export function ProductBuy({ product, colorways }: { product: Product; colorways
       Modelo da foto: {medidasDoModelo(product.modelo)} · <span className="whitespace-nowrap font-medium text-[var(--ink)]">veste {product.modelo.veste}</span>
     </p>}
     <motion.div key={missing} animate={missing ? { x: [0, -8, 8, -5, 5, 0] } : undefined} transition={{ duration: 0.35 }} className="mt-3">
-      <SizePills fits={product.fits} size={size} recommended={recommended} onPick={pick} />
+      <SizePills fits={product.fits} size={size} recommended={recommended} onPick={pick} sem={sem} />
     </motion.div>
     {missing > 0 && !size && <p role="alert" className="mt-2 text-[12px] text-[#8a3a2c]">Escolha um tamanho.</p>}
 
@@ -132,7 +140,7 @@ export function ProductBuy({ product, colorways }: { product: Product; colorways
     <Link href={`/provador?produto=${product.id}`} className="mt-2 inline-flex min-h-11 items-center text-[14px] font-semibold text-[var(--ink)] underline decoration-[1.5px] underline-offset-[5px] hover:opacity-70">Ver em você</Link>
 
     <div ref={buyRef} className="mt-1.5 space-y-2.5">
-      <button type="button" onClick={addToBag} aria-live="polite" className={`press label flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[12px] text-[var(--creme)] ${state === "adding" ? "bg-[var(--vinho)]/75" : "bg-[var(--vinho)]"}`}>
+      <button type="button" onClick={addToBag} disabled={acabou} aria-live="polite" className={`disabled:cursor-not-allowed disabled:opacity-50 press label flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[12px] text-[var(--creme)] ${state === "adding" ? "bg-[var(--vinho)]/75" : "bg-[var(--vinho)]"}`}>
         {state === "added" && <Check size={15} />}{label}
       </button>
     </div>
@@ -142,10 +150,10 @@ export function ProductBuy({ product, colorways }: { product: Product; colorways
       <div className="glass flex items-center gap-2.5 rounded-[22px] px-3 py-2">
         <span className="shrink-0 text-[13px] text-[var(--muted)]">Tamanho</span>
         <div className="shelf auto-cols-max gap-1.5">
-          <SizePills fits={product.fits} size={size} recommended={recommended} onPick={pick} small />
+          <SizePills fits={product.fits} size={size} recommended={recommended} onPick={pick} small sem={sem} />
         </div>
       </div>
-      <button type="button" tabIndex={barOn ? 0 : -1} onClick={addToBag} className={`press label flex h-[52px] w-full items-center justify-between rounded-[22px] px-5 text-[12px] text-[var(--creme)] shadow-[0_12px_30px_rgba(0,0,0,.25)] ${missing && !size ? "bg-[#8a3a2c]" : state === "adding" ? "bg-[var(--vinho)]/80" : "bg-[var(--vinho)]"}`}>
+      <button type="button" tabIndex={barOn ? 0 : -1} onClick={addToBag} disabled={acabou} className={`disabled:opacity-50 press label flex h-[52px] w-full items-center justify-between rounded-[22px] px-5 text-[12px] text-[var(--creme)] shadow-[0_12px_30px_rgba(0,0,0,.25)] ${missing && !size ? "bg-[#8a3a2c]" : state === "adding" ? "bg-[var(--vinho)]/80" : "bg-[var(--vinho)]"}`}>
         <span className="flex items-center gap-2">{state === "added" && <Check size={15} />}{missing && !size ? "Escolha o tamanho" : label}</span>
         <span className="tabular-nums text-[var(--latao)]">{price}</span>
       </button>

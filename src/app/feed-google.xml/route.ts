@@ -1,6 +1,8 @@
 import { SITE_URL } from "@/lib/empresa";
 import { getPrecoCheio, getProductPrice, products } from "@/lib/products";
 import { usarPrecos } from "@/lib/precos-servidor";
+import { semEstoque } from "@/lib/estoque";
+import { lerSaldosCache } from "@/lib/estoque-saldo";
 
 // The product feed for Google Merchant Center (owners, 2026-12-05): each tee in each size the shop sells, at the price
 // set in /admin → "Preços". Merchant Center reads it from https://merannoclothing.com.br/feed-google.xml ("Adicionar
@@ -12,6 +14,8 @@ const CATEGORIA_GOOGLE = "212";
 
 export async function GET() {
   await usarPrecos();
+  // Each size at 0 in stock goes out_of_stock (lib/estoque); if the stock can't be read, all stay in_stock.
+  const saldos = await lerSaldosCache();
   const itens = products.flatMap((product) => {
     const preco = getProductPrice(product);
     const cheio = getPrecoCheio(product);
@@ -24,7 +28,7 @@ export async function GET() {
       ["g:link", `${SITE_URL}/produto/${product.id}`],
       ["g:image_link", `${SITE_URL}${product.image}`],
       ...fotos.filter((foto) => foto !== `${SITE_URL}${product.image}`).slice(0, 10).map((foto): [string, string] => ["g:additional_image_link", foto]),
-      ["g:availability", "in_stock"],
+      ["g:availability", semEstoque(saldos, product.id, tamanho) ? "out_of_stock" : "in_stock"],
       ["g:price", reais(cheio ?? preco)],
       ...(cheio ? [["g:sale_price", reais(preco)] as [string, string]] : []),
       ["g:brand", "MERANNO"],
