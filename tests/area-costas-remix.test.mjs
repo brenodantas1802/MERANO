@@ -49,7 +49,7 @@ test('on the mockup, a centimetre is the same across and down, from the real che
 
 test('the back area is 36 × 45 cm, centred, its top 9 cm under the lower seam of the back collar',()=>{
  const {M}=editor();
- const fotoTopo={regular:73,oversized:95,boxy:188},centro={regular:372.5,oversized:375,boxy:372};
+ const fotoTopo={regular:73,oversized:95,boxy:188},centro={regular:376,oversized:379.5,boxy:378};
  for(const [fit,foto] of Object.entries(FOTOS)){
   const g=M.GARMENTS[fit],[x,y,w,h]=g.areas.back;
   assert.ok(Math.abs(w-36*g.cm)<.01&&Math.abs(h-45*g.cm)<.01,`${fit}: 36 × 45 cm`);

@@ -33,9 +33,9 @@
   // the narrowest row of the body, up to 16 % less), and sy draws each photo in the real proportions of its size M, so a
   // centimetre is the same across and down the tee.
   const FOTO = {
-    regular: { front: { centro: 395, topo: 67, peito: 423, barra: 959 }, back: { centro: 372.5, topo: 73, peito: 414, barra: 958, costura: 36 } },
-    oversized: { front: { centro: 388.5, topo: 92, peito: 500, barra: 943 }, back: { centro: 375, topo: 95, peito: 500, barra: 942, costura: 38 } },
-    boxy: { front: { centro: 385.5, topo: 187, peito: 492, barra: 834 }, back: { centro: 372, topo: 188, peito: 483, barra: 833, costura: 40 } },
+    regular: { front: { centro: 397, topo: 67, peito: 423, barra: 959 }, back: { centro: 376, topo: 73, peito: 414, barra: 958, costura: 36 } },
+    oversized: { front: { centro: 388.5, topo: 92, peito: 500, barra: 943 }, back: { centro: 379.5, topo: 95, peito: 500, barra: 942, costura: 38 } },
+    boxy: { front: { centro: 389, topo: 187, peito: 492, barra: 834 }, back: { centro: 378, topo: 188, peito: 483, barra: 833, costura: 40 } },
   };
   const CONTORNO = { regular: [14, 764, 66, 960], oversized: [3, 765, 92, 943], boxy: [10, 757, 186, 834] };
   const MEDIDA_M = { regular: { peito: 53, comprimento: 73 }, oversized: { peito: 55, comprimento: 73.5 }, boxy: { peito: 60, comprimento: 69 } };
@@ -88,7 +88,10 @@
     const brandLayout=MerannoLayout.normalize(brand.layout||{widthCM:12,...M.BRAND_START},brandDims),unit=garment.cm;
     const [bx,by]=printBox(key,brandLayout,'front');
     const channels = /^#[0-9a-f]{6}$/i.test(fabric) ? fabric.slice(1).match(/../g).map(c => parseInt(c, 16)) : [246, 242, 230];
-    const surface = `<svg x="${x}" y="${y}" width="${768 * garment.sx}" height="${1024 * garment.sy}" viewBox="0 0 768 1024" preserveAspectRatio="none" overflow="hidden"><image href="${asset}" x="${sourceX}" y="0" width="1536" height="1024"/></svg>`;
+    // Owners, 2026-12-15 ("linha preta em cima"): the photo is cut just around the tee, so its transparent edge rows
+    // (dark pixels with no alpha that smear when scaled) never show as a line above it.
+    const cut = [0, Math.max(0, CONTORNO[key][2] - 12), 768, Math.min(1024, CONTORNO[key][3] + 12)];
+    const surface = `<svg x="${x}" y="${y + cut[1] * garment.sy}" width="${768 * garment.sx}" height="${(cut[3] - cut[1]) * garment.sy}" viewBox="0 ${cut[1]} 768 ${cut[3] - cut[1]}" preserveAspectRatio="none" overflow="hidden"><image href="${asset}" x="${sourceX}" y="0" width="1536" height="1024"/></svg>`;
     const raster = design?.aiImage && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(design.aiImage);
     const show = raster && !design.manualHidden && (!design.houseId || back) && (design.placement === 'both' || design.placement === (back ? 'back' : 'front'));
     let art = raster ? (show ? '<image href="' + esc(design.aiImage) + '" width="'+dims.width+'" height="'+dims.height+'" preserveAspectRatio="xMidYMid meet"/>' : '') : design && back ? M.printArtwork.back(design, fabric) : '';
