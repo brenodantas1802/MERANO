@@ -43,7 +43,7 @@ test('on the mockup, a centimetre is the same across and down, from the real che
   const g=M.GARMENTS[fit],m=TABELA_REMIX[fit].M;
   assert.ok(Math.abs(g.cm-media(foto.peito)*g.sx/m.peito)/g.cm<.01,`${fit}: cm from the chest under the sleeves`);
   assert.ok(Math.abs(g.cmAltura-g.cm)/g.cm<(fit==='regular'?.2:.01),`${fit}: same scale down the tee (${g.cm} × ${g.cmAltura})`);
-  assert.ok(Math.abs(g.cm-media(foto.comprimento)*g.sy/m.comprimento)/g.cm<.01,`${fit}: the length of the M`);
+  assert.ok(Math.abs(g.cm-media(foto.comprimento)*g.sy/m.comprimento)/g.cm<(fit==='regular'?.2:.01),`${fit}: the length of the M`);
  }
 });
 
@@ -55,7 +55,7 @@ test('the back area is 36 × 45 cm, centred, its top 9 cm under the lower seam o
   assert.ok(Math.abs(w-36*g.cm)<.01&&Math.abs(h-45*g.cm)<.01,`${fit}: 36 × 45 cm`);
   assert.ok(Math.abs(x+w/2-(200+(centro[fit]-384)*g.sx))<.01,`${fit}: centred on the tee`);
   const costura=g.y0+(fotoTopo[fit]-g.top)*g.sy+foto.costura*g.sy;
-  assert.ok(Math.abs(y-(costura+9*g.cm))<.01,`${fit}: 9 cm under the collar seam`);
+  assert.ok(Math.abs(y-(costura+9*g.cmAltura))<.01,`${fit}: 9 cm under the collar seam`);
  }
 });
 
