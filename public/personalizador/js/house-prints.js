@@ -10,14 +10,14 @@ window.MerannoHousePrints = [
    description:'Lírio em aquarela azul, texto exato MERANNO™ e EST. 2026.'},
   {id:'match-point',name:'Match Point',fabric:'offwhite',fit:'oversized',art:'assets/house/match-point.png',mockup:null,description:'Cena de tênis com pinceladas, quadra verde e placar. Preserve os detalhes da imagem selecionada.'},
   {id:'vodka-friends',name:'Vodka & Friends',fabric:'preto',fit:'oversized',art:'assets/house/vodka-friends.png',mockup:null,
-   // Parts to recolour (owners, 2026-12-07): the phrase and "DRINK VODKA" with the name on the label, each in the original
-   // colour or one of the brand's 10 (the ones of Meranno_variacoes.pdf); the bottle stays. scripts/separar-camadas-vodka.py
+   // New art (owners, 2026-12-13): the phrase and 'DRINK VODKA' with the name on the label, each in its original colour or
+   // one of the 10 of MERANNO-Vodka-Cores-v2.pdf, in its order and with its names; the bottle stays.
    camadas:[
     {id:'garrafa',nome:'Garrafa',arte:'assets/house/camadas/vodka-friends/garrafa.png',cor:null},
-    {id:'frase',nome:'Frase',arte:'assets/house/camadas/vodka-friends/frase.png',cor:'#FFFFFF',opcoes:['#FFFFFF','#171513','#F6F2E6','#551E2B','#BA9654','#31426B','#4D5D55','#71452F','#C20000','#1B55A4']},
-    {id:'drink',nome:'Drink Vodka e rótulo',arte:'assets/house/camadas/vodka-friends/drink.png',cor:'#0151F9',opcoes:['#0151F9','#171513','#FFFFFF','#F6F2E6','#551E2B','#BA9654','#31426B','#4D5D55','#71452F','#C20000','#1B55A4']},
+    {id:'frase',nome:'Frase',arte:'assets/house/camadas/vodka-friends/frase.png',cor:'#FFFFFF',opcoes:['#FFFFFF','#171415','#F7F4E7','#571E2D','#BC9854','#32426D','#4C5D55','#73452E','#C20100','#1D56A5'],nomes:{'#171415':'Preto','#FFFFFF':'Branco','#F7F4E7':'Off-white','#571E2D':'Bordô','#BC9854':'Dourado','#32426D':'Azul-marinho','#4C5D55':'Verde','#73452E':'Marrom','#C20100':'Vermelho','#1D56A5':'Azul-royal'}},
+    {id:'drink',nome:'Drink Vodka e rótulo',arte:'assets/house/camadas/vodka-friends/drink.png',cor:'#0051F8',opcoes:['#0051F8','#171415','#FFFFFF','#F7F4E7','#571E2D','#BC9854','#32426D','#4C5D55','#73452E','#C20100','#1D56A5'],nomes:{'#171415':'Preto','#FFFFFF':'Branco','#F7F4E7':'Off-white','#571E2D':'Bordô','#BC9854':'Dourado','#32426D':'Azul-marinho','#4C5D55':'Verde','#73452E':'Marrom','#C20100':'Vermelho','#1D56A5':'Azul-royal'}},
    ],
-   description:'Tipografia creme e azul: SOMETIMES WE JUST NEED TO DRINK VODKA WITH YOUR FRIENDS, com garrafa MERANO VODKA.'},
+   description:'Tipografia branca e azul: SOMETIMES YOU JUST NEED TO DRINK VODKA WITH YOUR FRIENDS, com garrafa de vidro MERANNO VODKA (Premium Vodka, Triple Distilled, Finest Quality, Est. 2023).'},
   {id:'surf',name:'Surf',fabric:'offwhite',fit:'oversized',art:'assets/house/surf.png',mockup:null,
    // Colour parts from Meranno_variacoes.pdf (owners, 2026-12-08): the colour it has today, then the brand's 10.
    camadas:[

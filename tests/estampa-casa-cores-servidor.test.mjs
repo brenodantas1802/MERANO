@@ -23,8 +23,8 @@ test('the server knows the same layers as the Personalizador', () => {
 test('only colours a layer offers are taken; the starting ones are not a change', () => {
   assert.equal(coresDaCasa('match-point', { frase: '#551E2B' }), null);
   assert.deepEqual(coresDaCasa('surf', { desenho: '#c20000' }), { cores: { desenho: '#C20000' }, mudou: true });
-  assert.deepEqual(coresDaCasa('vodka-friends', {}), { cores: { frase: '#FFFFFF', drink: '#0151F9' }, mudou: false });
-  assert.deepEqual(coresDaCasa('vodka-friends', { frase: '#551e2b', drink: '#123456', outra: '#000000' }), { cores: { frase: '#551E2B', drink: '#0151F9' }, mudou: true });
+  assert.deepEqual(coresDaCasa('vodka-friends', {}), { cores: { frase: '#FFFFFF', drink: '#0051F8' }, mudou: false });
+  assert.deepEqual(coresDaCasa('vodka-friends', { frase: '#571e2d', drink: '#123456', outra: '#000000' }), { cores: { frase: '#571E2D', drink: '#0051F8' }, mudou: true });
 });
 
 test('the layers in their starting colours are the house file, for every print with layers', async () => {
@@ -44,13 +44,13 @@ test('each of the four new prints, recoloured, is recognised; the house file in 
 });
 
 test('a recoloured Vodka & Friends is recognised, redrawn at print size; another combination is not', async () => {
-  const cores = { frase: '#551E2B', drink: '#BA9654' };
+  const cores = { frase: '#571E2D', drink: '#BC9854' };
   const pronta = await comporCasa('vodka-friends', cores, ler);
   // The customer's browser sends it redrawn at 300 DPI, bigger.
   const enviada = await sharp(pronta).resize({ width: 3200 }).png().toBuffer();
   const esperada = await assinaturaArte(await comporCasa('vodka-friends', cores, ler));
   assert.ok(mesmaArte(esperada, await assinaturaArte(enviada)));
   assert.equal(mesmaArte(await assinaturaArte(ler('assets/house/vodka-friends.png')), await assinaturaArte(enviada)), false);
-  const outra = await assinaturaArte(await comporCasa('vodka-friends', { frase: '#551E2B', drink: '#C20000' }, ler));
+  const outra = await assinaturaArte(await comporCasa('vodka-friends', { frase: '#571E2D', drink: '#C20100' }, ler));
   assert.equal(mesmaArte(outra, await assinaturaArte(enviada)), false);
 });

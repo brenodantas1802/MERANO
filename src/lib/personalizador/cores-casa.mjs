@@ -6,10 +6,11 @@
 const MARCA = ["#171513", "#FFFFFF", "#F6F2E6", "#551E2B", "#BA9654", "#31426B", "#4D5D55", "#71452F", "#C20000", "#1B55A4"];
 
 export const CAMADAS_DA_CASA = {
+  // New art (owners, 2026-12-13): the colours of MERANNO-Vodka-Cores-v2.pdf, in its order.
   "vodka-friends": [
     { id: "garrafa", nome: "Garrafa", arte: "assets/house/camadas/vodka-friends/garrafa.png", cor: null },
-    { id: "frase", nome: "Frase", arte: "assets/house/camadas/vodka-friends/frase.png", cor: "#FFFFFF", opcoes: ["#FFFFFF", ...MARCA.filter((c) => c !== "#FFFFFF")] },
-    { id: "drink", nome: "Drink Vodka e rótulo", arte: "assets/house/camadas/vodka-friends/drink.png", cor: "#0151F9", opcoes: ["#0151F9", ...MARCA] },
+    { id: "frase", nome: "Frase", arte: "assets/house/camadas/vodka-friends/frase.png", cor: "#FFFFFF", opcoes: ["#FFFFFF", "#171415", "#F7F4E7", "#571E2D", "#BC9854", "#32426D", "#4C5D55", "#73452E", "#C20100", "#1D56A5"], nomes: { "#171415": "Preto", "#FFFFFF": "Branco", "#F7F4E7": "Off-white", "#571E2D": "Bordô", "#BC9854": "Dourado", "#32426D": "Azul-marinho", "#4C5D55": "Verde", "#73452E": "Marrom", "#C20100": "Vermelho", "#1D56A5": "Azul-royal" } },
+    { id: "drink", nome: "Drink Vodka e rótulo", arte: "assets/house/camadas/vodka-friends/drink.png", cor: "#0051F8", opcoes: ["#0051F8", "#171415", "#FFFFFF", "#F7F4E7", "#571E2D", "#BC9854", "#32426D", "#4C5D55", "#73452E", "#C20100", "#1D56A5"], nomes: { "#171415": "Preto", "#FFFFFF": "Branco", "#F7F4E7": "Off-white", "#571E2D": "Bordô", "#BC9854": "Dourado", "#32426D": "Azul-marinho", "#4C5D55": "Verde", "#73452E": "Marrom", "#C20100": "Vermelho", "#1D56A5": "Azul-royal" } },
   ],
   "lirio-azul": [
     { id: "flor", nome: "Lírio", arte: "assets/house/camadas/lirio-azul/flor.png", cor: null },

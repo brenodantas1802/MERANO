@@ -24,7 +24,8 @@
       linha.className = 'house-colors__row';
       linha.setAttribute('role', 'radiogroup');
       linha.setAttribute('aria-label', parte.nome);
-      const nome = (hex) => (hex === parte.cor ? 'Original' : nomes[hex] || hex);
+      // A layer may name its own colours (Vodka & Friends: the names of its PDF).
+      const nome = (hex) => (hex === parte.cor ? 'Original' : parte.nomes?.[hex] || nomes[hex] || hex);
       const rotulo = document.createElement('span');
       rotulo.className = 'house-colors__name';
       rotulo.textContent = `${parte.nome} · ${nome(cores[parte.id])}`;
