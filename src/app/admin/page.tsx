@@ -22,6 +22,7 @@ import { LIMITES_PADRAO } from "@/lib/limites";
 import { saldosOpenRouter } from "@/lib/avisos";
 import { emailLigado } from "@/lib/email";
 import { diaEmSaoPaulo } from "@/lib/entrega";
+import type { Movimento } from "@/lib/estoque";
 import { isOwner } from "@/lib/owners";
 import type { EntradaCofre } from "./cofre-admin";
 
@@ -133,6 +134,14 @@ async function carregarCriacoes(): Promise<CriacaoAdmin[] | null> {
   }));
 }
 
+// The stock rows (lib/estoque), or null while the table does not exist yet (migration pending). Owners only.
+async function carregarEstoque(): Promise<Movimento[] | null> {
+  const supabase = createSecretClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("estoque_movimentos").select("chave, peca, tamanho, quantidade, tipo, motivo, pedido_numero, responsavel, criado_em").order("criado_em").limit(5000);
+  return error ? null : (data as Movimento[]);
+}
+
 // The day's limits (lib/limites), today's use of the Provador and the Personalizador, and the OpenRouter balance.
 async function carregarLimites(): Promise<LimitesAdminDados> {
   const supabase = createSecretClient();
@@ -180,7 +189,7 @@ export default async function AdminPage() {
     { id: "personalizada", nome: "Personalizada (Personalizador)", imagem: null, preco: precoPersonalizada(), cheio: cheioPersonalizada() },
   ];
   const dono = isOwner(user.email);
-  const [pedidos, descontos, criacoes, cadastros, { config, despesas }, admins, contas, linhasPreVenda, limites, cofre] = await Promise.all([carregarPedidos(), carregarCuponsDesconto(), carregarCriacoes(), carregarCupons(), carregarFinanceiro(), carregarAdmins(), carregarContas(), carregarListaPreVenda(), carregarLimites(), dono ? carregarCofre() : null]);
+  const [pedidos, descontos, criacoes, cadastros, { config, despesas }, admins, contas, linhasPreVenda, limites, cofre, estoque] = await Promise.all([carregarPedidos(), carregarCuponsDesconto(), carregarCriacoes(), carregarCupons(), carregarFinanceiro(), carregarAdmins(), carregarContas(), carregarListaPreVenda(), carregarLimites(), dono ? carregarCofre() : null, carregarEstoque()]);
   const financeiro = { resumo: resumoFinanceiro(pedidos ?? [], config, despesas), config, despesas, disponivel: pedidos !== null };
-  return <AdminDashboard email={user.email} pedidos={pedidos} listaPreVenda={rotulosPreVenda(linhasPreVenda, contas)} descontos={descontos && cuponsComUsos(pedidos, descontos)} criacoes={criacoes} cupons={cadastros} origem={origem} siteFechado={siteFechado()} abreEm={siteFechado() ? aberturaAgendada()?.toISOString() ?? null : null} financeiro={financeiro} contas={contas} precos={precos} limites={limites} admins={{ fixos: donosFixos(), painel: admins, voce: user.email.toLowerCase() }} cofre={cofre} agora={new Date().toISOString()} />;
+  return <AdminDashboard email={user.email} pedidos={pedidos} listaPreVenda={rotulosPreVenda(linhasPreVenda, contas)} descontos={descontos && cuponsComUsos(pedidos, descontos)} criacoes={criacoes} cupons={cadastros} origem={origem} siteFechado={siteFechado()} abreEm={siteFechado() ? aberturaAgendada()?.toISOString() ?? null : null} financeiro={financeiro} contas={contas} precos={precos} limites={limites} admins={{ fixos: donosFixos(), painel: admins, voce: user.email.toLowerCase() }} cofre={cofre} agora={new Date().toISOString()} estoque={{ movimentos: estoque, reservas: (pedidos ?? []).filter((p) => p.status === "aguardando_pagamento").flatMap((p) => p.itens.filter((i) => !i.criacaoId)) }} />;
 }

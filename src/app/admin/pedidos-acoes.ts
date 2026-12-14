@@ -9,6 +9,7 @@ import { formatPrice, getProduct } from "@/lib/products";
 import { depois } from "@/lib/avisos";
 import { emailLigado } from "@/lib/email";
 import { avisarClientePedido, type EventoPedido } from "@/lib/email-pedido";
+import { sincronizarEstoque } from "@/lib/estoque";
 
 // Status changes the customer hears about by e-mail (the tracking code goes with salvarRastreio).
 const AVISADOS = ["pago", "em_separacao", "enviado", "entregue", "cancelado"] as const;
@@ -27,6 +28,8 @@ export async function mudarStatusPedido(id: string, status: string): Promise<Res
     console.error("mudarStatusPedido failed:", error.message);
     return { tipo: "erro", texto: "Não consegui salvar. Tente de novo." };
   }
+  // The stock follows the status: paid takes the tees out, cancelled puts them back (lib/estoque).
+  await sincronizarEstoque(sessao.admin, id);
   // Each step the customer can follow goes to them by e-mail too (lib/email-pedido).
   const avisa = antes?.status !== status && (AVISADOS as readonly string[]).includes(status);
   if (avisa) depois(() => avisarClientePedido(sessao.admin, id, status as EventoPedido));

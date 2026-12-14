@@ -12,7 +12,7 @@ import { Anel, GraficoArea, GraficoBarras, GraficoColunas, type Ponto } from "./
 // The panel's first screen (owners, 2026-12-07): the money at a glance, what needs someone now, how sales go day by
 // day, what sells, and today's use of the site. Everything is worked out here from what page.tsx already loads.
 
-export type Vista = "visao" | "pedidos" | "financeiro" | "estampas" | "clientes" | "cupons" | "precos" | "limites" | "senhas" | "visual";
+export type Vista = "visao" | "pedidos" | "estoque" | "financeiro" | "estampas" | "clientes" | "cupons" | "precos" | "limites" | "senhas" | "visual";
 
 const reais = (valor: number) => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: valor % 1 ? 2 : 0 });
 const reaisCurto = (valor: number) => valor >= 1000 ? `R$ ${(valor / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : `R$ ${Math.round(valor)}`;

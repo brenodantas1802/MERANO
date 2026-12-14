@@ -5,6 +5,7 @@ import { formatPrice, getProduct, getProductPrice, precoPersonalizada } from "@/
 import type { EmailEnviado, StatusPedido } from "@/lib/pedido-status";
 import { depois } from "@/lib/avisos";
 import { avisarClientePedido } from "@/lib/email-pedido";
+import { sincronizarEstoque } from "@/lib/estoque";
 
 // Orders from the payment page (table `pedidos`, server only through the secret key). Everything that costs money is
 // worked out here from the catalogue, the coupon table and a fresh shipping quote: nothing the browser sends about
@@ -195,5 +196,7 @@ export async function registrarPagamento(admin: SupabaseClient, pagamento: { id:
     const { data: mudou } = await admin.from("pedidos").update(mudanca).eq("id", pedido.id).eq("status", "aguardando_pagamento").select("id");
     if (mudou?.length) depois(() => avisarClientePedido(admin, pedido.id, "pago"));
   } else await admin.from("pedidos").update(mudanca).eq("id", pedido.id);
+  // Paid: its tees leave the stock (lib/estoque reconciles, so a repeated notice changes nothing).
+  await sincronizarEstoque(admin, pedido.id);
   return novoStatus as StatusPedido;
 }

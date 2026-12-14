@@ -4,7 +4,7 @@ import Link from "next/link";
 import { RevisaoEstampa, StatusEstampa } from "./revisao-estampa";
 import type { Revisao } from "@/lib/revisao-estampa";
 import { useState, useSyncExternalStore } from "react";
-import { Gauge, KeyRound, LayoutDashboard, LayoutTemplate, Menu, Moon, Package, Palette, Store, Sun, Tag, Ticket, Users, Wallet, X, type LucideIcon } from "lucide-react";
+import { Boxes, Gauge, KeyRound, LayoutDashboard, LayoutTemplate, Menu, Moon, Package, Palette, Store, Sun, Tag, Ticket, Users, Wallet, X, type LucideIcon } from "lucide-react";
 import "./admin.css";
 import { LogoNome, LogoSimbolo } from "@/components/logo-meranno";
 import { VisaoGeral, type Vista } from "./visao-geral";
@@ -18,6 +18,7 @@ import { CuponsAdmin, type CupomAdmin } from "./cupons-admin";
 import { ContasAdmin, type Admins, type Conta } from "./contas-admin";
 import { PrecosAdmin, type PrecoAdmin } from "./precos-admin";
 import { LimitesAdmin, type LimitesAdminDados } from "./limites-admin";
+import { EstoqueAdmin, type EstoqueDados } from "./estoque-admin";
 import type { Pedido } from "@/lib/pedidos";
 import { descreverMedidas, medidasNaCamiseta, type Corte } from "@/lib/personalizador/medidas-camiseta";
 
@@ -158,7 +159,7 @@ function useTema() {
 // The panel's views (owners, 2026-12-07: side menu, a big title per screen, frosted cards). The view lives in the
 // address (#pedidos, #estampas...), so e-mail links like /admin#estampas still open the right screen; #contas and
 // #emails, the old anchors, open Clientes.
-const VISTAS: Vista[] = ["visao", "pedidos", "financeiro", "estampas", "clientes", "cupons", "precos", "limites", "senhas", "visual"];
+const VISTAS: Vista[] = ["visao", "pedidos", "estoque", "financeiro", "estampas", "clientes", "cupons", "precos", "limites", "senhas", "visual"];
 const ANTIGAS: Record<string, Vista> = { contas: "clientes", emails: "clientes" };
 const ouvintesVista = new Set<() => void>();
 function lerVista(): Vista {
@@ -183,7 +184,7 @@ function useVista() {
 
 type ItemMenu = { id: Vista; nome: string; icone: LucideIcon };
 const MENU: { grupo: string; itens: ItemMenu[] }[] = [
-  { grupo: "Loja", itens: [{ id: "visao", nome: "Visão geral", icone: LayoutDashboard }, { id: "pedidos", nome: "Pedidos", icone: Package }, { id: "financeiro", nome: "Financeiro", icone: Wallet }, { id: "estampas", nome: "Estampas", icone: Palette }, { id: "clientes", nome: "Clientes e equipe", icone: Users }] },
+  { grupo: "Loja", itens: [{ id: "visao", nome: "Visão geral", icone: LayoutDashboard }, { id: "pedidos", nome: "Pedidos", icone: Package }, { id: "estoque", nome: "Estoque", icone: Boxes }, { id: "financeiro", nome: "Financeiro", icone: Wallet }, { id: "estampas", nome: "Estampas", icone: Palette }, { id: "clientes", nome: "Clientes e equipe", icone: Users }] },
   { grupo: "Ajustes", itens: [{ id: "cupons", nome: "Cupons", icone: Ticket }, { id: "precos", nome: "Preços", icone: Tag }, { id: "limites", nome: "Uso e limites", icone: Gauge }, { id: "senhas", nome: "Senhas", icone: KeyRound }] },
   { grupo: "Ideias", itens: [{ id: "visual", nome: "Visual do site", icone: LayoutTemplate }] },
 ];
@@ -191,6 +192,7 @@ const GRUPO_DE = Object.fromEntries(MENU.flatMap(({ grupo, itens }) => itens.map
 const TEXTOS: Partial<Record<Vista, string>> = {
   pedidos: "Do pagamento à entrega, com os dados de envio de cada um.",
   financeiro: "Só os pedidos pagos entram na conta.",
+  estoque: "Quantas camisetas há de cada tamanho. Baixa sozinho quando um pedido é pago e volta quando é cancelado.",
   estampas: "O que chega do Personalizador para a equipe validar.",
   clientes: "Quem tem conta no site, quem entra no painel e os e-mails do pop-up.",
   cupons: "Códigos de desconto e quantas vezes cada um foi usado.",
@@ -202,7 +204,7 @@ const TEXTOS: Partial<Record<Vista, string>> = {
 
 export type Financeiro = { resumo: ResumoFinanceiro; config: ConfigFinanceira; despesas: Despesa[]; disponivel: boolean };
 
-export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criacoes, cupons, origem, siteFechado, abreEm, financeiro, contas, precos, limites, admins, cofre, agora }: { email: string; pedidos: Pedido[] | null; listaPreVenda: ListaPreVenda; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; origem: string; siteFechado: boolean; abreEm: string | null; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; limites: LimitesAdminDados; admins: Admins; cofre: EntradaCofre[] | null; agora: string }) {
+export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criacoes, cupons, origem, siteFechado, abreEm, financeiro, contas, precos, limites, admins, cofre, agora, estoque }: { estoque: EstoqueDados; email: string; pedidos: Pedido[] | null; listaPreVenda: ListaPreVenda; descontos: CupomAdmin[] | null; criacoes: CriacaoAdmin[] | null; cupons: CadastroCupom[] | null; origem: string; siteFechado: boolean; abreEm: string | null; financeiro: Financeiro; contas: Conta[] | null; precos: PrecoAdmin[]; limites: LimitesAdminDados; admins: Admins; cofre: EntradaCofre[] | null; agora: string }) {
   const { tema, trocar } = useTema();
   const { vista, ir } = useVista();
   const [menuAberto, setMenuAberto] = useState(false);
@@ -268,6 +270,7 @@ export function AdminDashboard({ email, pedidos, listaPreVenda, descontos, criac
 
         {vista === "visao" && <VisaoGeral pedidos={pedidos} resumo={financeiro.resumo} config={financeiro.config} pendentesEstampa={pendentes} limites={limites} contas={contas} cadastros={cupons?.length ?? 0} agora={agora} irPara={ir} />}
         {vista === "pedidos" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><PedidosAdmin pedidos={pedidos} listaPreVenda={listaPreVenda} /></div>}
+        {vista === "estoque" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><EstoqueAdmin {...estoque} /></div>}
         {vista === "financeiro" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><FinanceiroAdmin {...financeiro} /></div>}
         {vista === "estampas" && <div className="adm-vidro adm-conteudo p-5 md:p-8"><Criacoes criacoes={criacoes} /></div>}
         {vista === "clientes" && <div className="space-y-4">

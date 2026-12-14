@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { asaasConfigurado, estornarCheckouts } from "@/lib/asaas";
 import type { Pedido } from "@/lib/pedidos";
+import { sincronizarEstoque } from "@/lib/estoque";
 
 // Cancels an order and, when it was paid through Asaas, gives the money back right away (owners, 2026-11-25). Server only.
 //   por: "cliente" (the customer, on the order's page, within the 24 hours of pedido-status) or the team member's e-mail.
@@ -32,5 +33,7 @@ export async function cancelarPedido(admin: SupabaseClient, pedido: Pedido, por:
     console.error("cancelarPedido update failed:", pedido.numero, error.message);
     return { ok: false, erro: estornado ? `O estorno de R$ ${estornado.toFixed(2).replace(".", ",")} foi feito, mas não consegui marcar o pedido como cancelado. Mude o status para “Cancelado”.` : "Não consegui cancelar agora. Tente de novo." };
   }
+  // Cancelled after paying: its tees go back to the stock (lib/estoque).
+  await sincronizarEstoque(admin, pedido.id);
   return { ok: true, estornado };
 }
