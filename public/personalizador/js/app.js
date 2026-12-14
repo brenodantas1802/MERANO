@@ -110,9 +110,10 @@
       const cv = this.canvas;
       cv.addEventListener('wheel', (e) => {
         // One scrolling page (2026-12-10): the wheel scrolls it; pinch or Ctrl + wheel zooms the tee.
-        if (!e.ctrlKey) return;
+        // Zoomed in, the plain wheel also zooms (zooming out back to the whole tee), so it is easy to leave the zoom.
+        if (!e.ctrlKey && this.t.s <= 1.01) return;
         e.preventDefault();
-        const k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018));
+        const k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025));
         this.zoomAt(this.local(e), this.t.s * k);
       }, { passive: false });
       // Phones (owners, 2026-12-06: "às vezes não desce"): the tee lets a swipe scroll the page (touch-action pan-y in
@@ -159,7 +160,7 @@
       this.root.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
         const z = b.dataset.zoom;
         if (z === 'fit') this.reset();
-        else this.zoomAt({ x: 0, y: 0 }, this.t.s * (z === 'in' ? 1.4 : 1 / 1.4));
+        else this.zoomAt({ x: this.t.x * 0, y: 0 }, this.t.s * (z === 'in' ? 1.5 : 1 / 1.5));
       }));
     }
     local(e) {
@@ -179,7 +180,8 @@
         const viewport=art.parentElement;
         pixelsPerUnit=Math.min(pixelsPerUnit,Math.max(this.artImage.naturalWidth/+viewport.getAttribute('width'),this.artImage.naturalHeight/+viewport.getAttribute('height')));
       }
-      return Math.max(1,Math.min(6,pixelsPerUnit/(unit*(window.devicePixelRatio||1))));
+      // Owners, 2026-12-15 ("zoom meio ruim"): the limit by the photo's sharpness stopped zoom at ~1.5×; now at least 4×.
+      return Math.max(4,Math.min(6,pixelsPerUnit/(unit*(window.devicePixelRatio||1))));
     }
     refresh(){this.t.s=Math.min(this.t.s,this.maxZoom());this.c.s=Math.min(this.c.s,this.t.s);this.clamp();this.kick();}
     zoomAt(p, s) {
@@ -192,8 +194,9 @@
     }
     clamp() {
       const r = this.canvas.getBoundingClientRect();
-      const mx = (r.width * (this.t.s - 1)) / 2 + r.width * 0.15;
-      const my = (r.height * (this.t.s - 1)) / 2 + r.height * 0.15;
+      // Zoomed in, the tee can be moved until its edge reaches the middle of the frame, never lost off screen.
+      const mx = (r.width * (this.t.s - 1)) / 2 + r.width * 0.1;
+      const my = (r.height * (this.t.s - 1)) / 2 + r.height * 0.1;
       if (this.t.s === 1) { this.t.x *= 0; this.t.y *= 0; }
       this.t.x = Math.max(-mx, Math.min(mx, this.t.x));
       this.t.y = Math.max(-my, Math.min(my, this.t.y));
