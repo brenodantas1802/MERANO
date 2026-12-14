@@ -63,12 +63,11 @@
   const refs = extra('Referências', $('#refs-section'));
   const manual = extra('Montar à mão', $('#manual-tools'));
   const buy = $('#comprar-peca');
-  buy.dataset.preco = money(price);
-  const parc = el('p', 'es-parc', 'em até 3x sem juros');
+  // Owners, 2026-12-12: the price shows only in the cart, not in the personalizer.
   const note = el('p', 'es-note');
   const links = el('div', 'es-links');
   for (const id of ['save-creation', 'my-creations', 'new-creation', 'prefs-reset']) move(document.getElementById(id), links);
-  panel.append(head, cor, fit, tam, camadas, marca, fonte, refs, manual, buy, parc, note, links);
+  panel.append(head, cor, fit, tam, camadas, marca, fonte, refs, manual, buy, note, links);
 
   // Going to the front shows the mark's choices.
   document.querySelectorAll('.side-switch [data-side]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.side === 'front') marca.open = true; }));

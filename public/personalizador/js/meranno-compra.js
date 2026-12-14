@@ -86,7 +86,7 @@
     const label = house ? 'Adicionar ao carrinho' : 'Enviar para validação';
     $('#compra-title', dialog).textContent = label; confirm.textContent = label;
     $('#compra-nota', dialog).textContent = house ? NOTES.house : NOTES.validation;
-    $('#compra-resumo', dialog).textContent = `Camiseta ${FIT_NAMES[snap.fit]} ${fabric.name.toLowerCase()}, ${house ? `${snap.design.houseName} nas costas` : where}${snap.brandVisible ? ` e ${{ logo: 'a logo', symbol: 'o símbolo' }[snap.brand.kind] || 'o nome'} MERANNO no peito` : ''}. ${money(price)}.`;
+    $('#compra-resumo', dialog).textContent = `Camiseta ${FIT_NAMES[snap.fit]} ${fabric.name.toLowerCase()}, ${house ? `${snap.design.houseName} nas costas` : where}${snap.brandVisible ? ` e ${{ logo: 'a logo', symbol: 'o símbolo' }[snap.brand.kind] || 'o nome'} MERANNO no peito` : ''}.`;
     say('');
     form.reset();
     const logged = await signedIn();
