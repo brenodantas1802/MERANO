@@ -874,7 +874,7 @@
       }finally{setBusy(false);}
     },
     async downloadCurrent(){if(!state.design||state.busy||state.refsLoading)return;try{await this.preparePrint();await MerannoProduction.open({design:state.design,brandVisible:state.brandVisible,brand:state.brand,fit:state.fit,fitName:FITS.find(f=>f.id===state.fit).name,fabric:hex(state.palette[0]),fabricName:M.colorById(state.palette[0]).name});}catch(error){toast(error.message);}},
-    getState: () => ({ busy:state.busy||state.refsLoading, hasDesign:!!state.design&&!state.design.manualHidden, name:state.design?.houseName||'Minha criação' }),
+    getState: () => ({ busy:state.busy||state.refsLoading, hasDesign:!!state.design&&!state.design.manualHidden, reopened:!!state.design&&state.design===state.reopenedDesign, name:state.design?.houseName||'Minha criação' }),
     setEditPart(part){if(!['back','front','brand'].includes(part)||state.editPart===part)return;state.editPart=part;changed();},
     // The colours of the parts of a house print that has them (house-colors.js; owners, 2026-12-07: Vodka & Friends with
     // the phrase and the drink each in its own colour). Only the colours change: the art keeps its size and its place.
@@ -951,7 +951,7 @@
         if(state.design){const note=pushMsg('ai','Sua estampa foi recuperada. Você pode continuar a criação.');addDownload(note,state.design);}
         renderAll();renderChips();viewBack.reset();viewFront.reset();
       } catch(error) { if(state.refs!==prepared)prepared.forEach(ref=>URL.revokeObjectURL(ref.url));throw error; }
-      finally {setBusy(false);changed();}
+      finally {state.reopenedDesign=state.design;setBusy(false);changed();}
     },
     toast,
   };

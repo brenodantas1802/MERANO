@@ -7,5 +7,6 @@
   window.MerannoUso = enviar;
   enviar('abriu');
   let criou = false;
-  document.addEventListener('meranno:change', () => { if (!criou && window.MerannoStudio?.getState?.().hasDesign) { criou = true; enviar('criou'); } });
+  // A draft that reopens by itself is not a new print: count only once the person changes or makes one.
+  document.addEventListener('meranno:change', () => { const s = window.MerannoStudio?.getState?.(); if (!criou && s?.hasDesign && !s.busy && !s.reopened) { criou = true; enviar('criou'); } });
 })();
