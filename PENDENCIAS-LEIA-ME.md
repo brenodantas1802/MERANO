@@ -77,6 +77,7 @@ Lista para ir marcando, com as fotos que estão hoje no site separadas por model
 
 ## Com o Claude, sem pressa
 
+- [x] **Casa ou condomínio obrigatório no pagamento** (15/12): o cliente marca **Casa** ou **Condomínio ou prédio**; sem marcar, não finaliza. No condomínio, o apartamento, bloco ou torre é obrigatório. Em casa, o pedido já sai com "Casa" no complemento. O servidor confere também (`src/lib/moradia.ts`). Antes, 7 dos 29 pedidos pagos chegaram sem complemento.
 - [x] **Bloqueio do firewall da Vercel ligado** (6/12): as 4 regras (cupom, pedidos, Provador e estampas, envio de avaliação) agora barram quem passa do limite por minuto do mesmo IP, em vez de só registrar. Nenhuma página do site chega perto desses limites.
 - [x] **Animações mais leves no celular**: descartado em 6/12. A página inicial (antes e depois do Provador), a do produto (galeria e compra) e a loja (favoritos) também usam a biblioteca `motion`, então refazer só o menu, o carrinho e os favoritos não a tiraria do carregamento; o ganho não paga o risco.
 

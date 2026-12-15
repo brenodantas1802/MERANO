@@ -7,6 +7,7 @@ import { depois } from "@/lib/avisos";
 import { avisarClientePedido } from "@/lib/email-pedido";
 import { conferirEstoque, sincronizarEstoque } from "@/lib/estoque";
 import { lerSaldos } from "@/lib/estoque-saldo";
+import { AVISO_COMPLEMENTO } from "@/lib/moradia";
 
 // Orders from the payment page (table `pedidos`, server only through the secret key). Everything that costs money is
 // worked out here from the catalogue, the coupon table and a fresh shipping quote: nothing the browser sends about
@@ -46,7 +47,8 @@ export const pedidoSchema = z.object({
     cep: z.string().transform(digitos).pipe(z.string().length(8, "Confira o CEP.")),
     rua: texto(160, "Escreva a rua."),
     numero: texto(20, "Escreva o número."),
-    complemento: z.string().trim().max(80).default(""),
+    // "Casa" or the apartment: never empty (lib/moradia).
+    complemento: z.string({ error: AVISO_COMPLEMENTO }).trim().min(1, AVISO_COMPLEMENTO).max(80, "Escreva um complemento mais curto."),
     bairro: texto(80, "Escreva o bairro."),
     cidade: texto(80, "Escreva a cidade."),
     uf: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Confira o estado (UF)."),

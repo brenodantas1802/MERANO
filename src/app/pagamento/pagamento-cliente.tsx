@@ -18,6 +18,7 @@ import { avisoPostagem, temPersonalizada } from "@/lib/entrega";
 import type { DadosSalvos } from "@/lib/dados-salvos";
 import { TrocarTamanho } from "@/components/trocar-tamanho";
 import { EMPRESA } from "@/lib/empresa";
+import { complementoDoPedido, lerMoradia, type Moradia } from "@/lib/moradia";
 
 // Payment page (owners, 2026-11-24: laid out like the Saint Tropez checkout, with the Ermos payment list): the brand on
 // top, the form on a white column, the order on an ice column beside it with a big photo of each piece, a wine button.
@@ -29,6 +30,7 @@ type Method = "pix" | "cartao";
 type Cupom = { codigo: string; percentual: number };
 const PIX_DISCOUNT = 0; // same as PIX_DESCONTO on the server
 const centavos = (valor: number) => Math.round(valor * 100) / 100;
+const MORADIAS: { id: Moradia; nome: string }[] = [{ id: "casa", nome: "Casa" }, { id: "condominio", nome: "Condomínio ou prédio" }];
 const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
 
 function lerLocal(chave: string) {
@@ -175,7 +177,10 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
   const mesmoCep = (valor: string) => !!enderecoSalvo && onlyDigits(valor) === onlyDigits(enderecoSalvo.cep);
   const [address, setAddress] = useState(() => enderecoSalvo && mesmoCep(cep) ? { street: enderecoSalvo.rua, district: enderecoSalvo.bairro, city: enderecoSalvo.cidade, uf: enderecoSalvo.uf } : { street: "", district: "", city: "", uf: "" });
   const [numero, setNumero] = useState(() => enderecoSalvo && mesmoCep(cep) ? enderecoSalvo.numero : "");
-  const [complemento, setComplemento] = useState(() => enderecoSalvo && mesmoCep(cep) ? enderecoSalvo.complemento : "");
+  // House or condominium: mandatory, kept in the complement (lib/moradia). A saved address comes with it marked.
+  const moradiaSalva = lerMoradia(enderecoSalvo?.complemento ?? "");
+  const [moradia, setMoradia] = useState<Moradia | null>(() => mesmoCep(cep) ? moradiaSalva.moradia : null);
+  const [complemento, setComplemento] = useState(() => mesmoCep(cep) ? moradiaSalva.complemento : "");
   const [cepAviso, setCepAviso] = useState("");
   const numeroRef = useRef<HTMLInputElement>(null);
   const [shippingId, setShippingId] = useState<number | null>(null);
@@ -208,7 +213,8 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
     if (enderecoSalvo && mesmoCep(masked)) {
       setAddress({ street: enderecoSalvo.rua, district: enderecoSalvo.bairro, city: enderecoSalvo.cidade, uf: enderecoSalvo.uf });
       setNumero((atual) => atual || enderecoSalvo.numero);
-      setComplemento((atual) => atual || enderecoSalvo.complemento);
+      setMoradia((atual) => atual ?? moradiaSalva.moradia);
+      setComplemento((atual) => atual || moradiaSalva.complemento);
     }
   }
 
@@ -226,12 +232,12 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
         const data: { rua: string; bairro: string; cidade: string; uf: string } = await response.json();
         setAddress({ street: data.rua, district: data.bairro, city: data.cidade, uf: data.uf });
         // A different CEP from the saved one: its number and complement no longer apply.
-        if (enderecoSalvo) { setNumero((atual) => atual === enderecoSalvo.numero ? "" : atual); setComplemento((atual) => atual === enderecoSalvo.complemento ? "" : atual); }
+        if (enderecoSalvo) { setNumero((atual) => atual === enderecoSalvo.numero ? "" : atual); setMoradia(null); setComplemento((atual) => atual === moradiaSalva.complemento ? "" : atual); }
         if (digitando) numeroRef.current?.focus();
       })
       .catch((problema) => { if (!controller.signal.aborted) setCepAviso(problema instanceof Error && problema.message === "naoachou" ? "Não achamos esse CEP. Confira os números ou escreva o endereço abaixo." : "Não deu para buscar o endereço agora. Escreva abaixo, por favor."); });
     return () => controller.abort();
-    // mesmoCep and enderecoSalvo come from the details saved when the page opened, which don't change.
+    // mesmoCep, enderecoSalvo and moradiaSalva come from the details saved when the page opened, which don't change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cepDigits]);
 
@@ -239,6 +245,7 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
     event.preventDefault();
     if (!shipping) return setErro("Digite o CEP e escolha o frete.");
     const form = new FormData(event.currentTarget);
+    const endereco = { cep, rua: address.street, numero, complemento: complementoDoPedido(moradia, complemento), bairro: address.district, cidade: address.city, uf: address.uf };
     setStatus("processing");
     setErro("");
     // Older cart entries have no productId: recover it from the "<product>-<size>-<color>" id.
@@ -250,7 +257,7 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           cliente: { nome, email, celular: phone, cpf },
-          endereco: { cep, rua: address.street, numero, complemento, bairro: address.district, cidade: address.city, uf: address.uf },
+          endereco,
           itens: items.map((item) => ({ productId: item.criacaoId ? undefined : productIdOf(item), criacaoId: item.criacaoId, tamanho: item.size, cor: item.color, quantidade: item.quantity })),
           freteId: shipping.id,
           cupom: cupom?.codigo,
@@ -262,7 +269,7 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
       if (!resposta.ok && !dados.id) throw new Error(dados.error || "Não deu para registrar o pedido. Tente de novo.");
       // Next purchase on this device comes filled in (signed-in customers also get it from the account's orders).
       const [primeiro = "", ...resto] = nome.split(/\s+/);
-      try { window.localStorage.setItem(ENTREGA_KEY, JSON.stringify({ email, nome: primeiro, sobrenome: resto.join(" "), celular: phone, endereco: { cep, rua: address.street, numero, complemento, bairro: address.district, cidade: address.city, uf: address.uf } })); } catch { /* just not remembered */ }
+      try { window.localStorage.setItem(ENTREGA_KEY, JSON.stringify({ email, nome: primeiro, sobrenome: resto.join(" "), celular: phone, endereco })); } catch { /* just not remembered */ }
       saveOrder({ id: dados.numero, date: new Date().toISOString(), total, items: items.map((item) => ({ productId: productIdOf(item) ?? item.id, criacaoId: item.criacaoId, name: item.name, size: item.size, color: item.color, price: item.price, quantity: item.quantity, image: item.image })) });
       clear();
       try { window.localStorage.removeItem(CUPOM_KEY); } catch { /* nothing kept */ }
@@ -346,8 +353,16 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
                 <Campo rotulo="Endereço" required autoComplete="address-line1" value={address.street} onChange={(event) => setAddress({ ...address, street: event.target.value })} />
                 <Campo ref={numeroRef} rotulo="Número" required name="numero" value={numero} onChange={(event) => setNumero(event.target.value)} />
               </div>
+              <fieldset className="mt-4">
+                <legend className="mb-2 text-[14px] text-[var(--muted)]">Esse endereço é casa ou condomínio?</legend>
+                <div className="grid grid-cols-2 gap-3">
+                  {MORADIAS.map((opcao) => <label key={opcao.id} className={`flex min-h-[52px] cursor-pointer items-center gap-3 rounded-[10px] border px-3.5 py-2 text-[14px] font-medium leading-tight transition-colors focus-within:border-[var(--vinho)] ${moradia === opcao.id ? "border-[var(--vinho)] bg-[var(--vinho)]/[.05] shadow-[inset_0_0_0_1px_var(--vinho)]" : "border-[var(--borda-campo)]"}`}>
+                    <input type="radio" name="moradia" required checked={moradia === opcao.id} onChange={() => setMoradia(opcao.id)} className="h-[18px] w-[18px] shrink-0 accent-[var(--vinho)]" />{opcao.nome}
+                  </label>)}
+                </div>
+              </fieldset>
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <Campo rotulo="Complemento" name="complemento" autoComplete="address-line2" value={complemento} onChange={(event) => setComplemento(event.target.value)} />
+                <Campo rotulo={moradia === "condominio" ? "Apartamento, bloco ou torre" : moradia === "casa" ? "Complemento (opcional)" : "Complemento"} required={moradia === "condominio"} maxLength={70} name="complemento" autoComplete="address-line2" value={complemento} onChange={(event) => setComplemento(event.target.value)} className="col-span-2" />
                 <Campo rotulo="Bairro" required value={address.district} onChange={(event) => setAddress({ ...address, district: event.target.value })} />
                 <Campo rotulo="Cidade" required autoComplete="address-level2" value={address.city} onChange={(event) => setAddress({ ...address, city: event.target.value })} />
                 <label className="relative block">
@@ -358,7 +373,7 @@ export function Pagamento({ online, provedor, salvos: doServidor }: { online: bo
                   <span className="pointer-events-none absolute left-3.5 top-2 text-[11px] leading-none text-[var(--muted)]">Estado</span>
                   <ChevronDown size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
                 </label>
-                <Campo rotulo="Celular com DDD" required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} className="col-span-2" />
+                <Campo rotulo="Celular com DDD" required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} />
               </div>
             </section>
 
