@@ -13,7 +13,7 @@
   --es-painel-tinta: #F2E9DE; --es-painel-suave: #A69689; --es-painel-campo: rgba(255, 255, 255, .06); --es-painel-linha: #3A2E2C; /* --borda-campo */ }
 
 html body { height: auto !important; overflow: visible !important; display: block !important; background: var(--es-fundo) !important; color: var(--es-tinta) !important; font: 300 16px/1.5 'Barlow', sans-serif; overflow-x: clip !important; }
-html body .topbar, html body .preview-bar, html body > .studio-nav, html body > .creation-actions, html body .studio, html body .stage-foot { display: none !important; }
+html body .topbar, html body .preview-bar, html body > .studio-nav, html body > .creation-actions, html body .studio, html body[data-editor-panel] .studio, html body .stage-foot { display: none !important; }
 html body:not(.es-pronto) .es-app { visibility: hidden; }
 html body :focus-visible { outline: 2px solid currentColor !important; outline-offset: 3px !important; box-shadow: none !important; }
 

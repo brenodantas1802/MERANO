@@ -499,8 +499,8 @@
 
   }
   // Phones (owners, 2026-11-30): the chat comes first and the shirt sits below it, so once a print is on the shirt
-  // the page goes down to show it.
-  function mostrarCamiseta(){if(matchMedia('(max-width:960px)').matches)$('.stage').scrollIntoView({block:'start',behavior:reduceMotion?'auto':'smooth'});}
+  // the page goes down to show it. The shirt sits under #es-bar since estudio.js; .stage is empty there.
+  function mostrarCamiseta(){if(matchMedia('(max-width:960px)').matches)($('#es-bar')||$('.stage')).scrollIntoView({block:'start',behavior:reduceMotion?'auto':'smooth'});}
   async function applySuggestion(item) {
     if(state.busy||state.refsLoading)return toast('Aguarde a operação atual terminar.');
     invalidateReview();setBusy(true);
@@ -513,7 +513,7 @@
       const message=pushMsg('ai',msg);addDownload(message,state.design);
       state.history.push({role:'assistant',text:'Estampa selecionada: '+item.name+'. '+msg});
       renderChips();
-      if(matchMedia('(max-width:960px)').matches)mostrarCamiseta();else $('#chat-input').focus();
+      if(matchMedia('(max-width:960px)').matches)mostrarCamiseta();else $('#chat-input').focus({preventScroll:true});
     }catch(error){toast(error.message);}finally{setBusy(false);}
   }
 
