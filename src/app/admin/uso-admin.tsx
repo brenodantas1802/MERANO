@@ -9,7 +9,7 @@ export function UsoAdmin({ uso }: { uso: Uso }) {
   return <section className="sans adm-vidro space-y-5 p-5 md:p-8">
     <div><p className="adm-rotulo">Uso das ferramentas</p><p className="mt-1 text-[13px] text-[var(--muted)]">Pessoas diferentes desde {new Date(uso.desde).toLocaleDateString("pt-BR")}, sem contar vocês, donos. Começou a medir em 15/12/2026.</p></div>
     <div><p className="mb-2 text-[15px] font-semibold">Meranno Fit</p><div className="grid gap-3 md:grid-cols-3">
-      {cartao("Abriram", fit.abriu, `pela página ${fit.pagina} · pelo menu ${fit.menu}`)}
+      {cartao("Abriram", fit.abriu, `pelo produto ${fit.produto} · pela página ${fit.pagina}`)}
       {cartao("Viram o tamanho", fit.preencheu, `preencheram altura e peso${pct(fit.preencheu, fit.abriu)}`)}
       {cartao("Completaram", fit.completou, `as 5 medidas${pct(fit.completou, fit.abriu)}`)}
     </div></div>

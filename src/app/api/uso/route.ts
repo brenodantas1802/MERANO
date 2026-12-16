@@ -26,6 +26,8 @@ export async function POST(request: Request) {
   if (!admin) return NextResponse.json({ ok: false }, { status: 503 });
   const origem = typeof corpo.origem === "string" ? corpo.origem.slice(0, 32) : null;
   const dados = corpo.dados && typeof corpo.dados === "object" && JSON.stringify(corpo.dados).length < 500 ? corpo.dados : null;
-  await admin.from("uso_eventos").upsert({ visitante, ferramenta, evento, origem, dados }, { onConflict: "visitante,ferramenta,evento,dia", ignoreDuplicates: true });
+  // Orders count one by one: the order id takes the place of the visitor, so a second order on the same day is kept.
+  const quem = ferramenta === "pedido" && typeof dados?.pedido === "string" && dados.pedido.length >= 8 && dados.pedido.length <= 64 ? dados.pedido : visitante;
+  await admin.from("uso_eventos").upsert({ visitante: quem, ferramenta, evento, origem, dados }, { onConflict: "visitante,ferramenta,evento,dia", ignoreDuplicates: true });
   return NextResponse.json({ ok: true });
 }

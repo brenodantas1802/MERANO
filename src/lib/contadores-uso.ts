@@ -2,7 +2,7 @@
 // plus orders split by whether the buyer had used Meranno Fit, and how many of those orders were paid.
 export type LinhaUso = { visitante: string; ferramenta: string; evento: string; origem: string | null; dados: { pedido?: string } | null };
 export type Uso = {
-  fit: { abriu: number; preencheu: number; completou: number; menu: number; pagina: number };
+  fit: { abriu: number; preencheu: number; completou: number; produto: number; pagina: number };
   personalizador: { abriu: number; criou: number; enviou: number };
   pedidos: { comFit: number; semFit: number; comFitPagos: number; semFitPagos: number };
   desde: string;
@@ -18,7 +18,7 @@ export function contarUso(linhas: LinhaUso[] | null, pedidos: { id: string; stat
   const com = ped.filter((l) => l.origem === "com_fit"), sem = ped.filter((l) => l.origem !== "com_fit");
   const pagos = (ls: LinhaUso[]) => ls.filter((l) => l.dados?.pedido && pago.has(l.dados.pedido)).length;
   return {
-    fit: { abriu: pessoas("fit", "abriu"), preencheu: pessoas("fit", "preencheu"), completou: pessoas("fit", "completou"), menu: pessoas("fit", "abriu", "menu"), pagina: pessoas("fit", "abriu", "pagina") },
+    fit: { abriu: pessoas("fit", "abriu"), preencheu: pessoas("fit", "preencheu"), completou: pessoas("fit", "completou"), produto: pessoas("fit", "abriu", "produto"), pagina: pessoas("fit", "abriu", "pagina") },
     personalizador: { abriu: pessoas("personalizador", "abriu"), criou: pessoas("personalizador", "criou"), enviou: pessoas("personalizador", "enviou") },
     pedidos: { comFit: com.length, semFit: sem.length, comFitPagos: pagos(com), semFitPagos: pagos(sem) },
     desde,
