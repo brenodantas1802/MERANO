@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo } from "react";
+import { useActionState, useMemo, useState } from "react";
 import { PECAS_ESTOQUE, TAMANHOS_ESTOQUE, TIPOS_MOVIMENTO, resumoEstoque, type LinhaEstoque, type Movimento } from "@/lib/estoque";
 import type { Contadores } from "@/lib/contadores-personalizadas";
 import { ContadoresPersonalizadas } from "./contadores-personalizadas";
@@ -8,7 +8,9 @@ import { ajustarEstoque, type RespostaEstoque } from "./estoque-acoes";
 
 // The Estoque tab (owners, 2026-12-14): the balance of each tee per size, from the 13/12 count, the sales and returns the
 // site writes by itself (lib/estoque), and the owners' adjustments. Read in page.tsx.
-export type EstoqueDados = { personalizadas: Contadores; movimentos: Movimento[] | null; reservas: { productId: string | null; tamanho: string; quantidade: number }[] };
+// A reservation: a ready-made tee in an order still waiting for payment (page.tsx), with whose order it is.
+export type Reserva = { productId: string | null; tamanho: string; quantidade: number; numero?: string; cliente?: string; criado_em?: string };
+export type EstoqueDados = { personalizadas: Contadores; movimentos: Movimento[] | null; reservas: Reserva[] };
 
 const campo = "mt-1.5 block h-10 w-full rounded-[12px] border border-[var(--line)] bg-[var(--campo)] px-3 text-[14px] outline-none focus:border-[var(--vinho)]/60";
 const cor = (l: LinhaEstoque) => l.alerta === "zerado" ? "text-[var(--perda)]" : l.alerta === "baixo" ? "text-[#B7791F]" : "";
@@ -30,6 +32,8 @@ function Ajuste() {
 
 export function EstoqueAdmin({ movimentos, reservas, personalizadas }: EstoqueDados) {
   const resumo = useMemo(() => resumoEstoque(movimentos ?? [], reservas), [movimentos, reservas]);
+  // The cell whose reservations are open below the table ("peca|tamanho"), or null.
+  const [verReserva, setVerReserva] = useState<string | null>(null);
   // Personalised tees are made on demand: no balance, just the counters, apart from the ready ones.
   const secaoPersonalizadas = <section className="space-y-3"><p className="adm-rotulo">Personalizadas · sob demanda, sem saldo</p><ContadoresPersonalizadas contadores={personalizadas} /></section>;
   if (movimentos === null) return <div className="space-y-6">{secaoPersonalizadas}<p className="text-sm text-[var(--muted)]">O estoque ainda não está ligado: falta aplicar a migração <code>20261214_estoque_movimentos.sql</code> no Supabase.</p></div>;
@@ -54,11 +58,25 @@ export function EstoqueAdmin({ movimentos, reservas, personalizadas }: EstoqueDa
         <thead><tr className="text-left text-[11px] uppercase tracking-[.1em] text-[var(--muted)]"><th className="py-2">Camiseta</th>{TAMANHOS_ESTOQUE.map((t) => <th key={t} className="py-2 text-right">{t}</th>)}<th className="py-2 text-right">Total</th></tr></thead>
         <tbody>{PECAS_ESTOQUE.map((p) => { const linhas = resumo.linhas.filter((l) => l.peca === p.id); return <tr key={p.id} className="border-t border-[var(--line)]">
           <td className="py-2.5"><b>{p.nome}</b> <span className="text-[var(--muted)]">{p.cor.toLowerCase()}</span></td>
-          {linhas.map((l) => <td key={l.tamanho} className={`py-2.5 text-right text-[16px] ${cor(l)}`} title={`Produção ${l.producao} · contagem ${l.inicial} · vendidas ${l.vendidas} · voltaram ${l.devolvidas} · ajustes ${l.ajustes} · reservadas ${l.reservadas}`}>{l.saldo}{l.reservadas ? <span className="ml-1 text-[11px] text-[var(--muted)]">({l.reservadas} res.)</span> : null}</td>)}
+          {linhas.map((l) => <td key={l.tamanho} className={`py-2.5 text-right text-[16px] ${cor(l)}`} title={`Produção ${l.producao} · contagem ${l.inicial} · vendidas ${l.vendidas} · voltaram ${l.devolvidas} · ajustes ${l.ajustes} · reservadas ${l.reservadas}`}>{l.saldo}{l.reservadas ? <button type="button" onClick={() => setVerReserva((atual) => atual === `${l.peca}|${l.tamanho}` ? null : `${l.peca}|${l.tamanho}`)} aria-expanded={verReserva === `${l.peca}|${l.tamanho}`} className="ml-auto block text-[11px] leading-tight text-[var(--muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--ink)]">{l.reservadas === 1 ? "1 reservada" : `${l.reservadas} reservadas`}</button> : null}</td>)}
           <td className="py-2.5 text-right text-[16px] font-semibold">{resumo.soma("saldo", (l) => l.peca === p.id)}</td>
         </tr>; })}</tbody>
         <tfoot><tr className="border-t-2 border-[var(--ink)] font-semibold"><td className="py-2.5">Total</td>{TAMANHOS_ESTOQUE.map((t) => <td key={t} className="py-2.5 text-right">{resumo.soma("saldo", (l) => l.tamanho === t)}</td>)}<td className="py-2.5 text-right">{resumo.soma("saldo")}</td></tr></tfoot>
       </table>
+      {resumo.soma("reservadas") > 0 && <p className="mt-2 text-[12px] text-[var(--muted)]"><b>Reservada</b> = peça que está num pedido aguardando pagamento. Ela ainda está no estoque (já conta no número de cima) e só sai quando o pagamento for confirmado. Clique em &quot;reservada&quot; para ver de quem é.</p>}
+      {verReserva && (() => {
+        const [peca, tamanho] = verReserva.split("|");
+        const lista = reservas.filter((r) => r.productId === peca && r.tamanho === tamanho);
+        const nome = PECAS_ESTOQUE.find((p) => p.id === peca)?.nome ?? peca;
+        return <div className="mt-3 rounded-[16px] border border-[var(--line)] p-4 text-[13px]">
+          <div className="flex items-baseline justify-between gap-3"><p className="font-medium">Reservadas · {nome} {tamanho}</p><button type="button" onClick={() => setVerReserva(null)} className="text-[12px] text-[var(--muted)] hover:text-[var(--ink)]">Fechar</button></div>
+          <ul className="mt-2 divide-y divide-[var(--line)]">{lista.map((r, i) => <li key={`${r.numero ?? ""}-${i}`} className="flex flex-wrap gap-x-3 py-1.5">
+            <span className="font-semibold">{r.numero ?? "Pedido"}</span>
+            <span>{r.cliente || "Cliente sem nome"}</span>
+            <span className="text-[var(--muted)]">{r.quantidade} {r.quantidade === 1 ? "peça" : "peças"} · pedido de {quando(r.criado_em)} · aguardando pagamento</span>
+          </li>)}</ul>
+        </div>;
+      })()}
     </div>
 
     {secaoPersonalizadas}
