@@ -313,7 +313,19 @@
   // While the print is being made (owners, 2026-12-22) the message field says "Criando…". No cancel button: the image
   // already asked for would still be charged by OpenRouter (owners, 2026-12-22).
   const geracao=null;
+  // Today's creations, always in view above the field (owners, 2026-12-22): 3 a day, +3 for each piece bought today.
+  let limiteHoje=null;
+  async function atualizarLimite(){
+    try{const r=await fetch('/api/personalizador/limite',{cache:'no-store'});if(!r.ok)return;limiteHoje=await r.json();}catch{return;}
+    const el=$('#limite-dia');if(!el)return;
+    if(limiteHoje.equipe){el.hidden=false;el.textContent='Equipe MERANNO · criações ilimitadas';el.classList.remove('is-fim');return;}
+    const resta=Math.max(0,limiteHoje.limite-limiteHoje.usadas);
+    el.hidden=false;el.classList.toggle('is-fim',resta===0);
+    el.textContent=resta?'Criações de hoje: '+resta+' de '+limiteHoje.limite+' disponíveis · comprou uma personalizada? Libera +3 na hora':'Você usou as '+limiteHoje.limite+' criações de hoje · amanhã libera de novo, ou compre uma personalizada e ganhe +3 na hora';
+  }
+  atualizarLimite();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')atualizarLimite();});
   function setGenerating(on) {
+    if(!on)atualizarLimite();
     $('.stage').querySelectorAll('.viewer__canvas').forEach((c) => c.classList.toggle('is-generating', on));
     const input=$('#chat-input');
     if(on){input.dataset.placeholder??=input.placeholder;input.placeholder='Criando…';input.disabled=true;}
@@ -739,7 +751,7 @@
     state.restoredPrompt = null;
     const element=h('li',{class:'prompt-review'});
     const title=h('h3');title.textContent='Confira sua estampa';
-    const intro=h('p');intro.textContent='Edite se quiser. Só geramos após sua aprovação. Cada pessoa pode criar 1 imagem por dia, então confira tudo antes de aprovar.';
+    const intro=h('p');intro.textContent='Edite se quiser. Só geramos após sua aprovação. '+(limiteHoje&&!limiteHoje.equipe?'Você tem '+Math.max(0,limiteHoje.limite-limiteHoje.usadas)+' de '+limiteHoje.limite+' criações hoje, então confira tudo antes de aprovar.':'Confira tudo antes de aprovar.');
     const escolhidas=context.preferences.escolhas||{};
     const resumo=h('p',{class:'review-escolhas'});resumo.textContent=['Camiseta '+[escolhidas.modelagem,escolhidas.corDaCamiseta].filter(Boolean).join(' · '),result.draft.fonte?'Fonte da escrita: '+result.draft.fonte:'Sem escrita'].join(' · ');
     const id='prompt-'+crypto.randomUUID();

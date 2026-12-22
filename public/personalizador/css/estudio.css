@@ -222,3 +222,7 @@ html body .es-bar .es-retirar:disabled { opacity: .4; cursor: default; }
 /* Titles of "Marca na frente", "Fonte da escrita", "Referências" and "Montar à mão" in the brand's gold (Breno, 2026-12-14) */
 .es-det--ouro > summary { color: #BC9854; font-weight: 600; letter-spacing: .02em; }
 .es-det--ouro > summary::after { border-color: #BC9854; }
+
+/* Today's creations counter (owners, 2026-12-22): always visible above the field. */
+.limite-dia { margin: 8px 0 6px; padding: 8px 12px; border-radius: 12px; background: #f3ece0; color: #551e2b; font: 500 13px/1.35 'Barlow', sans-serif; }
+.limite-dia.is-fim { background: #551e2b; color: #fff; }

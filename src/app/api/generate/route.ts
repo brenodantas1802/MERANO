@@ -1,3 +1,4 @@
+import { ehAdmin } from "@/lib/admins";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -69,8 +70,10 @@ async function quemProva(): Promise<{ livre: boolean; contaId: string | null }> 
     const { data: { user } } = await supabase.auth.getUser();
     const contaId = user?.id ?? null;
     if (!user?.email || !user.email_confirmed_at) return { livre: false, contaId };
-    if (!SEM_LIMITE.has(createHash("sha256").update(user.email.trim().toLowerCase()).digest("hex"))) return { livre: false, contaId };
     const { data } = await supabase.auth.getClaims();
+    // Owners and administrators signed in with Google try on without limit too (owners, 2026-12-22).
+    if (await ehAdmin(user.email, data?.claims.amr)) return { livre: true, contaId };
+    if (!SEM_LIMITE.has(createHash("sha256").update(user.email.trim().toLowerCase()).digest("hex"))) return { livre: false, contaId };
     return { livre: viaGoogle(data?.claims.amr), contaId };
   } catch {
     return { livre: false, contaId: null };

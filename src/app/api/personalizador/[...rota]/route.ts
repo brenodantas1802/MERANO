@@ -4,7 +4,7 @@ import { handleApi } from "@/lib/personalizador/worker/api.js";
 import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { personalizadorUrl } from "@/lib/personalizador-request";
 import { handleSalvas } from "@/lib/personalizador-salvas";
-import { COOKIE_APARELHO, MENSAGEM_LIMITE, aparelhoDe, cookieAparelho, devolvendoSeFalhar, quemGera, reservarImagem, type Reserva } from "@/lib/personalizador-limite";
+import { COOKIE_APARELHO, MENSAGEM_LIMITE, aparelhoDe, cookieAparelho, devolvendoSeFalhar, quemGera, reservarImagem, usoDeHoje, type Reserva } from "@/lib/personalizador-limite";
 
 // The programmer's Personalizador server (src/lib/personalizador/worker, kept as delivered) behind the site's address:
 // /api/personalizador/chat reaches his /api/chat, and so on.
@@ -40,6 +40,12 @@ async function handle(request: NextRequest, ctx: RouteContext<"/api/personalizad
     copia.headers.append("Set-Cookie", cookieAparelho(aparelho.id, seguro));
     return copia;
   };
+  // The counter in the editor (owners, 2026-12-22): "Criações de hoje: 1 de 3".
+  if (request.method === "GET" && rota[0] === "limite") {
+    const quem = await quemGera();
+    const corpo = quem.equipe ? { equipe: true } : { equipe: false, ...(await usoDeHoje(quem.contaId, aparelho.id)) };
+    return comAparelho(Response.json(corpo, { headers: { "Cache-Control": "no-store" } }));
+  }
   let reserva: Reserva | null = null;
   if (request.method === "POST" && rota[0] === "generate") {
     const quem = await quemGera();

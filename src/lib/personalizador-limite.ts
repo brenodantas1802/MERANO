@@ -16,7 +16,9 @@ import { conferirOpenRouter, conferirUsoDoDia, depois } from "@/lib/avisos";
 // The editor tells the customer this number before approving (public/personalizador/js/app.js, showReview).
 // The site's ceiling for the day is the owners' (/admin → Limites, lib/limites; 200 on 2026-12-06), with an e-mail to
 // the team at 80% and at 100% (lib/avisos).
-export const IMAGENS_POR_PESSOA = 1;
+// Owners, 2026-12-22: 3 a day for a customer, and each personalized piece bought today gives 3 more.
+export const IMAGENS_POR_PESSOA = 3;
+export const BONUS_POR_COMPRA = 3;
 export const IMAGENS_POR_CONEXAO = 15;
 
 export const COOKIE_APARELHO = "meranno_pz";
@@ -26,13 +28,34 @@ export type Reserva = { dia: string; chaves: string[] };
 type Motivo = "pessoa" | "conexao" | "total" | "indisponivel";
 
 export const MENSAGEM_LIMITE: Record<Motivo, string> = {
-  pessoa: IMAGENS_POR_PESSOA === 1
-    ? "Você já criou a sua imagem de hoje. Amanhã libera uma nova; a sua conversa e a estampa ficam salvas neste aparelho."
-    : `Você chegou ao limite de ${IMAGENS_POR_PESSOA} imagens por dia. Amanhã libera de novo; a sua conversa e a estampa ficam salvas neste aparelho.`,
+  pessoa: `Você usou as suas ${IMAGENS_POR_PESSOA} criações de hoje. Amanhã libera de novo, e cada camiseta personalizada que você comprar hoje libera mais ${BONUS_POR_COMPRA} na hora. A sua conversa e a estampa ficam salvas neste aparelho.`,
   conexao: "Esta conexão chegou ao limite de imagens de hoje. Amanhã libera de novo; a sua conversa fica salva neste aparelho.",
   total: "O Personalizador chegou ao limite de criações de hoje. Tente de novo amanhã; a sua conversa fica salva neste aparelho.",
   indisponivel: "A criação de imagens está indisponível agora. Tente de novo em instantes.",
 };
+
+// Paid orders today (Brasília) of this account with a personalized piece: each one is BONUS_POR_COMPRA more today.
+const PAGOS = ["pago", "em_separacao", "enviado", "entregue"];
+export async function limitePessoa(contaId: string | null, dia: string) {
+  if (!contaId) return IMAGENS_POR_PESSOA;
+  const db = createSecretClient();
+  if (!db) return IMAGENS_POR_PESSOA;
+  const inicio = new Date(`${dia}T00:00:00-03:00`).toISOString();
+  const { data } = await db.from("pedidos").select("itens").eq("usuario_id", contaId).in("status", PAGOS).gte("criado_em", inicio);
+  const compras = (data ?? []).filter((pedido) => Array.isArray(pedido.itens) && pedido.itens.some((item: { criacaoId?: string | null }) => item?.criacaoId)).length;
+  return IMAGENS_POR_PESSOA + compras * BONUS_POR_COMPRA;
+}
+
+// How many this person used today and may use (the counter in the editor).
+export async function usoDeHoje(contaId: string | null, aparelho: string) {
+  const dia = diaEmSaoPaulo(new Date());
+  const chave = contaId ? `conta:${contaId}` : `aparelho:${aparelho}`;
+  const [{ data }, limite] = await Promise.all([
+    createSecretClient()?.from("personalizador_uso").select("imagens").eq("dia", dia).eq("chave", chave).maybeSingle() ?? Promise.resolve({ data: null }),
+    limitePessoa(contaId, dia),
+  ]);
+  return { usadas: Number(data?.imagens ?? 0), limite };
+}
 
 // This device's id (cookie), and whether it is new (then the response sets it).
 export function aparelhoDe(cookie: string | undefined) {
@@ -63,7 +86,7 @@ export async function reservarImagem(request: Request, contaId: string | null, a
   const conexao = `conexao:${codigoConexao(request)}`;
   const chaves = [pessoa, conexao, "total"];
   const { personalizador_dia } = await limitesDoSite();
-  const { data, error } = await db.rpc("personalizador_reservar_imagem", { p_dia: dia, p_chaves: chaves, p_limites: [IMAGENS_POR_PESSOA, IMAGENS_POR_CONEXAO, personalizador_dia] });
+  const { data, error } = await db.rpc("personalizador_reservar_imagem", { p_dia: dia, p_chaves: chaves, p_limites: [await limitePessoa(contaId, dia), IMAGENS_POR_CONEXAO, personalizador_dia] });
   if (error) {
     console.error("personalizador_reservar_imagem failed:", error.message);
     return { ok: false, motivo: "indisponivel" };
