@@ -31,6 +31,8 @@
   writing=(async()=>{try{const snapshot=await S.snapshot();await localPut({snapshot,savedAt:Date.now()});persisted=target;setStatus(persisted===revision?'Rascunho salvo neste aparelho':'Salvando alterações…');}catch(error){setStatus('Rascunho automático indisponível. Use Salvar estampa.');}})();
   await writing;writing=null;if(persisted!==revision&&persisted===target)timer=setTimeout(flush,0);
  }
+ // The revision last saved to the account (owners, 2026-12-22): "Nova estampa" then doesn't ask to save it again.
+ let salvaEm=-1;window.MerannoSalva=()=>salvaEm===revision;
  function changed(){controls();if(initializing)return;revision++;if(!S.getState().busy){setStatus('Salvando rascunho neste aparelho…');clearTimeout(timer);timer=setTimeout(flush,250);}}
  document.addEventListener('meranno:change',changed);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();});
@@ -62,7 +64,7 @@
    event.preventDefault();if(submitting)return;const title=input.value.trim();if(!title){feedback(view,'Dê um nome à estampa.',true);input.focus();return;}
    const signature=JSON.stringify([title,snapshot]);if(pendingSave?.signature!==signature)pendingSave={signature,id:crypto.randomUUID(),title,snapshot};
    submitting=true;cloudActive=true;controls();input.disabled=true;button.disabled=true;button.classList.add('is-loading');feedback(view,'Salvando…');
-   try{const result=await salvarNaConta(pendingSave);pendingSave=null;
+   try{const result=await salvarNaConta(pendingSave);pendingSave=null;salvaEm=revision;
     if(depois==='nova'){dialog.close();comecarNova();S.toast('“'+result.creation.title+'” foi salva. Pode começar a próxima!');return;}
     form.remove();capa.classList.add('is-saved');feedback(view,'');
     const done=node('div',{class:'creations-done'}),again=node('button',{type:'button',class:'btn btn--solid'},'Começar uma nova estampa'),stay=node('button',{type:'button',class:'btn btn--ghost'},'Continuar nesta');

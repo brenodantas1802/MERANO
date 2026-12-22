@@ -828,7 +828,17 @@
 
   // ---------- reset do chat (com confirmação) ----------
   let lastFocus = null;
-  function openModal() { lastFocus = document.activeElement; $('#modal').hidden = false; $('#modal-cancel').focus(); }
+  const TEXTO_MODAL = $('#modal-text').textContent;
+  function openModal() {
+    lastFocus = document.activeElement;
+    // Already saved in Minhas estampas (owners, 2026-12-22): only "Nova estampa" or "Restaurar padrões".
+    const salva = !!window.MerannoSalva?.();
+    $('#modal-text').textContent = salva ? 'Esta estampa já está salva em Minhas estampas. Comece uma nova ou volte a peça para os padrões.' : TEXTO_MODAL;
+    $('#modal-save').hidden = salva; $('#modal-restore').hidden = !salva;
+    $('#modal-confirm').textContent = salva ? 'Nova estampa' : 'Começar sem salvar';
+    $('#modal').hidden = false; $('#modal-cancel').focus();
+  }
+  $('#modal-restore').addEventListener('click', () => { closeModal(); $('#prefs-reset').click(); });
   function closeModal() { $('#modal').hidden = true; lastFocus?.focus?.(); }
   $('#chat-reset').addEventListener('click', openModal);
   $('#modal-cancel').addEventListener('click', closeModal);
