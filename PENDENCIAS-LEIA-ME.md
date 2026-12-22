@@ -24,6 +24,11 @@ O site está no ar em https://merannoclothing.com.br e **aberto para todo mundo 
   - O ícone da Meranno já está no site (favicon desde 5/12); o Google só ainda não atualizou, porque o site ficou fechado até 6/12.
   - Google Search Console (search.google.com/search-console) → propriedade merannoclothing.com.br → **Inspeção de URL** → colar `https://merannoclothing.com.br/` → **Solicitar indexação**.
   - Pode levar de alguns dias a algumas semanas para o globo virar o logo na busca.
+- [ ] **Tirar da estampa Match Point o que pode dar problema de direito autoral, de imagem ou de marca** (pedido do Breno em 22/12) · Breno decide a arte, o Claude troca no site
+  - O que aparece hoje na arte: os nomes **Roger Federer** e **Marin Cilic** no placar (e de novo em "Challenges remaining"), um jogador **parecido com o Federer** e o **símbolo da Nike** nos tênis. O placar também escreve "MERANO", com um N só.
+  - Trocar por coisas inventadas, no mesmo estilo de pincelada: jogador que não lembre ninguém, tênis e roupa lisos, placar sem nomes ou com MERANNO. Conferir também se a pintura não foi copiada de uma foto de jogo.
+  - Onde a arte está: `public/personalizador/assets/house/match-point.png` e `previas/match-point.webp` (Personalizador), os recortes `casa-match-point-*` em `public/imagens/merano-assets/recortes/` (página inicial, `src/app/page.tsx` e `src/lib/shirt-stories.ts`). Procurar também no banner e nos posts já feitos.
+  - Enquanto não troca, dá para tirar a estampa do ar. Vale confirmar com um advogado o que fazer com pedidos já vendidos com ela, se houver.
 - [ ] **Mandar as fotos dos modelos de costas** com Already Late, Verano e Lírio Azul (arquivo, não print) · Breno
   - Entram nos cartões "Estampas da casa" da página inicial, no lugar das camisetas sozinhas. Colocar na pasta `entregas` do projeto ou no Drive.
 - [ ] **Testar um estorno com dinheiro de verdade** · Breno · 10 min
