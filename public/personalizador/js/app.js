@@ -310,9 +310,18 @@
       });
     }
   }
-  function setGenerating(on) {
+  // While the print is being made (owners, 2026-12-22): the "Criar" button becomes "Cancelar" and the message field
+  // says "Criando…". Cancelling stops the wait here; the image already asked for may still be charged by OpenRouter.
+  let geracao=null;
+  function setGenerating(on,controller=null) {
     $('.stage').querySelectorAll('.viewer__canvas').forEach((c) => c.classList.toggle('is-generating', on));
+    geracao=on?controller:null;
+    const send=$('.send-btn'),input=$('#chat-input');
+    if(on){send.dataset.rotulo??=send.innerHTML;send.innerHTML='Cancelar';send.classList.add('is-cancelar');input.dataset.placeholder??=input.placeholder;input.placeholder='Criando…';input.disabled=true;}
+    else{if(send.dataset.rotulo!==undefined){send.innerHTML=send.dataset.rotulo;delete send.dataset.rotulo;}send.classList.remove('is-cancelar');if(input.dataset.placeholder!==undefined){input.placeholder=input.dataset.placeholder;delete input.dataset.placeholder;}input.disabled=false;}
+    send.disabled=on?!controller:state.busy;
   }
+  $('.send-btn').addEventListener('click',e=>{if(!geracao)return;e.preventDefault();e.stopImmediatePropagation();geracao.abort();},true);
 
   // =====================================================================
   // MODELAGEM
@@ -764,10 +773,11 @@
       if(state.busy || state.review!==review)return;
       invalidateIfChanged();if(state.review!==review)return;
       if(!window.MerannoAI.ensure())return;
-      setBusy(true);setGenerating(true);approve.disabled=true;area.disabled=true;placement.disabled=true;save.disabled=true;
+      const cancelar=new AbortController();
+      setBusy(true);setGenerating(true,cancelar);approve.disabled=true;area.disabled=true;placement.disabled=true;save.disabled=true;
       status.textContent='Gerando a estampa aprovada. Isso pode levar alguns minutos.';
       try{
-        const result=await window.MerannoAI.generate({...context,reviewToken:review.token,draft:review.draft,approved:true},message=>{status.textContent=message;});
+        const result=await window.MerannoAI.generate({...context,reviewToken:review.token,draft:review.draft,approved:true},message=>{status.textContent=message;},cancelar.signal);
         const generatedImage=new Image();generatedImage.src=result.image;await generatedImage.decode();await MerannoProduction.prepareArt(generatedImage);
         state.design={houseId:state.design?.houseId,houseName:state.design?.houseName,layout:state.design?.layout,layouts:structuredClone(state.design?.layouts||{}),aiImage:result.image,placement:state.design?.houseId?'back':result.placement,prompt:review.draft.prompt,approvedAt:new Date().toISOString(),costUSD:result.costUSD};state.review=null;
         renderShirts(true);status.textContent='Estampa criada e aplicada na prévia da camiseta.';approve.textContent='Prévia gerada';
@@ -776,7 +786,7 @@
         if(typeof result.costUSD==='number') {const cost=h('p',{class:'generation-cost'});cost.textContent='Custo da imagem: '+new Intl.NumberFormat('pt-BR',{style:'currency',currency:'USD',minimumFractionDigits:4}).format(result.costUSD)+' · conversa à parte';message.append(cost);}
         addDownload(message,completedDesign);mostrarCamiseta();
         state.history.push({role:'assistant',text:'Estampa gerada após aprovação. Prompt usado: '+review.draft.prompt});
-      }catch(error){status.textContent=error.message;approve.disabled=false;area.disabled=false;placement.disabled=false;save.disabled=false;}
+      }catch(error){status.textContent=error?.name==='AbortError'?'Criação cancelada. Você pode ajustar o pedido e criar de novo.':error.message;approve.disabled=false;area.disabled=false;placement.disabled=false;save.disabled=false;}
       finally{setGenerating(false);setBusy(false);}
     });
     log.scrollTop=log.scrollHeight;

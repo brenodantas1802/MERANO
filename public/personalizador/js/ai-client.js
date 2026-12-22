@@ -3,12 +3,12 @@
   let key = '';
   let configured = false;
   const $ = s => document.querySelector(s);
-  async function request(path, body) {
+  async function request(path, body, signal) {
     const headers = {'Content-Type':'application/json'};
     if (key) headers['X-OpenRouter-Key'] = key;
     let response;
-    try { response = await fetch('/api/personalizador/' + path,{method:'POST',headers,body:JSON.stringify(body)}); }
-    catch { throw new Error('Não foi possível acessar a conexão de IA. Confira sua internet e tente novamente.'); }
+    try { response = await fetch('/api/personalizador/' + path,{method:'POST',headers,body:JSON.stringify(body),signal}); }
+    catch (error) { if (error?.name === 'AbortError') throw error; throw new Error('Não foi possível acessar a conexão de IA. Confira sua internet e tente novamente.'); }
     if (!response.ok) {
       let data; try { data = await response.json(); } catch {}
       throw new Error(data?.error || 'O servidor não concluiu o pedido. Tente novamente.');
@@ -44,8 +44,8 @@
     ready,
     ensure(){if(configured||key)return true;open();return false;},
     async call(path,body){return (await request(path,body)).json();},
-    async generate(body,onProgress){
-      const response=await request('generate',body);
+    async generate(body,onProgress,signal){
+      const response=await request('generate',body,signal);
       const reader=response.body.getReader();const decoder=new TextDecoder();let buffer='',result=null;
       while(true){
         const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});

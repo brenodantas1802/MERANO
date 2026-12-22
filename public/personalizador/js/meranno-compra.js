@@ -55,10 +55,17 @@
   </div>`;
   document.body.append(dialog);
   // The feedback question (avisos.js) at the end, under the confirmation, in both endings (owners, 2026-12-07).
-  if (window.MerannoFeedback) {
-    $('#compra-ok .compra-acoes', dialog).after(window.MerannoFeedback.block('validacao'));
-    $('#compra-carrinho .compra-acoes', dialog).after(window.MerannoFeedback.block('carrinho'));
+  // Owners, 2026-12-22: feedback is required at the end of every piece; the buttons open once it is sent, and a fresh
+  // question comes each time (feedbackEm). Without the feedback script nothing is locked.
+  let feedbackPendente = false;
+  function feedbackEm(panel, momento) {
+    if (!window.MerannoFeedback) return;
+    panel.querySelector('.feedback')?.remove();
+    const acoes = $('.compra-acoes', panel), box = window.MerannoFeedback.block(momento);
+    acoes.after(box); acoes.hidden = true; feedbackPendente = true;
+    box.addEventListener('meranno:feedback', () => { acoes.hidden = false; feedbackPendente = false; $('.compra-voltar', panel)?.focus(); }, { once: true });
   }
+  dialog.addEventListener('cancel', (event) => { if (feedbackPendente) event.preventDefault(); });
   const form = $('#compra-form', dialog), status = $('#compra-status', dialog), confirm = $('#compra-confirmar', dialog), cancel = $('#compra-cancelar', dialog), done = $('#compra-ok', dialog), inCart = $('#compra-carrinho', dialog), login = $('#compra-entrar', dialog);
   // Anyone may create (2026-12-06); the piece is kept in an account, so sending or buying asks to sign in first. The
   // editor's own session check says whether there is one; the server checks again (401 below).
@@ -227,7 +234,8 @@
       const panel = added ? inCart : done;
       window.MerannoUso?.('enviou', added ? 'carrinho' : 'validacao');
       panel.hidden = false;
-      $('.compra-voltar', panel).focus();
+      feedbackEm(panel, added ? 'carrinho' : 'validacao');
+      if (!feedbackPendente) $('.compra-voltar', panel).focus();
     } catch (error) {
       if (error?.login) { say(''); form.hidden = true; login.hidden = false; return; }
       say(error?.message || 'Não deu certo agora. Tente de novo.', true);
