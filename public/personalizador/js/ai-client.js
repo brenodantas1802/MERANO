@@ -43,7 +43,7 @@
   window.MerannoAI = {
     ready,
     ensure(){if(configured||key)return true;open();return false;},
-    async call(path,body){return (await request(path,body)).json();},
+    async call(path,body,signal){return (await request(path,body,signal)).json();},
     async generate(body,onProgress,signal){
       const response=await request('generate',body,signal);
       const reader=response.body.getReader();const decoder=new TextDecoder();let buffer='',result=null;

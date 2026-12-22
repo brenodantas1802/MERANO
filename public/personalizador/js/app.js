@@ -572,7 +572,7 @@
     $('#refs-apply').disabled = state.busy || state.refsLoading;
     $('#refs-notes').disabled = state.busy || state.refsLoading;
     $('#refs-use-colors').disabled = state.busy || state.refsLoading;
-    $('.send-btn').disabled = state.busy || state.refsLoading;
+    $('.send-btn').disabled = (state.busy || state.refsLoading) && !geracao;
     $('#prefs-reset').disabled = state.busy || state.refsLoading;
     $('#refs').setAttribute('aria-busy', String(state.refsLoading));
     changed();
@@ -688,7 +688,7 @@
     state.busy = on;
     $('.prefs').inert = on&&!allowText;
     $('#connect-ai').disabled = on;
-    $('.send-btn').disabled = on;
+    $('.send-btn').disabled = on && !geracao;
     $('#chat-reset').disabled = on;
     $('#prefs-reset').disabled = on || state.refsLoading;
     renderRefs();renderChips();
@@ -797,10 +797,11 @@
     if(state.refsLoading){toast('Aguarde as referências terminarem de carregar.');return false;}
     await window.MerannoAI.ready;if(!window.MerannoAI.ensure())return false;
     invalidateReview();state.chatReady=false;setBusy(true);pushMsg('user',text);
+    const cancelar=new AbortController();setGenerating(true,cancelar);
     const message={role:'user',text};state.history.push(message);const tp=typing();
     try{
       const context=await requestContext();
-      const result=await window.MerannoAI.call('chat',{...context,messages:state.history});
+      const result=await window.MerannoAI.call('chat',{...context,messages:state.history},cancelar.signal);
       state.creativeBrief=result.brief||state.creativeBrief;state.chatReady=result.ready===true;state.suggestions=Array.isArray(result.suggestions)?result.suggestions:[];
       if(typeof result.fonteObrigatoria==='boolean')state.fonteObrigatoria=result.fonteObrigatoria;
       state.pedirEscolhas=Array.isArray(result.pendencias)&&result.pendencias.length>0;
@@ -809,8 +810,8 @@
       if(state.pedirEscolhas)irParaEscolha(faltantes()[0]||result.pendencias[0]);
       if(result.ready)showReview(result,context);
       return true;
-    }catch(error){tp.remove();state.history.pop();const errorMessage=pushMsg('note',error.message);const retry=h('button',{class:'chip',type:'button'});retry.textContent='Tentar novamente';retry.addEventListener('click',()=>{if(!state.busy){retry.disabled=true;send(text);}});errorMessage.append(document.createElement('br'),retry);return false;}
-    finally{setBusy(false);}
+    }catch(error){tp.remove();state.history.pop();if(error?.name==='AbortError'){pushMsg('note','Cancelado. Você pode mudar o pedido e mandar de novo.');return false;}const errorMessage=pushMsg('note',error.message);const retry=h('button',{class:'chip',type:'button'});retry.textContent='Tentar novamente';retry.addEventListener('click',()=>{if(!state.busy){retry.disabled=true;send(text);}});errorMessage.append(document.createElement('br'),retry);return false;}
+    finally{setGenerating(false);setBusy(false);}
   }
 
   const input = $('#chat-input');
