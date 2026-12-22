@@ -766,7 +766,7 @@
     const save=h('button',{class:'btn btn--ghost',type:'button',hidden:true});save.textContent='Salvar revisão do prompt';
     const approve=h('button',{class:'btn btn--solid',type:'button'});approve.textContent='Aprovar prompt e gerar prévia';
     element.append(title,intro,resumo,label,area,placementLabel,placement,brandNote,status,save,approve);log.append(element);
-    const review={element,status,context,fingerprint:fingerprint(),draft:result.draft,token:result.reviewToken};state.review=review;
+    const review={element,status,context,fingerprint:fingerprint(),draft:result.draft,token:result.reviewToken,approve};state.review=review;
     const dirty=()=>{approve.disabled=true;save.hidden=false;status.textContent='Você alterou o prompt. Salve a revisão antes de aprovar.';};
     area.addEventListener('input',()=>{dirty();changed();});placement.addEventListener('change',()=>{dirty();changed();});
     save.addEventListener('click',async()=>{
@@ -816,7 +816,7 @@
       tp.remove();pushMsg('ai',result.reply);state.history.push({role:'assistant',text:result.reply+(result.ready?'\nPrompt proposto: '+result.draft.prompt:'')});
       renderEscolhas();
       if(state.pedirEscolhas)irParaEscolha(faltantes()[0]||result.pendencias[0]);
-      if(result.ready)showReview(result,context);
+      if(result.ready){showReview(result,context);if(state.autoGerar&&state.review?.approve)setTimeout(()=>{if(!state.busy&&!state.review?.approve.disabled)state.review?.approve.click();},0);}
       return true;
     }catch(error){tp.remove();state.history.pop();if(error?.name==='AbortError'){pushMsg('note','Cancelado. Você pode mudar o pedido e mandar de novo.');return false;}const errorMessage=pushMsg('note',error.message);const retry=h('button',{class:'chip',type:'button'});retry.textContent='Tentar novamente';retry.addEventListener('click',()=>{if(!state.busy){retry.disabled=true;send(text);}});errorMessage.append(document.createElement('br'),retry);return false;}
     finally{setGenerating(false);setBusy(false);}
@@ -831,7 +831,15 @@
   $('#chat-form').addEventListener('submit', (e) => {
     e.preventDefault();
     if (state.busy || state.refsLoading) return;
-    const v = input.value; send(v).then(sent => { if (sent && input.value === v) { input.value = ''; grow(); changed(); } });
+    const v = input.value;
+    // "Criar" with nothing written (owners, 2026-12-22: "só quero clicar em criar e ir"): a prompt ready to approve is
+    // generated; a conversation or references already there go on to the prompt.
+    if (!v.trim()) {
+      if (state.review?.approve && !state.review.approve.disabled) { state.review.approve.click(); return; }
+      if (state.history.length || state.refs.length || state.restoredPrompt) { state.autoGerar = true; send('Pode criar a estampa com o que já combinamos, sem mais perguntas.').finally(() => { state.autoGerar = false; }); return; }
+      toast('Descreva a sua ideia ou toque em ＋ para enviar uma imagem.'); input.focus(); return;
+    }
+    send(v).then(sent => { if (sent && input.value === v) { input.value = ''; grow(); changed(); } });
   });
 
   // ---------- reset do chat (com confirmação) ----------
