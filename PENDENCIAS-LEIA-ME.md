@@ -10,7 +10,7 @@ O site está no ar em https://merannoclothing.com.br e **aberto para todo mundo 
 
 ## Para fazer agora
 
-- [ ] **Ligar os e-mails do site** · Breno · 5 min · **o mais importante antes de vender** (conferido em 7/12: `GMAIL_SENHA_APP` ainda não está na Vercel)
+- [x] **Ligar os e-mails do site** (`GMAIL_SENHA_APP` na Vercel desde 7/12) · Breno · 5 min · **o mais importante antes de vender** (conferido em 7/12: `GMAIL_SENHA_APP` ainda não está na Vercel)
   - A senha normal do Gmail **não serve**: o Google só deixa um site mandar e-mail com uma "senha de app".
   - Entrar no navegador **com a conta contato.meranno@gmail.com** (não a pessoal). Uma janela anônima evita misturar as contas.
   - Ativar a **Verificação em duas etapas** em myaccount.google.com/signinoptions/twosv. Sem ela, a opção "Senhas de app" nem aparece (por isso não estava em Segurança).
@@ -20,7 +20,7 @@ O site está no ar em https://merannoclothing.com.br e **aberto para todo mundo 
   - A senha vai direto na Vercel, nunca por WhatsApp ou chat.
   - Sem ela, nenhum e-mail do site sai: confirmação e andamento do pedido, estampa aprovada ou recusada, os avisos de limite para a equipe e, desde 7/12, o recibo de "Desistir da compra" (a lei pede que o cliente receba na hora a confirmação da desistência) e o aviso de devolução para a equipe.
   - Para quem compra sem estar logado na hora, o link da página do pedido (onde fica o botão de desistir) chega por esses e-mails.
-- [ ] **Pedir ao Google para ler a página inicial de novo** (para o logo aparecer no lugar do globo) · Breno · 2 min
+- [x] **Pedir ao Google para ler a página inicial de novo** (solicitado em 22/12) (para o logo aparecer no lugar do globo) · Breno · 2 min
   - O ícone da Meranno já está no site (favicon desde 5/12); o Google só ainda não atualizou, porque o site ficou fechado até 6/12.
   - Google Search Console (search.google.com/search-console) → propriedade merannoclothing.com.br → **Inspeção de URL** → colar `https://merannoclothing.com.br/` → **Solicitar indexação**.
   - Pode levar de alguns dias a algumas semanas para o globo virar o logo na busca.
