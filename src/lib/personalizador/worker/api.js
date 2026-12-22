@@ -54,6 +54,10 @@ async function upstream(path, payload, key, fetcher, timeout = 65000) {
   try { response = await fetcher(ROOT + path, {method:'POST', headers:{'Authorization':'Bearer ' + key,'Content-Type':'application/json','X-OpenRouter-Title':'MERANNO Personalizador'},body:JSON.stringify(payload),signal:AbortSignal.timeout(timeout)}); }
   catch { throw new Problem('A OpenRouter demorou para responder. Tente novamente; nenhuma nova tentativa foi iniciada automaticamente.',504); }
   if (!response.ok) {
+    // The image model's own filter (e.g. a known character or a famous person): say so and point to sending one's own
+    // image, which the site takes and the team checks by hand (owners, 2026-12-22).
+    const detalhe = await response.text().catch(() => '');
+    if ([400,403,422].includes(response.status) && /safety|moderation|content[ _-]?polic|policy|violat|copyright|refus/i.test(detalhe)) throw new Problem('O gerador de imagens recusou esse pedido (às vezes acontece com personagens e pessoas famosas). Você pode enviar a sua própria imagem em “Montar à mão” → “Adicionar imagem”: a equipe confere antes de produzir.',422);
     const messages = {401:'Chave da OpenRouter inválida. Confira a conexão.',402:'Saldo insuficiente na OpenRouter.',403:'Sua chave não tem acesso a este modelo.',429:'A OpenRouter está limitando pedidos. Aguarde um pouco.'};
     throw new Problem(messages[response.status] || 'A OpenRouter não concluiu o pedido. Tente novamente ou confira a disponibilidade do modelo.',response.status >= 500 ? 502 : response.status);
   }

@@ -89,6 +89,8 @@ export type Pedido = {
   atualizado_em?: string; devolucao_pedida_em?: string | null;
   // the e-mails the customer was sent, step by step (lib/pedido-status, situacaoEmails)
   emails?: EmailEnviado[] | null;
+  // admin only (app/admin/page.tsx): the personalized pieces the automatic check flagged as possibly third-party rights
+  direitos?: string[];
 };
 
 // Orders that count as a purchase (for first-purchase coupons).

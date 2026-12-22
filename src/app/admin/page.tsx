@@ -35,7 +35,7 @@ async function carregarPedidos(): Promise<Pedido[] | null> {
   const supabase = createSecretClient();
   if (!supabase) return null;
   const { data } = await supabase.from("pedidos").select("*").order("criado_em", { ascending: false }).limit(1000);
-  const pedidos = (data ?? []) as Pedido[];
+  const pedidos = await comDireitos(supabase, (data ?? []) as Pedido[]);
   // Paid through Asaas before 2026-11-26, the orders don't have the payment details yet (card, instalments, when the
   // money lands): read them from Asaas once, so the panel can say how each one was paid. Later payments bring them.
   const semDetalhes = pedidos.filter((pedido) => pedido.pagamento?.provedor === "asaas" && pedido.pagamento.checkout && !pedido.pagamento.detalhes && PAGOS.includes(pedido.status)).slice(0, 20);
@@ -44,6 +44,19 @@ async function carregarPedidos(): Promise<Pedido[] | null> {
   const { data: atualizados } = await supabase.from("pedidos").select("id, pagamento").in("id", semDetalhes.map((pedido) => pedido.id));
   const novos = new Map((atualizados ?? []).map((linha) => [linha.id as string, linha.pagamento as Pedido["pagamento"]]));
   return pedidos.map((pedido) => novos.has(pedido.id) ? { ...pedido, pagamento: novos.get(pedido.id)! } : pedido);
+}
+
+// Personalized pieces that the automatic check marked as possibly using a character, logo, crest or real person
+// (owners, 2026-12-22: "possível direitos autorais" next to the order; the team decides by hand).
+async function comDireitos(supabase: NonNullable<ReturnType<typeof createSecretClient>>, pedidos: Pedido[]): Promise<Pedido[]> {
+  const ids = [...new Set(pedidos.flatMap((pedido) => (pedido.itens ?? []).map((item) => item.criacaoId).filter((id): id is string => !!id)))];
+  if (!ids.length) return pedidos;
+  const { data } = await supabase.from("criacoes_estampa").select("id, direitos:ficha->revisao->direitosTerceiros").in("id", ids);
+  const marcadas = new Set((data ?? []).filter((linha) => linha.direitos === true).map((linha) => linha.id as string));
+  return pedidos.map((pedido) => {
+    const direitos = (pedido.itens ?? []).map((item) => item.criacaoId).filter((id): id is string => !!id && marcadas.has(id));
+    return direitos.length ? { ...pedido, direitos } : pedido;
+  });
 }
 
 // The discount coupons, with how many paid orders used each one.

@@ -231,7 +231,7 @@ function Linha({ pedido, comCliente = true }: { pedido: Pedido; comCliente?: boo
     <div className="grid gap-6 pb-6 pt-1 md:grid-cols-3">
       <div className="sans space-y-1 text-sm">
         <p className="mb-2 text-[11px] uppercase tracking-[.14em] text-[var(--muted)]">Peças</p>
-        {pedido.itens.map((item, indice) => <p key={indice}>{item.quantidade}× {item.nome} · <b>{item.tamanho}</b>{item.cor ? ` · ${item.cor}` : ""}{item.criacaoId ? " · personalizada" : ""} · {formatPrice(Number(item.preco))}</p>)}
+        {pedido.itens.map((item, indice) => <p key={indice}>{item.quantidade}× {item.nome} · <b>{item.tamanho}</b>{item.cor ? ` · ${item.cor}` : ""}{item.criacaoId ? " · personalizada" : ""} · {formatPrice(Number(item.preco))}{item.criacaoId && pedido.direitos?.includes(item.criacaoId) ? <strong className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-amber-900">Possível direitos autorais</strong> : null}</p>)}
         <p className="pt-3 text-[var(--muted)]">Subtotal {formatPrice(Number(pedido.subtotal))}{pedido.cupom ? ` · cupom ${pedido.cupom} −${formatPrice(Number(pedido.desconto_cupom))}` : ""}{Number(pedido.desconto_pix) > 0 ? ` · Pix −${formatPrice(Number(pedido.desconto_pix))}` : ""} · {pedido.frete?.nome} {formatPrice(Number(pedido.frete?.preco ?? 0))}</p>
         <p className="text-[var(--ink)]">{comoPagou(pedido)}</p>
         {["pago", "em_separacao"].includes(pedido.status) && <Prazos pedido={pedido} />}
