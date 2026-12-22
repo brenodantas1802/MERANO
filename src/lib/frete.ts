@@ -7,10 +7,21 @@
 
 export type OpcaoFrete = { id: number; nome: string; empresa: string; preco: number; prazoMin: number; prazoMax: number };
 
-// One folded tee in its box, in kg and cm. The Remix regular tee (180 g/m²) weighs about 160 g in M; with the box,
-// tissue and tag the parcel is about 0.3 kg. The box size is a guess: replace it with the real one once measured
-// (the carrier charges by the real weight or by the box volume, whichever is higher).
-export const PACOTE_CAMISETA = { weight: 0.3, height: 5, width: 20, length: 28 };
+// The real parcel (owners, 2026-12-22): a box of 5 × 20 × 25 cm holds up to 3 tees; one tee boxed is about 250 g, two
+// a bit over 300 g. Several boxes go in one parcel, up to about 1 kg: 2 boxes of 2 tees. So each box weighs about
+// 180 g plus 70 g a tee, and the boxes stack (5 cm each).
+export const PACOTE_CAMISETA = { weight: 0.25, height: 5, width: 20, length: 25 };
+const CAIXA = { vazia: 0.18, porCamiseta: 0.07, cabem: 3, altura: 5, largura: 20, comprimento: 25 };
+const POR_PACOTE = 4;
+
+export function pacotesDe(pecas: number) {
+  const pacotes = [];
+  for (let resto = Math.max(1, pecas); resto > 0; resto -= POR_PACOTE) {
+    const camisetas = Math.min(POR_PACOTE, resto), caixas = Math.ceil(camisetas / CAIXA.cabem);
+    pacotes.push({ quantity: 1, weight: Math.round((caixas * CAIXA.vazia + camisetas * CAIXA.porCamiseta) * 100) / 100, height: caixas * CAIXA.altura, width: CAIXA.largura, length: CAIXA.comprimento });
+  }
+  return pacotes;
+}
 
 // PAC and SEDEX (Correios) and Jadlog (3), which only shows up when one of its drop-off points is near the origin.
 // No Mini Envios (17) since 2026-11-24: it takes parcels of up to 300 g, 24 x 16 x 4 cm and R$ 100 declared, and one
@@ -60,7 +71,7 @@ async function pedirCotacao(cep: string, pecas: number): Promise<Response> {
       to: { postal_code: cep },
       services: SERVICOS,
       options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false },
-      products: [{ quantity: pecas, ...PACOTE_CAMISETA }],
+      products: pacotesDe(pecas),
     }),
     signal: AbortSignal.timeout(TEMPO_POR_TENTATIVA_MS),
     cache: "no-store",
