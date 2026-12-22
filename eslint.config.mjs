@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    // Code of the video skill, not part of the site.
+    ".agents/**",
     "next-env.d.ts",
     // The programmer's Personalizador, kept as he delivered it.
     "public/personalizador/**",
