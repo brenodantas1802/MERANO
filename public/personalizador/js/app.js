@@ -588,6 +588,13 @@
       const success = added ? `${added} referência(s) pronta(s) para orientar a conversa e o próximo prompt.` : '';
       refsFeedback([success, ...new Set(errors)].filter(Boolean).join(' '), errors.length > 0);
     }
+    // Owners, 2026-12-22: attaching references is enough to go on; no need to write. What is in the field goes with
+    // them; otherwise the assistant reads the images and draws its own conclusions.
+    if (added) {
+      const field = $('#chat-input'), typed = field.value.trim();
+      const text = typed || (added === 1 ? 'Anexei uma referência.' : 'Anexei ' + added + ' referências.') + ' Tire as suas conclusões a partir delas e siga com a criação.';
+      if (await send(text) && typed && field.value.trim() === typed) { field.value = ''; field.dispatchEvent(new Event('input')); }
+    }
   }
   $('#refs-input').addEventListener('change', (e) => { addRefs(e.target.files); e.target.value = ''; });
   ['dragenter', 'dragover'].forEach(event => $('#refs').addEventListener(event, e => {
@@ -656,7 +663,7 @@
     }
     const choices=state.history.length?state.suggestions:CHIPS;
     choices.forEach(c=>el.append(h('button',{class:'chip',type:'button',disabled:state.busy,onclick:()=>(!state.history.length&&c===REF_CHIP)?$('#refs-input').click():send(c)},escHTML(c))));
-    el.append(h('button',{class:'chip',type:'button',disabled:state.busy,id:'chat-attach-reference',onclick:()=>$('#refs-input').click()},'Anexar referências (opcional)'));
+    el.append(h('button',{class:'chip',type:'button',disabled:state.busy,id:'chat-attach-reference',onclick:()=>$('#refs-input').click()},'📎 Anexar referência'));
   }
   function resetChat() {
     invalidateReview();
