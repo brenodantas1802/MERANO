@@ -38,5 +38,9 @@ Unidades: o quadro tem 1080 x 1920 no plano z = 0, com a origem no centro e a c�
 
 - O three.js desenha os objetos opacos antes dos transparentes. Malha própria precisa de `transparent:true` e `renderOrder`.
 - `lista.js` precisa da palavra `folha` e de seis argumentos.
+- Em `words`, o destaque `acc` conta as palavras a partir de 0, atravessando as linhas.
 - Sombra de objeto precisa estar atrás dele em z e na ordem de criação.
 - Render dividido em partes iguais deixa um processo sozinho no fim. `render2.js` usa blocos de 40 quadros.
+- Desfoque ao vivo em muitas camadas trava o render (o vídeo 5 fazia uns 4 quadros por minuto). Gere a versão borrada uma vez, em textura, e use a textura (`assado` no `video5.js`).
+- Pessoa cortada na cintura no escuro denuncia a colagem. Um degradê escuro na frente e outro atrás esconde o corte e parece luz de palco (`sombra`, `frente` e `chao` no `video5.js`).
+- Objeto que enche a lente deixa a tela lisa por alguns quadros. Cubra com `flood` na cor da marca logo antes da passagem (vídeo 8, 3,7 s).

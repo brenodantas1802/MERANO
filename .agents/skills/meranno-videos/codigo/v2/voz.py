@@ -9,7 +9,14 @@ for i,(a,z,t) in enumerate(D):
     if not os.path.exists(f):print('FALTA',t);falta=1;continue
     raw=lambda extra:np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-af',extra+'aresample=48000','-f','f32le','-ac','1','-'],capture_output=True).stdout,np.float32).astype(float)
     def corta(x):
-        e=np.sqrt(uniform_filter1d(x**2,960));on=np.where(e>e.max()*.03)[0];return x[max(0,on[0]-960):min(len(x),on[-1]+3800)]
+        e=np.sqrt(np.maximum(0,uniform_filter1d(x**2,960)));on=np.where(e>e.max()*.085)[0]
+        j=np.where(np.diff(on)>SR*.8)[0]
+        if len(j):on=on[:j[0]+1]# a long silence ends the line
+        while 1:# drops breaths and clicks that come after the last word
+            j=np.where(np.diff(on)>SR*.22)[0]
+            if len(j) and e[on[j[-1]+1]:].max()<e.max()*(.6 if on[j[-1]+1]-on[j[-1]]>SR*.6 else .25):on=on[:j[-1]+1]
+            else:break
+        return x[max(0,on[0]-960):min(len(x),on[-1]+3800)]
     x=corta(raw(''));lim=(D[i+1][0] if i+1<len(D) else 15.98)-a-.06;d=len(x)/SR;al=min(lim,max(z-a,.1)+.12);k=d/al
     if k>1.02:
         k=min(k,1.16)
@@ -17,7 +24,7 @@ for i,(a,z,t) in enumerate(D):
         x=corta(raw(f'atempo={k:.3f},'))
     else:k=1
     x=sosfilt(butter(2,85,'high',fs=SR,output='sos'),x);x=x+.25*sosfilt(butter(2,[2500,6000],'band',fs=SR,output='sos'),x)
-    e=np.sqrt(uniform_filter1d(x**2,2400))+1e-6;r=np.sqrt((x[e>e.max()*.15]**2).mean());x=x/r*.12;e=e/r*.12;g=np.minimum(1,(.13/np.maximum(e,1e-4))**.45);x=x*g
+    e=np.sqrt(np.maximum(0,uniform_filter1d(x**2,2400)))+1e-6;r=np.sqrt((x[e>e.max()*.15]**2).mean());x=x/r*.12;e=e/r*.12;g=np.minimum(1,(.13/np.maximum(e,1e-4))**.45);x=x*g
     q=int(.012*SR);x[:q]*=np.linspace(0,1,q);x[-q*4:]*=np.linspace(1,0,q*4);p=int(a*SR);x=x[:N-p];out[p:p+len(x)]+=x
     print(f'{a:5.2f} {d:.2f}s janela {lim:.2f}s vel {k:.2f} fim {a+len(x)/SR:.2f} {"APERTADO " if k>1.16 or len(x)/SR>lim+.07 else ""}| {t}')
 if falta:sys.exit(1)

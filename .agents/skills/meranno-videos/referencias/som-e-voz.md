@@ -24,5 +24,10 @@
 - Programa: Chatterbox multilíngue (Resemble AI), na própria máquina, com voz de referência sintética. Nenhuma pessoa real foi imitada.
 - Frase curta, falada como conversa: "Bem melhor.", "Meia. De novo."
 - Cada frase é transcrita de volta com o faster-whisper. Se o texto não bater, gera de novo.
+- A assinatura "Meranno. Crie a sua." precisa de 1,7 s livres, a partir de 14,24 s. Frase final mais longa começa antes de 14,0 s.
+- Às vezes a gravação termina com respiro ou clique. `voz.py` corta, e `onda.py "frase"` mostra a força a cada décimo de segundo.
+- `refaz.py "frase"` grava quatro tomadas novas em `t/`. `ouve.py arquivo.wav` transcreve com os tempos.
 - `voz.py` encaixa a frase na janela, avisa quando fica apertada e abaixa a trilha durante a fala.
 - Quem confere aqui mede, não ouve. Peça ao Breno para ouvir antes de publicar.
+- Instalar os programas de voz: `cd ~/meranno-videos/voz && bash inst.sh`. Só depois disso `gera.py`, `refaz.py` e `ouve.py` rodam com `./venv/bin/python`. Cada frase leva de 2 a 5 minutos sem placa de vídeo.
+- Se sobrar um barulho solto depois da fala, `voz.py` ignora tudo que vier após 0,8 s de silêncio. Não use frases com pausa maior que essa: divida em duas.

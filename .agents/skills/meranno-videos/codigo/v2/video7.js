@@ -19,7 +19,7 @@ scene(2.95,8.5,s=>{const f=foto(s,'paris',{h:2560,y:-60,x:0,liso:1,meio:s=>veu(s
   D.forEach(d=>{const on=h>0&&h<1.4;d.m.visible=on;if(!on)return;const g=1-Math.exp(-2.8*h),R=d.v*g*.42,vr=d.v*.42*2.8*Math.exp(-2.8*h),vx=Math.cos(d.a)*vr,vy=Math.sin(d.a)*vr-1900*h,sp=Math.hypot(vx,vy);d.m.position.set(cx+Math.cos(d.a)*R,cy+Math.sin(d.a)*R*.95-950*h*h,d.z*g*.6+40);const S=66*d.k,e=1+Math.min(1.5,sp/1500);d.m.rotation.z=Math.atan2(vy,vx);d.m.scale.set(S*e,S/Math.sqrt(e),1);d.m.u.al.value=1-P(h,1.0,.4)});
   r.forEach((m,j)=>{const x=P(t,estouro+j*.1,.6);m.visible=x>0&&x<1;m.position.set(cx,cy,30);m.scale.setScalar(E.o3(x)*2200+10);m.u.al.value=.55*(1-x)});
   }});
-scene(3.1,8.3,s=>{const a=words(s,'E foi com a\ncamiseta de sempre?',{y:770,size:138,acc:{3:'#ffe08a',4:'#ffe08a',5:'#ffe08a'}}),b=words(s,'Wine not?',{y:750,size:290});return t=>{a.go(t,3.25,4.95,{st:.07,d:.5,ex:'up',xd:.24});b.go(t,estouro+.22,8.02,{st:.12,d:.6,ex:'up',xd:.24})}});
+scene(3.1,8.3,s=>{const a=words(s,'E foi com a\ncamiseta de sempre?',{y:770,size:138,acc:{4:'#ffe08a',5:'#ffe08a',6:'#ffe08a'}}),b=words(s,'Wine not?',{y:750,size:290});return t=>{a.go(t,3.25,4.95,{st:.07,d:.5,ex:'up',xd:.24});b.go(t,estouro+.22,8.02,{st:.12,d:.6,ex:'up',xd:.24})}});
 // 4 ---- the night, glass in hand
 scene(8.3,11.1,s=>{const f=foto(s,'noite',{h:2500,y:-160,meio:s=>null});const w=words(s,'De dia, Paris.\nDe noite, taça.',{y:760,z:40,size:172,acc:{2:'#ff9fb2',5:'#ff9fb2'}});const fl=flood(s,'#3b0714',6,{soft:.35});f.br(1.45);
  return t=>{const z=E.s(P(t,8.4,2.6)),o=E.i(P(t,10.72,.4));fl.u.lv.value=1-E.io(P(t,8.32,.6));fl.u.t.value=t*1.4;s.cam(mix(-90,70,z),mix(-60,10,z),mix(2650,2280,z)*(1-o*.5),0,mix(-.07,.07,z),o*.1);w.go(t,8.75,10.7,{st:.07,d:.5,ex:'up',xd:.24})}});

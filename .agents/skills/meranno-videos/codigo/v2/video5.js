@@ -2,20 +2,24 @@
 import {T,scene,flood,solid,pic,words,sdf,morph,slab,panel,cloth,glow,grp,rr,font,K,P,E,mix,cl,sp,rnd,C,TX,D0,lens,load,fontes,timeline,W,H} from './motor.js';
 import {VI,VC,OFF,CREME,tela,fone,clique,fecho,ct} from './comum.js';import {tela2,px1,cartao} from './cenas.js';
 export const pronto=(async()=>{await fontes();const A=['tigre','caramelo','tenis','pescador'];await load('homem.png',...A.map(a=>a+'-tecido.png'),'c2-1.jpg','c2-0.jpg','p2-2.jpg','t2-0.jpg','u2-5.jpg','u2-1.jpg');
-const HW=2106,HH=2340,S0=.62,YM=-430,w0=HW*S0,h0=HH*S0;
+const BF=.5,HW=2106,HH=2340,S0=.62,YM=-430,w0=HW*S0,h0=HH*S0;
 // a crowd of the very same man, in perspective
-const gente=(s,mk)=>{const L=[];for(let r=6;r>=0;r--){const n=r%2?6:7;for(let i=0;i<n;i++){const c=i-(n-1)/2;if(r==0&&Math.abs(c)>2.1)continue;const x=c*830,z=-r*700,me=r==2&&Math.abs(c)<.01;const sh=pic(s,TX.homem,w0,h0,{sil:1,tint:'#1b1719'});const m=pic(s,TX.homem,w0,h0);L.push({x,z,me,r,c,m,sh})}}return L};
+// blur baked once per texture: 45 people with a live 16-tap blur cost four times the rest of the picture
+const assado=(bl,sil)=>{const k=.5,W0=Math.round(w0*k),H0=Math.round(h0*k);return tela2(W0,H0,c=>{c.filter=`blur(${bl*k*BF}px)`;c.drawImage(TX.homem.image,0,0,W0,H0);if(sil){c.filter='none';c.globalCompositeOperation='source-in';c.fillStyle=sil;c.fillRect(0,0,W0,H0)}})};
+const SOM=assado(30,'#1b1719'),LONGE=assado(7);
+const gente=(s,mk)=>{const L=[];for(let r=6;r>=0;r--){const n=r%2?6:7;for(let i=0;i<n;i++){const c=i-(n-1)/2;if(r==0&&Math.abs(c)>2.1)continue;const x=c*830,z=-r*700,me=r==2&&Math.abs(c)<.01;const sh=pic(s,SOM,w0,h0);const m=pic(s,TX.homem,w0,h0);L.push({x,z,me,r,c,m,sh})}}return L};
 const EST=[[5.0,'tigre'],[5.5,'caramelo'],[6.0,'tenis'],[6.5,'pescador']];
 scene(0,8.1,s=>{const bg=solid(s,'#e9e6e1');bg.material.vertexShader=`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`;bg.material.fragmentShader=`uniform vec3 c;uniform float al;varying vec2 u;void main(){float v=1.06-.34*length((u-vec2(.4,.72))*vec2(.9,1.));gl_FragColor=vec4(c*v,al);}`;
- const lt=glow(s,['#7d1a36','#4a1022','#8a4a20'],1.0);const L=gente(s);const me=L.find(o=>o.me);const halo=pic(s,luz,2100,2100,{sil:1,tint:'#ffd9a8'});halo.renderOrder=me.m.renderOrder-.6;
+ const lt=glow(s,['#7d1a36','#4a1022','#8a4a20'],1.0);const L=gente(s);const me=L.find(o=>o.me);const sombra=(col,a,b)=>{const m=solid(s,col);m.material.vertexShader=`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`;m.material.fragmentShader=`uniform vec3 c;uniform float al;varying vec2 u;void main(){gl_FragColor=vec4(c,al*(1.-smoothstep(${a},${b},u.y)));}`;m.material.transparent=true;m.material.depthTest=false;m.material.depthWrite=false;m.frustumCulled=false;return m};
+ const chao=sombra('#0c0908','.40','.66'),frente=sombra('#0c0908','.11','.31');chao.renderOrder=L[0].sh.renderOrder-.5;frente.renderOrder=9000;const halo=pic(s,luz,2100,2100,{sil:1,tint:'#ffd9a8'});halo.renderOrder=me.m.renderOrder-.6;
  const P2=EST.map(([a,n])=>{const p=pic(s,TX[n+'-tecido'],w0,h0);p.renderOrder=me.m.renderOrder+.2;return {p,a}});
  return t=>{const q=E.o(P(t,-.2,1.2)),g=E.io(P(t,3.05,.5)),i=E.io(P(t,3.35,1.25)),o=E.i(P(t,7.62,.42));lt.u.t.value=t;lt.u.al.value=g*.94;
   // beat hits for every print change
   let b=0;EST.forEach(([a])=>{if(t>a)b+=Math.exp(-7*(t-a))*Math.cos((t-a)*16)});
   const d=mix(mix(2050,1700,E.s(P(t,0,3))),mix(640,470,E.s(P(t,4.6,3)))-70*b,i),X=mix(mix(-420,260,E.s(P(t,0,3.0))),me.x+Math.sin(t*.8)*16,i),Y=mix(mix(150,60,E.s(P(t,0,3))),-70,i),rx=mix(mix(.24,.12,P(t,0,3)),0,i),ry=mix(mix(-.24,.18,E.s(P(t,0,3.1))),0,i);s.cam(X,Y,d,rx,ry,.006*b);if(i>0){s.k.lookAt(me.x,mix(Y,-70,i),me.z*i)}if(o>0){s.k.position.z=mix(s.k.position.z,me.z+420,o);s.k.position.y=mix(s.k.position.y,-330,o);s.k.lookAt(me.x,mix(-70,-330,o),me.z)}
-  L.forEach((m,j)=>{const br=Math.sin(t*1.5+(m.r+m.c)*.0)*4;const a=1;[m.m,m.sh].forEach(p=>p.position.set(m.x,YM+br,m.z));m.sh.position.x+=34;m.sh.position.y-=16;m.sh.position.z-=22;m.sh.u.bl.value=30;m.sh.u.al.value=.32*(1-g);const d=(-m.z)/3700;
-   const br2=m.me?1:mix(1,.13,g);m.m.u.br.value=br2;m.m.u.bl.value=m.me?0:mix(0,m.r<2?26:7,i);const fr=m.r<2?1-E.s(P(t,3.35,.55)):1;m.m.u.al.value=fr;if(m.r<2)m.sh.u.al.value*=fr;m.m.visible=fr>0;m.sh.visible=m.sh.u.al.value>.004;});
-  halo.position.set(me.x,-120,me.z-60);halo.u.al.value=.85*g*(.8+.2*Math.max(0,b));halo.scale.setScalar(2100*(1+.12*b));
+  L.forEach((m,j)=>{const br=Math.sin(t*1.5+(m.r+m.c)*.0)*4;const a=1;[m.m,m.sh].forEach(p=>p.position.set(m.x,YM+br,m.z));m.sh.position.x+=34;m.sh.position.y-=16;m.sh.position.z-=22;m.sh.u.al.value=.32*(1-g);const d=(-m.z)/3700;
+   const br2=m.me?1:mix(1,.13,g);m.m.u.br.value=br2;m.m.u.bl.value=m.me?0:mix(0,m.r<2?26:7,i);const fr=m.r<2?1-E.s(P(t,3.35,.55)):1;m.m.u.al.value=fr;if(!m.me){const as=i>=1;m.m.u.m.value=as?LONGE:TX.homem;if(as)m.m.u.bl.value=0}if(m.r<2)m.sh.u.al.value*=fr;m.m.visible=fr>0;m.sh.visible=m.sh.u.al.value>.004;});
+  chao.u.al.value=g;chao.visible=frente.visible=g>0;frente.u.al.value=E.s(P(t,3.02,.3))*mix(1,.12,E.s(P(t,3.84,.5)));halo.position.set(me.x,-120,me.z-60);halo.u.al.value=.85*g*(.8+.2*Math.max(0,b));halo.scale.setScalar(2100*(1+.12*b));
   P2.forEach((o2,j)=>{const nx=P2[j+1]?.a??99,a=E.o(P(t,o2.a,.14))*(1-P(t,nx,.10));o2.p.visible=a>0;o2.p.position.set(me.x,me.m.position.y,me.z+1);o2.p.u.al.value=a;o2.p.u.sw.value=P(t,o2.a,.5);o2.p.u.br.value=1+.7*Math.exp(-9*Math.max(0,t-o2.a))})}});
 scene(0,8.1,s=>{const a=words(s,'Todo mundo com\na mesma camiseta.',{y:740,size:148,col:VI,acc:{4:VC}}),b=words(s,'E a sua?',{y:760,size:240}),c=words(s,'A sua conta\na sua história.',{y:760,size:178,acc:{4:'#ffb9a0',5:'#ffb9a0'}});return t=>{a.go(t,-.12,2.95,{st:.07,d:.45,ex:'up',xd:.2});b.go(t,3.55,4.85,{st:.09,d:.5,ex:'up',xd:.18});c.go(t,5.0,7.6,{st:.10,d:.45,ex:'zoom',xd:.35})}});
 // 3 ---- how: write it, it draws
