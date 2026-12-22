@@ -37,13 +37,14 @@ test('the file is the whole Remix area at 300 DPI: 36 × 45 cm = 4252 × 5315 px
 });
 
 // Owners, 2026-12-15: the regular tee is drawn up to 20 % taller than exact, so it does not look flat.
-test('on the mockup, a centimetre is the same across and down, from the real chest of each fit',()=>{
+// Owners, 2026-12-22: prints follow the scale down the tee in every fit, so on the regular they are not drawn too short.
+test('on the mockup, a print is drawn at the scale of the real length of each fit',()=>{
  const {M}=editor();
  for(const [fit,foto] of Object.entries(FOTOS)){
   const g=M.GARMENTS[fit],m=TABELA_REMIX[fit].M;
-  assert.ok(Math.abs(g.cm-media(foto.peito)*g.sx/m.peito)/g.cm<.01,`${fit}: cm from the chest under the sleeves`);
-  assert.ok(Math.abs(g.cmAltura-g.cm)/g.cm<(fit==='regular'?.2:.01),`${fit}: same scale down the tee (${g.cm} × ${g.cmAltura})`);
-  assert.ok(Math.abs(g.cm-media(foto.comprimento)*g.sy/m.comprimento)/g.cm<(fit==='regular'?.2:.01),`${fit}: the length of the M`);
+  assert.ok(Math.abs(g.cm-media(foto.peito)*g.sx/m.peito)/g.cm<(fit==='regular'?.2:.01),`${fit}: cm from the chest under the sleeves`);
+  assert.ok(g.cmAltura===g.cm,`${fit}: same scale down the tee (${g.cm} × ${g.cmAltura})`);
+  assert.ok(Math.abs(g.cm-media(foto.comprimento)*g.sy/m.comprimento)/g.cm<.01,`${fit}: the length of the M`);
  }
 });
 
@@ -85,4 +86,6 @@ test('a new print starts where the Remix puts it: centred, its top at the top of
  const {L}=editor();
  const l=L.initial({width:1000,height:1200});
  assert.equal(l.offsetXCM,0);assert.equal(l.offsetYCM,0);
+ // Close to the biggest print (owners, 2026-12-22): 34 cm wide, or 45 cm tall when the art is tall.
+ assert.equal(l.widthCM,34);assert.ok(Math.abs(L.initial({width:1000,height:1500}).heightCM-45)<.01);
 });

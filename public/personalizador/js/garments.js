@@ -45,8 +45,10 @@
     // Owners, 2026-12-15 ("muito achatada"): the regular tee is drawn a little taller than its exact proportion, and
     // every tee is centred in the 400 × 414 frame instead of pinned to the top.
     garment.y0 = Math.round((414 - (Math.max(foto.front.barra, foto.back.barra) - garment.top) * garment.sy) / 2);
-    garment.cm = (foto.front.peito + foto.back.peito) / 2 * garment.sx / medida.peito;
     garment.cmAltura = (foto.front.barra - foto.front.topo + foto.back.barra - foto.back.topo) / 2 * garment.sy / medida.comprimento;
+    // Owners, 2026-12-22 ("a estampa tá ficando muito pequena na camiseta"): prints follow the scale down the tee. The
+    // regular tee is drawn taller than its proportion (see y0), so the chest's scale made its prints about 15 % too short.
+    garment.cm = garment.cmAltura;
     garment.areas = {};
     for (const side of ['front', 'back']) {
       const f = foto[side];

@@ -16,8 +16,9 @@
   return {widthCM,heightCM,offsetXCM:Math.max(-xMax,Math.min(xMax,number(value.offsetXCM,0))),offsetYCM:Math.max(0,Math.min(yMax,number(value.offsetYCM,0)))};
  }
  // Fit visible artwork, not the transparent canvas, into the upper back. Its top starts where the Remix puts it, 9 cm
- // under the collar seam, the top of the area (owners, 2026-12-14).
- function initial(dims,visible){const d=dimensions(dims),b=bounds(visible,d),widthCM=Math.min(32,36*b.width/b.height);return normalize({widthCM,offsetXCM:0,offsetYCM:0},b);}
+ // under the collar seam, the top of the area (owners, 2026-12-14). It starts close to the
+ // biggest print the Remix makes: 34 cm wide or 45 cm tall (owners, 2026-12-22: 32 × 36 cm looked small on the tee).
+ function initial(dims,visible){const d=dimensions(dims),b=bounds(visible,d),widthCM=Math.min(34,MAX.heightCM*b.width/b.height);return normalize({widthCM,offsetXCM:0,offsetYCM:0},b);}
  function limits(value,dims){const d=dimensions(dims),l=normalize(value,d);return {widthMax:widest(d.width,d.height),xMax:Math.max(0,(36-l.widthCM)/2),yMax:Math.max(0,45-l.heightCM)};}
  // The PNG for the Remix: a print of widthCM (up to the 36 × 45 cm area, as older drafts may have) at 300 DPI, made
  // smaller when needed to fit 4200 × 5300 px. The cm returned are the file's own, the ones the production sheet shows.
