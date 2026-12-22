@@ -7,7 +7,7 @@ const MESSAGES = {
   garment: 'A imagem contém uma camiseta ou mockup, em vez da arte isolada. Peça uma revisão apenas da estampa, sem roupa, pessoa ou cenário.',
 };
 export class ContentProblem extends Error {
-  constructor(category) { super(MESSAGES[category] || 'Não foi possível verificar o conteúdo agora. Tente novamente; a criação não foi liberada.'); this.status = category in MESSAGES ? 422 : 503; this.code = category; }
+  constructor(category) { super(category in MESSAGES ? '❌ Recusado pela verificação da MERANNO. Motivo: ' + MESSAGES[category] : 'Não foi possível verificar o conteúdo agora. Tente novamente; a criação não foi liberada.'); this.status = category in MESSAGES ? 422 : 503; this.code = category; }
 }
 // Third-party rights (owners, 2026-12-11): a crest, a club or band logo, an artist's name, a show tee or a reference are
 // never stopped here. They are marked (thirdParty) for the team, who approve every print by hand before it can be bought

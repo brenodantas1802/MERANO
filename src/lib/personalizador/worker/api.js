@@ -54,12 +54,19 @@ async function upstream(path, payload, key, fetcher, timeout = 65000) {
   try { response = await fetcher(ROOT + path, {method:'POST', headers:{'Authorization':'Bearer ' + key,'Content-Type':'application/json','X-OpenRouter-Title':'MERANNO Personalizador'},body:JSON.stringify(payload),signal:AbortSignal.timeout(timeout)}); }
   catch { throw new Problem('A OpenRouter demorou para responder. Tente novamente; nenhuma nova tentativa foi iniciada automaticamente.',504); }
   if (!response.ok) {
-    // The image model's own filter (e.g. a known character or a famous person): say so and point to sending one's own
-    // image, which the site takes and the team checks by hand (owners, 2026-12-22).
+    // The image model's own filter (e.g. a known character or a famous person): say who refused and the reason it gave,
+    // and point to sending one's own image, which the site takes and the team checks by hand (owners, 2026-12-22).
     const detalhe = await response.text().catch(() => '');
-    if ([400,403,422].includes(response.status) && /safety|moderation|content[ _-]?polic|policy|violat|copyright|refus/i.test(detalhe)) throw new Problem('O gerador de imagens recusou esse pedido (às vezes acontece com personagens e pessoas famosas). Você pode enviar a sua própria imagem em “Montar à mão” → “Adicionar imagem”: a equipe confere antes de produzir.',422);
+    let motivo = '';
+    try { const erro = JSON.parse(detalhe)?.error; motivo = String(erro?.metadata?.raw ? (JSON.parse(erro.metadata.raw)?.error?.message ?? erro.message) : erro?.message ?? ''); } catch { motivo = ''; }
+    motivo = motivo.replace(/\s+/g, ' ').trim().slice(0, 220);
+    if ([400,403,422].includes(response.status) && /safety|moderation|content[ _-]?polic|policy|violat|copyright|refus|rejected|not allowed/i.test(detalhe)) {
+      console.warn('image model refused:', response.status, motivo);
+      throw new Problem('❌ Recusado pelo gerador de imagens (empresa que desenha a arte), não pela MERANNO. Motivo: ' + (/copyright|trademark|intellectual|likeness|famous|public figure|character/i.test(detalhe) ? 'ele bloqueia alguns personagens de grandes estúdios (ex.: Marvel, Disney) e pessoas famosas.' : 'o filtro de segurança dele não aceitou este pedido.') + (motivo ? ' Resposta dele: “' + motivo + '”.' : '') + ' Para usar esse personagem mesmo assim, envie uma imagem dele em “＋ Adicionar imagem” → “Estampar esta imagem”: a equipe confere antes de produzir.',422);
+    }
     const messages = {401:'Chave da OpenRouter inválida. Confira a conexão.',402:'Saldo insuficiente na OpenRouter.',403:'Sua chave não tem acesso a este modelo.',429:'A OpenRouter está limitando pedidos. Aguarde um pouco.'};
-    throw new Problem(messages[response.status] || 'A OpenRouter não concluiu o pedido. Tente novamente ou confira a disponibilidade do modelo.',response.status >= 500 ? 502 : response.status);
+    console.warn('openrouter error:', response.status, motivo);
+    throw new Problem((messages[response.status] || 'A OpenRouter não concluiu o pedido. Tente novamente ou confira a disponibilidade do modelo.') + (motivo ? ' Motivo informado: “' + motivo + '”.' : ''),response.status >= 500 ? 502 : response.status);
   }
   try { return await response.json(); } catch { throw new Problem('A OpenRouter retornou uma resposta inesperada.',502); }
 }
@@ -156,7 +163,7 @@ export async function handleApi(request, env = {}, fetcher = fetch) {
             const result = await upstream('/images',payload,key,fetcher,240000);
             const image = result.data?.[0];
             const type = image?.media_type || 'image/png';
-            if (!image?.b64_json || !['image/png','image/jpeg','image/webp'].includes(type) || !/^[A-Za-z0-9+/]+=*$/.test(image.b64_json)) throw new Problem('O modelo não retornou uma imagem válida.',502);
+            if (!image?.b64_json || !['image/png','image/jpeg','image/webp'].includes(type) || !/^[A-Za-z0-9+/]+=*$/.test(image.b64_json)) throw new Problem('❌ O gerador de imagens não devolveu a arte (às vezes ele recusa em silêncio personagens de grandes estúdios ou pessoas famosas).'+(typeof result.error?.message==='string'?' Motivo: “'+result.error.message.slice(0,200)+'”.':'')+' Tente descrever de outro jeito ou envie uma imagem do personagem em “＋ Adicionar imagem” → “Estampar esta imagem”.',502);
             emit({type:'progress',message:'Conferindo conteúdo e verificando que a imagem é somente a arte…'});
             await checkContent({ text:draft.prompt, images:['data:' + type + ';base64,' + image.b64_json], artworkOnly:true },key,fetcher);
             const costUSD=typeof result.usage?.cost==='number' && Number.isFinite(result.usage.cost) && result.usage.cost>=0 ? result.usage.cost : null;
