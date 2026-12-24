@@ -29,6 +29,9 @@ O site está no ar em https://merannoclothing.com.br e **aberto para todo mundo 
   - Trocar por coisas inventadas, no mesmo estilo de pincelada: jogador que não lembre ninguém, tênis e roupa lisos, placar sem nomes ou com MERANNO. Conferir também se a pintura não foi copiada de uma foto de jogo.
   - Onde a arte está: `public/personalizador/assets/house/match-point.png` e `previas/match-point.webp` (Personalizador), os recortes `casa-match-point-*` em `public/imagens/merano-assets/recortes/` (página inicial, `src/app/page.tsx` e `src/lib/shirt-stories.ts`). Procurar também no banner e nos posts já feitos.
   - Enquanto não troca, dá para tirar a estampa do ar. Vale confirmar com um advogado o que fazer com pedidos já vendidos com ela, se houver.
+- [ ] **Vídeo 11, "Maleta no chão": ainda vai mudar** (pedido do Breno em 23/12) · Breno diz o que mudar, o Claude edita
+  - É o Reels feito com as gravações IMG_9654 e IMG_9651 (ele larga a maleta no chão, o outro acha e sai correndo). A última versão é a v6, de 25,1 s: transição pelas folhas em 10,2 s, assinatura grande no centro em 22,8 s, ainda com o som da gravação (a música entra pelo Instagram).
+  - Os outros 12 vídeos estão finalizados. A lista numerada e o projeto de edição deste estão no Drive do Breno, pasta "Videos Meranno - Finalizados".
 - [ ] **Mandar as fotos dos modelos de costas** com Already Late, Verano e Lírio Azul (arquivo, não print) · Breno
   - Entram nos cartões "Estampas da casa" da página inicial, no lugar das camisetas sozinhas. Colocar na pasta `entregas` do projeto ou no Drive.
 - [ ] **Testar um estorno com dinheiro de verdade** · Breno · 10 min
